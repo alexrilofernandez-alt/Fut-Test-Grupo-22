@@ -7,8 +7,9 @@
 //   3. Sesión: entrar, salir y ficha del cuerpo técnico
 //   4. Equipos y cabecera (nombre del entrenador y del equipo)
 //   5. Pestañas
-//   6. INICIO: programación de los próximos 7 días
-//   7. Editor de un día (se abre al pinchar un día)
+//   6. INICIO: programación de los próximos 7 días (solo el título de cada sesión)
+//   6b. SESIÓN: todo el detalle de un día (se abre al pinchar un día)
+//   7. Editor de una sesión (botón «Editar» de la pestaña Sesión)
 //   8. PLANTILLA: estado de los jugadores y altas
 //   9. PRETEMPORADA DE SERIE: 4 semanas × 4 días (plantilla en pretemporada.js)
 //  10. Arranque
@@ -29,11 +30,14 @@ const estado = {
   nombre: '',           // nombre del miembro del cuerpo técnico
   equipos: [],          // equipos que lleva este usuario
   equipoActual: null,   // id_equipo del equipo seleccionado
-  pestana: 'inicio',    // 'inicio' o 'plantilla'
+  pestana: 'inicio',    // 'inicio', 'sesion' o 'plantilla'
+  diaSesion: null,      // día abierto en la pestaña Sesión ("AAAA-MM-DD")
+  sesionesDia: [],      // sesiones de ese día, con sus tareas
   semana: [],           // sesiones de los próximos 7 días
   catalogo: {},         // nombres de tareas de cada catálogo: { fuerza: Set, ... }
   editor: null,         // lo que se está editando en la ventana de un día
-  pretemporada: null    // qué sesiones de la pretemporada de serie se van a crear
+  pretemporada: null,   // qué sesiones de la pretemporada de serie se van a crear
+  plantilla: 4          // pretemporada elegida: 3, 4 o 5 días
 };
 
 // Los 5 tipos de tarea. "campos" son las columnas de su tabla incluye_*.
@@ -304,6 +308,7 @@ async function cargarEquipos() {
     $('datos-equipo').textContent = 'Crea tu primer equipo para empezar.';
     $('seccion-inicio').hidden = true;
     $('seccion-plantilla').hidden = true;
+    $('seccion-sesion').hidden = true;
     return;
   }
 
@@ -326,7 +331,8 @@ function pintarEquipo() {
 $('select-equipo').addEventListener('change', async (e) => {
   estado.equipoActual = Number(e.target.value);
   pintarEquipo();
-  await mostrarPestana(estado.pestana);   // recarga la pestaña abierta con el equipo nuevo
+  if (estado.pestana === 'sesion') estado.diaSesion = null;   // el día abierto era del otro equipo
+  await mostrarPestana(estado.pestana === 'sesion' ? 'inicio' : estado.pestana);
 });
 
 function abrirNuevoEquipo() {
@@ -367,10 +373,20 @@ async function mostrarPestana(nombre) {
     boton.classList.toggle('activa', boton.dataset.pestana === nombre);
   }
   $('seccion-inicio').hidden = nombre !== 'inicio';
+  $('seccion-sesion').hidden = nombre !== 'sesion';
   $('seccion-plantilla').hidden = nombre !== 'plantilla';
+  // La pestaña «Sesión» solo aparece cuando se ha pinchado algún día
+  $('pestana-sesion').hidden = !estado.diaSesion;
 
   if (nombre === 'inicio') await cargarSemana();
+  else if (nombre === 'sesion') await cargarDia();
   else await cargarPlantilla();
+}
+
+// Vuelve a cargar lo que se está viendo (después de guardar o borrar)
+async function refrescar() {
+  if (estado.pestana === 'sesion') await cargarDia();
+  else await cargarSemana();
 }
 
 for (const boton of document.querySelectorAll('#pestanas button[data-pestana]')) {
@@ -475,35 +491,147 @@ function pintarSemana(dias) {
       contenido.appendChild(descanso);
     }
 
+    // Solo un título pequeño por sesión; el detalle está en la pestaña Sesión
     for (const s of sesiones) {
-      const bloque = crear('div', 'sesion');
-      const cabecera = crear('div', 'sesion-cabecera');
-      cabecera.appendChild(crear('span', 'tipo ' + s.tipo, NOMBRES_TIPO_SESION[s.tipo] ?? s.tipo));
-      if (s.duracion_min) cabecera.appendChild(crear('span', 'sesion-meta', s.duracion_min + ' min'));
-      bloque.appendChild(cabecera);
-      if (s.objetivo) bloque.appendChild(crear('div', 'sesion-objetivo', s.objetivo));
-
-      const tareas = tareasDeSesion(s);
-      if (tareas.length) {
-        const lista = crear('div', 'tareas');
-        for (const t of tareas) {
-          const chip = crear('span', 'tarea');
-          chip.title = TIPOS_TAREA[t.tipo].nombre;
-          chip.append(crear('span', 'punto ' + t.tipo), document.createTextNode(resumenTarea(t)));
-          lista.appendChild(chip);
-        }
-        bloque.appendChild(lista);
-      } else {
-        bloque.appendChild(crear('span', 'sesion-meta', 'Sin tareas todavía'));
-      }
+      const bloque = crear('div', 'sesion ' + s.tipo);
+      bloque.appendChild(crear('span', 'sesion-tipo', NOMBRES_TIPO_SESION[s.tipo] ?? s.tipo));
+      bloque.appendChild(crear('span', 'sesion-titulo', s.objetivo || 'Sin título'));
+      if (s.duracion_min) bloque.appendChild(crear('span', 'sesion-meta', s.duracion_min + ' min'));
       contenido.appendChild(bloque);
     }
 
     tarjeta.append(caja, contenido);
-    tarjeta.addEventListener('click', () => abrirDia(dia));
+    tarjeta.addEventListener('click', () => abrirSesionDia(dia));
     contenedor.appendChild(tarjeta);
   }
 }
+
+// ---------------------------------------------------------------------
+// 6b. SESIÓN: TODO EL DETALLE DE UN DÍA
+// Al pinchar un día en Inicio aparece la pestaña «Sesión» con todas las
+// sesiones de ese día y todas sus tareas. Desde aquí se editan.
+// ---------------------------------------------------------------------
+
+function abrirSesionDia(dia) {
+  estado.diaSesion = dia;
+  mostrarPestana('sesion');
+}
+
+async function cargarDia() {
+  const idEquipo = estado.equipoActual;
+  const dia = estado.diaSesion;
+  mensaje('mensaje-dia', '');
+  pintarCabeceraDia();
+
+  const { data, error } = await db
+    .from('sesion')
+    .select(CONSULTA_SESION)
+    .eq('id_equipo', idEquipo)
+    .eq('fecha', dia)
+    .order('id_sesion');
+
+  // Si mientras cargaba se cambió de día, de equipo o de pestaña, no pintamos nada
+  if (estado.diaSesion !== dia || estado.equipoActual !== idEquipo || estado.pestana !== 'sesion') return;
+  if (error) return mensaje('mensaje-dia', explicarError(error));
+
+  estado.sesionesDia = data;
+  pintarDia();
+}
+
+// Título del día y nombre corto en la pestaña («Sesión · 3 dic»)
+function pintarCabeceraDia() {
+  const fecha = aFecha(estado.diaSesion);
+  const hoy = fechaISO(new Date());
+  const diaSemana = fecha.toLocaleDateString('es-ES', { weekday: 'long' });
+  $('dia-sesion-semana').textContent = estado.diaSesion === hoy ? 'Hoy · ' + diaSemana : diaSemana;
+  $('dia-sesion-titulo').textContent = fecha.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+  $('pestana-sesion').textContent = 'Sesión · ' +
+    fecha.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
+}
+
+// Texto de los datos de una tarea: "4 series × 8 rep · 70 % 1RM (RIR 3)"
+function detalleTarea(t) {
+  const partes = [];
+  if (t.series && t.repeticiones) partes.push(`${t.series} series × ${t.repeticiones} rep`);
+  else if (t.repeticiones && t.distancia_m) partes.push(`${t.repeticiones} × ${t.distancia_m} m`);
+  else if (t.repeticiones) partes.push(`${t.repeticiones} rep`);
+  if (t.tiempo_min) partes.push(`${t.tiempo_min} min`);
+  if (t.carga_kg) partes.push(`${t.carga_kg} kg`);
+  if (t.descanso_seg) partes.push(`descanso ${t.descanso_seg} s`);
+  if (t.prescripcion_intensidad) partes.push(t.prescripcion_intensidad);
+  return partes.join(' · ');
+}
+
+function pintarDia() {
+  const caja = $('detalle-dia');
+  caja.innerHTML = '';
+  const sesiones = estado.sesionesDia;
+
+  if (!sesiones.length) {
+    const vacio = crear('div', 'tarjeta vacio');
+    vacio.append(crear('h3', null, 'Día de descanso'),
+      crear('p', 'suave', 'No hay ninguna sesión planificada este día.'));
+    const boton = crear('button', 'boton', '+ Planificar sesión');
+    boton.type = 'button';
+    boton.addEventListener('click', () => abrirEditor(estado.diaSesion, []));
+    vacio.appendChild(boton);
+    caja.appendChild(vacio);
+    $('boton-otra-sesion').hidden = true;
+    return;
+  }
+  $('boton-otra-sesion').hidden = false;
+
+  sesiones.forEach((s, n) => {
+    const tarjeta = crear('article', 'tarjeta tarjeta-sesion');
+
+    // Cabecera: tipo, título, datos y botón de editar
+    const cabecera = crear('div', 'tarjeta-sesion-cabecera');
+    const titulos = crear('div');
+    const etiquetas = crear('div', 'sesion-cabecera');
+    etiquetas.appendChild(crear('span', 'tipo ' + s.tipo, NOMBRES_TIPO_SESION[s.tipo] ?? s.tipo));
+    if (sesiones.length > 1) etiquetas.appendChild(crear('span', 'sesion-meta', `Sesión ${n + 1} de ${sesiones.length}`));
+    titulos.append(etiquetas, crear('h3', null, s.objetivo || 'Sesión sin título'));
+    const datos = [];
+    if (s.duracion_min) datos.push(`${s.duracion_min} min`);
+    datos.push(s.visible_jugadores ? 'La ven los jugadores' : 'Solo la ve el cuerpo técnico');
+    titulos.appendChild(crear('p', 'suave', datos.join(' · ')));
+
+    const editar = crear('button', 'boton secundario', 'Editar');
+    editar.type = 'button';
+    editar.addEventListener('click', () => abrirEditor(estado.diaSesion, sesiones, s));
+    cabecera.append(titulos, editar);
+    tarjeta.appendChild(cabecera);
+
+    // Tareas agrupadas por tipo
+    const tareas = tareasDeSesion(s);
+    if (!tareas.length) {
+      tarjeta.appendChild(crear('p', 'ayuda', 'Esta sesión todavía no tiene tareas. Pulsa «Editar» para añadirlas.'));
+    }
+    for (const [tipo, info] of Object.entries(TIPOS_TAREA)) {
+      const deEsteTipo = tareas.filter((t) => t.tipo === tipo);
+      if (!deEsteTipo.length) continue;
+      const grupo = crear('section', 'grupo-tareas');
+      const titulo = crear('h4');
+      titulo.append(crear('span', 'punto ' + tipo), document.createTextNode(info.nombre));
+      grupo.appendChild(titulo);
+      const lista = crear('ul', 'lista-detalle');
+      for (const t of deEsteTipo) {
+        const fila = crear('li');
+        fila.append(crear('strong', null, t.nombre_tarea), crear('span', null, detalleTarea(t) || '—'));
+        lista.appendChild(fila);
+      }
+      grupo.appendChild(lista);
+      tarjeta.appendChild(grupo);
+    }
+    caja.appendChild(tarjeta);
+  });
+}
+
+// Día anterior / siguiente y volver a la semana
+$('boton-dia-anterior').addEventListener('click', () => abrirSesionDia(fechaISO(sumarDias(aFecha(estado.diaSesion), -1))));
+$('boton-dia-siguiente').addEventListener('click', () => abrirSesionDia(fechaISO(sumarDias(aFecha(estado.diaSesion), 1))));
+$('boton-volver-semana').addEventListener('click', () => mostrarPestana('inicio'));
+$('boton-otra-sesion').addEventListener('click', () => abrirEditor(estado.diaSesion, estado.sesionesDia));
 
 // ---------------------------------------------------------------------
 // 7. EDITOR DE UN DÍA
@@ -543,7 +671,9 @@ function pintarSugerencias() {
   }
 }
 
-function abrirDia(dia) {
+// Abre la ventana de edición de un día. "elegida" = sesión a editar
+// (null = sesión nueva).
+function abrirEditor(dia, sesiones, elegida = null) {
   const fecha = aFecha(dia);
   $('dia-semana-dialogo').textContent = dia === fechaISO(new Date()) ? 'Hoy' :
     fecha.toLocaleDateString('es-ES', { weekday: 'long' }).replace(/^./, (l) => l.toUpperCase());
@@ -551,11 +681,11 @@ function abrirDia(dia) {
 
   estado.editor = {
     fecha: dia,
-    sesiones: estado.semana.filter((s) => s.fecha === dia),
+    sesiones,
     actual: null,     // sesión que se está editando (null = nueva)
     tareas: []        // tareas de esa sesión mientras se editan
   };
-  elegirSesion(estado.editor.sesiones[0] ?? null);
+  elegirSesion(elegida);
   $('dialogo-dia').showModal();
 }
 
@@ -719,7 +849,7 @@ $('form-sesion').addEventListener('submit', async (e) => {
 
     $('dialogo-dia').close();
     pintarSugerencias();
-    await cargarSemana();
+    await refrescar();
   } catch (error) {
     mensaje('mensaje-sesion', explicarError(error));
   } finally {
@@ -734,7 +864,7 @@ $('boton-borrar-sesion').addEventListener('click', async () => {
   const { error } = await db.from('sesion').delete().eq('id_sesion', s.id_sesion);
   if (error) return mensaje('mensaje-sesion', explicarError(error));
   $('dialogo-dia').close();
-  await cargarSemana();
+  await refrescar();
 });
 
 // ---------------------------------------------------------------------
@@ -998,8 +1128,8 @@ async function borrarJugador(j) {
 
 // ---------------------------------------------------------------------
 // 9. PRETEMPORADA DE SERIE
-// Copia la plantilla de pretemporada.js (4 semanas × 4 días) en la
-// programación del equipo. Las sesiones creadas son normales: se cambian
+// Copia una de las plantillas de pretemporada.js (4 semanas con 3, 4 o
+// 5 días de entreno) en la programación del equipo. Las sesiones creadas son normales: se cambian
 // o se borran pinchando su día.
 // ---------------------------------------------------------------------
 
@@ -1009,7 +1139,26 @@ const DIAS_SEMANA = [
   { js: 1, corto: 'L' }, { js: 2, corto: 'M' }, { js: 3, corto: 'X' }, { js: 4, corto: 'J' },
   { js: 5, corto: 'V' }, { js: 6, corto: 'S' }, { js: 0, corto: 'D' }
 ];
-const DIAS_POR_DEFECTO = [1, 2, 4, 5];   // lunes, martes, jueves y viernes
+
+// La plantilla elegida (3, 4 o 5 días) y sus semanas
+const plantilla = () => PRETEMPORADAS[estado.plantilla];
+
+// Elegir 3, 4 o 5 días: se marcan los días por defecto y todas sus sesiones
+function elegirPlantilla(n) {
+  estado.plantilla = n;
+  const p = plantilla();
+  for (const input of $('pretemporada-dias').querySelectorAll('input')) {
+    input.checked = p.diasPorDefecto.includes(Number(input.value));
+  }
+  $('pretemporada-cuantos').textContent = p.dias;
+  $('pretemporada-para-quien').textContent = p.paraQuien;
+  estado.pretemporada = p.semanas.map((sem) => sem.dias.map(() => true));
+  mensaje('mensaje-pretemporada', '');
+  pintarVistaPretemporada();
+}
+for (const input of document.querySelectorAll('#pretemporada-plantilla input')) {
+  input.addEventListener('change', () => elegirPlantilla(Number(input.value)));
+}
 
 // Botones L M X J V S D (se crean una vez)
 for (const d of DIAS_SEMANA) {
@@ -1032,32 +1181,29 @@ function proximoLunes() {
 function abrirPretemporada() {
   $('form-pretemporada').reset();
   $('pretemporada-inicio').value = proximoLunes();
-  for (const input of $('pretemporada-dias').querySelectorAll('input')) {
-    input.checked = DIAS_POR_DEFECTO.includes(Number(input.value));
-  }
-  // Todas las sesiones de la plantilla marcadas para crearse
-  estado.pretemporada = PRETEMPORADA_DE_SERIE.map((s) => s.dias.map(() => true));
-  mensaje('mensaje-pretemporada', '');
-  pintarVistaPretemporada();
+  $('form-pretemporada').elements.plantilla.value = String(estado.plantilla);
+  elegirPlantilla(estado.plantilla);
   $('dialogo-pretemporada').showModal();
 }
 $('boton-pretemporada').addEventListener('click', abrirPretemporada);
 
 // Fecha de cada sesión: semana s, día d -> "AAAA-MM-DD".
-// Devuelve null si no hay fecha de inicio o no se han elegido 4 días.
+// Devuelve null si no hay fecha de inicio o no se han elegido tantos días
+// como tiene la plantilla.
 function fechasPretemporada() {
   const inicio = $('pretemporada-inicio').value;
   const elegidos = [...$('pretemporada-dias').querySelectorAll('input:checked')].map((i) => Number(i.value));
-  if (!inicio || elegidos.length !== 4) return null;
+  const { dias: n, semanas } = plantilla();
+  if (!inicio || elegidos.length !== n) return null;
 
   // Las fechas que caen en los días elegidos, desde el primer día, en orden
   const fechas = [];
   let dia = aFecha(inicio);
-  while (fechas.length < PRETEMPORADA_DE_SERIE.length * 4) {
+  while (fechas.length < semanas.length * n) {
     if (elegidos.includes(dia.getDay())) fechas.push(fechaISO(dia));
     dia = sumarDias(dia, 1);
   }
-  return PRETEMPORADA_DE_SERIE.map((_, s) => fechas.slice(s * 4, s * 4 + 4));
+  return semanas.map((_, s) => fechas.slice(s * n, s * n + n));
 }
 
 function pintarVistaPretemporada() {
@@ -1066,11 +1212,11 @@ function pintarVistaPretemporada() {
   $('aviso-pretemporada').hidden = true;
   const fechas = fechasPretemporada();
   if (!fechas) {
-    caja.appendChild(crear('p', 'ayuda', 'Elige la fecha de inicio y 4 días de entrenamiento para ver el calendario.'));
+    caja.appendChild(crear('p', 'ayuda', `Elige la fecha de inicio y ${plantilla().dias} días de entrenamiento para ver el calendario.`));
     return;
   }
 
-  PRETEMPORADA_DE_SERIE.forEach((semana, s) => {
+  plantilla().semanas.forEach((semana, s) => {
     const bloque = crear('div', 'semana-pretemporada');
     const titulo = crear('div', 'semana-pretemporada-titulo');
     titulo.append(crear('strong', null, `Semana ${semana.semana}`), crear('span', 'suave', semana.nombre));
@@ -1132,11 +1278,11 @@ async function avisarSesionesExistentes(dias) {
 $('form-pretemporada').addEventListener('submit', async (e) => {
   e.preventDefault();
   const fechas = fechasPretemporada();
-  if (!fechas) return mensaje('mensaje-pretemporada', 'Elige la fecha de inicio y exactamente 4 días.');
+  if (!fechas) return mensaje('mensaje-pretemporada', `Elige la fecha de inicio y exactamente ${plantilla().dias} días.`);
 
   // Sesiones marcadas, con su fecha
   const aCrear = [];
-  PRETEMPORADA_DE_SERIE.forEach((semana, s) => semana.dias.forEach((d, i) => {
+  plantilla().semanas.forEach((semana, s) => semana.dias.forEach((d, i) => {
     if (estado.pretemporada[s][i]) aCrear.push({ ...d, fecha: fechas[s][i] });
   }));
   if (!aCrear.length) return mensaje('mensaje-pretemporada', 'No hay ninguna sesión marcada.');
@@ -1214,6 +1360,7 @@ db.auth.onAuthStateChange((evento, sesion) => {
       estado.equipos = [];
       estado.equipoActual = null;
       estado.pestana = 'inicio';
+      estado.diaSesion = null;
       mostrarVista('login');
     } else if (evento === 'INITIAL_SESSION' || evento === 'SIGNED_IN') {
       if (estado.usuario?.id !== sesion.user.id) alEntrar(sesion.user);

@@ -27,8 +27,11 @@ jugador en cada sesión.
   en la URL de producción. Cada Pull Request abierto recibe además una URL de
   vista previa para probar los cambios antes de aprobarlos.
 - Archivos de la página: `index.html` (estructura), `estilos.css` (diseño),
-  `app.js` (lógica y conexión a Supabase) y `pretemporada.js` (plantilla de la
-  pretemporada de serie: 4 semanas × 4 días; se cambia editando ese archivo).
+  `app.js` (lógica y conexión a Supabase) y `pretemporada.js` (plantillas de las
+  pretemporadas de serie: 4 semanas con 3, 4 o 5 días de entreno; se cambian editando
+  ese archivo). La justificación de las plantillas está en `docs/pretemporadas.pdf`.
+- Diseño: tema oscuro, todo en tonos de azul (sin blanco); los colores están como
+  variables al principio de `estilos.css`.
 
 ### Conexión a Supabase
 

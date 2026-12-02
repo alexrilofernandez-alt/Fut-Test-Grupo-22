@@ -83,6 +83,7 @@
 
         <nav id="pestanas" class="pestanas" hidden>
           <button type="button" data-pestana="inicio" class="activa">Inicio</button>
+          <button type="button" data-pestana="sesion" id="pestana-sesion" hidden>Sesión</button>
           <button type="button" data-pestana="plantilla">Plantilla</button>
           <button type="button" disabled title="Próximamente">Test</button>
           <button type="button" disabled title="Próximamente">Lesiones</button>
@@ -106,12 +107,32 @@
             <p class="suave" id="rango-semana"></p>
           </div>
           <div class="acciones-seccion">
-            <p class="pista">Pulsa un día para editarlo</p>
+            <p class="pista">Pulsa un día para ver su sesión</p>
             <button id="boton-pretemporada" class="boton secundario" type="button">Pretemporada de serie</button>
           </div>
         </div>
         <div id="semana" class="semana"></div>
         <p class="mensaje" id="mensaje-semana"></p>
+      </section>
+
+      <!-- ============ PESTAÑA SESIÓN: todo el detalle de un día ============ -->
+      <section id="seccion-sesion" hidden>
+        <div class="titulo-seccion">
+          <div>
+            <p class="antetitulo" id="dia-sesion-semana"></p>
+            <h2 id="dia-sesion-titulo"></h2>
+          </div>
+          <div class="acciones-seccion">
+            <div class="navegar-dias">
+              <button type="button" class="icono-redondo" id="boton-dia-anterior" aria-label="Día anterior">‹</button>
+              <button type="button" class="icono-redondo" id="boton-dia-siguiente" aria-label="Día siguiente">›</button>
+            </div>
+            <button type="button" class="boton secundario" id="boton-volver-semana">← Semana</button>
+            <button type="button" class="boton" id="boton-otra-sesion">+ Otra sesión</button>
+          </div>
+        </div>
+        <div id="detalle-dia" class="detalle-dia"></div>
+        <p class="mensaje" id="mensaje-dia"></p>
       </section>
 
       <!-- ============ PESTAÑA PLANTILLA ============ -->
@@ -251,7 +272,7 @@
     <form id="form-pretemporada" method="dialog">
       <div class="dialogo-cabecera">
         <div>
-          <p class="suave">4 semanas · 4 días por semana</p>
+          <p class="suave">4 semanas · <span id="pretemporada-cuantos">4</span> días por semana</p>
           <h2>Pretemporada de serie</h2>
         </div>
         <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
@@ -261,12 +282,20 @@
         en todas las sesiones (FIFA 11+, nórdico y Copenhague) y los mismos test al principio y al final.
         Quita las sesiones que no quieras; después podrás cambiar cualquiera pinchando su día.
       </p>
+      <div class="campo">
+        <span class="etiqueta-campo">Días de entreno por semana · <span id="pretemporada-para-quien" class="suave-inline"></span></span>
+        <div class="segmentado" id="pretemporada-plantilla">
+          <label><input type="radio" name="plantilla" value="3"><span>3 días</span></label>
+          <label><input type="radio" name="plantilla" value="4" checked><span>4 días</span></label>
+          <label><input type="radio" name="plantilla" value="5"><span>5 días</span></label>
+        </div>
+      </div>
       <div class="rejilla-2">
         <label>Primer día
           <input type="date" name="inicio" id="pretemporada-inicio" required>
         </label>
         <div class="campo">
-          <span class="etiqueta-campo">Días de entrenamiento (elige 4)</span>
+          <span class="etiqueta-campo">Qué días se entrena</span>
           <div class="dias-semana" id="pretemporada-dias"></div>
         </div>
       </div>
