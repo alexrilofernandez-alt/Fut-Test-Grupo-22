@@ -131,3 +131,9 @@ opcional = punto fuera. Clave primaria subrayada, clave ajena en rojo.
    de los datos depende de las políticas RLS.
 4. Trabaja siempre en una rama nueva y propone los cambios con un Pull Request; no
    hagas commits directamente en `main`.
+5. **Cambios de la página (HTML, CSS, JavaScript, documentos): todo el proceso lo hace
+   Claude** (decidido por Alejandro el 02/12/2026). Crea la rama, sube los cambios, abre
+   el Pull Request, espera a que la vista previa de Vercel termine bien y lo fusiona en
+   `main` sin esperar aprobación. Después comprueba que Vercel ha publicado la versión
+   nueva. Esto **no** cambia la regla 2: cualquier cambio en las tablas de Supabase sigue
+   necesitando la aprobación del grupo antes de aplicarse.
