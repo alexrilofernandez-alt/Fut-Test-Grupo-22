@@ -99,19 +99,28 @@
         <button type="button" class="boton" id="boton-primer-equipo">+ Crear equipo</button>
       </section>
 
-      <!-- ============ PESTAÑA INICIO: próximos 7 días ============ -->
+      <!-- ============ PESTAÑA INICIO: la próxima sesión y las 4 siguientes ============ -->
       <section id="seccion-inicio" hidden>
         <div class="titulo-seccion">
-          <div>
-            <h2>Próximos 7 días</h2>
-            <p class="suave" id="rango-semana"></p>
-          </div>
+          <h2>Tu programación</h2>
           <div class="acciones-seccion">
-            <p class="pista">Pulsa un día para ver su sesión</p>
+            <label class="ir-a-dia" title="Abre cualquier día para verlo o planificarlo">
+              <span>Ir a un día</span>
+              <input type="date" id="ir-a-dia">
+            </label>
             <button id="boton-pretemporada" class="boton secundario" type="button">Pretemporada de serie</button>
           </div>
         </div>
-        <div id="semana" class="semana"></div>
+        <div class="inicio-rejilla">
+          <!-- La próxima sesión, en grande -->
+          <article id="proxima-sesion" class="tarjeta proxima"></article>
+          <!-- Las 4 siguientes, en pequeño -->
+          <aside class="tarjeta siguientes">
+            <h3>Después</h3>
+            <div id="siguientes-sesiones" class="lista-siguientes"></div>
+            <p id="sin-siguientes" class="ayuda" hidden>No hay más sesiones planificadas.</p>
+          </aside>
+        </div>
         <p class="mensaje" id="mensaje-semana"></p>
       </section>
 
@@ -127,7 +136,7 @@
               <button type="button" class="icono-redondo" id="boton-dia-anterior" aria-label="Día anterior">‹</button>
               <button type="button" class="icono-redondo" id="boton-dia-siguiente" aria-label="Día siguiente">›</button>
             </div>
-            <button type="button" class="boton secundario" id="boton-volver-semana">← Semana</button>
+            <button type="button" class="boton secundario" id="boton-volver-semana">← Inicio</button>
             <button type="button" class="boton" id="boton-otra-sesion">+ Otra sesión</button>
           </div>
         </div>

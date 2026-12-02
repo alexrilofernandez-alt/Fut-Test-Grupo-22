@@ -180,82 +180,88 @@ main > section { display: grid; gap: 1.25rem; min-width: 0; }
 .tarjeta.vacio { text-align: center; padding: 2.5rem 1.5rem; }
 .tarjeta.vacio .boton { margin-top: 1rem; }
 
-/* ---------- Inicio: 7 días ---------- */
-.semana { display: grid; gap: .8rem; grid-template-columns: 1fr; }
-
-.dia {
-  font: inherit; color: inherit; text-align: left; cursor: pointer;
-  display: grid; grid-template-columns: 70px 1fr; gap: 1rem;
-  background: linear-gradient(165deg, rgba(23, 52, 112, .5), rgba(11, 29, 68, .65));
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  padding: .95rem;
-  box-shadow: var(--sombra);
-  backdrop-filter: blur(12px);
-  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background .18s;
+/* ---------- Inicio: la próxima sesión y las siguientes ---------- */
+.inicio-rejilla { display: grid; gap: 1.1rem; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 900px) {
+  .inicio-rejilla { grid-template-columns: minmax(0, 2.1fr) minmax(280px, 1fr); }
 }
-.dia:hover { transform: translateY(-3px); border-color: rgba(96, 165, 250, .5); box-shadow: var(--brillo); }
-.dia:focus-visible { outline: 2px solid var(--celeste); outline-offset: 3px; }
 
-.dia-fecha {
-  display: grid; align-content: center; justify-items: center;
-  background: rgba(59, 130, 246, .1); border: 1px solid var(--borde);
-  border-radius: 14px; padding: .55rem .25rem; height: fit-content;
+/* «Ir a un día» */
+.ir-a-dia {
+  display: inline-flex; align-items: center; gap: .5rem;
+  font-size: .82rem; color: var(--texto-suave);
+  background: var(--cristal); border: 1px solid var(--borde-fuerte);
+  border-radius: 12px; padding: .25rem .35rem .25rem .8rem;
 }
-.dia-nombre { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--celeste); }
-.dia-numero { font-size: 1.7rem; font-weight: 800; line-height: 1.1; color: var(--texto-fuerte); }
-.dia-mes { font-size: .72rem; color: var(--texto-suave); }
+.ir-a-dia input { width: auto; padding: .4rem .55rem; font-size: .85rem; border-radius: 9px; }
 
-.dia-contenido { display: grid; gap: .55rem; align-content: start; min-width: 0; }
-
-/* Hoy: tarjeta encendida */
-.dia.hoy {
-  background: linear-gradient(160deg, #1d4ed8, #1e40af 45%, #0c2a6b);
-  border-color: rgba(147, 197, 253, .5);
+/* La próxima sesión: tarjeta grande y encendida */
+.proxima {
+  display: grid; gap: 1.1rem; padding: 1.6rem;
+  background:
+    radial-gradient(600px 300px at 100% 0%, rgba(56, 189, 248, .25), transparent 60%),
+    linear-gradient(155deg, #1d4ed8 0%, #1e3a8a 45%, #0b1d44 100%);
+  border-color: rgba(147, 197, 253, .4);
   box-shadow: var(--brillo);
+  min-height: 420px; align-content: start;
 }
-.dia.hoy .dia-fecha { background: rgba(147, 197, 253, .16); border-color: rgba(147, 197, 253, .3); }
-.dia.hoy .dia-nombre { color: #bfdbfe; }
-.dia.hoy .sesion-meta, .dia.hoy .descanso { color: #bfdbfe; }
+.proxima.vacia { align-content: center; text-align: center; justify-items: center; min-height: 320px; }
+.proxima-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.proxima-cuando { display: grid; }
+.proxima-cuenta {
+  font-size: clamp(2rem, 4.5vw, 2.8rem); font-weight: 800; line-height: 1; letter-spacing: -.03em;
+  background: linear-gradient(120deg, #eef4ff, #7dd3fc); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.proxima-fecha { margin-top: .35rem; color: #bfdbfe; font-weight: 600; }
+.proxima-titulo { font-size: clamp(1.35rem, 2.6vw, 1.8rem); line-height: 1.2; margin: 0; }
+.pastilla-dato {
+  font-size: .75rem; font-weight: 600; color: #dbeafe;
+  background: rgba(4, 11, 28, .3); border: 1px solid rgba(147, 197, 253, .25);
+  border-radius: 999px; padding: .2rem .6rem;
+}
+.proxima-tareas { display: grid; gap: .9rem; }
+.proxima .grupo-tareas h4 { color: #bfdbfe; }
+.proxima .lista-detalle li { background: rgba(4, 11, 28, .32); border-color: rgba(147, 197, 253, .16); }
+.proxima .lista-detalle span { color: #bfdbfe; }
+.proxima-acciones { display: flex; gap: .6rem; flex-wrap: wrap; }
+.proxima .boton.secundario { background: rgba(4, 11, 28, .35); border-color: rgba(147, 197, 253, .35); }
+.proxima .antetitulo { color: var(--celeste); }
 
-.marca-hoy {
-  font-size: .64rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em;
-  background: var(--celeste); color: var(--abismo); border-radius: 999px; padding: .12rem .5rem; margin-top: .3rem;
+/* Las siguientes: lista compacta */
+.siguientes { display: grid; gap: .3rem; padding: 1.2rem; }
+.siguientes h3 { margin-bottom: .4rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; color: var(--texto-suave); }
+.lista-siguientes { display: grid; gap: .55rem; }
+.siguiente {
+  font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%;
+  display: grid; grid-template-columns: 52px 1fr auto; gap: .8rem; align-items: center;
+  padding: .6rem .7rem; border-radius: 14px;
+  background: rgba(4, 11, 28, .3); border: 1px solid var(--borde);
+  transition: border-color .15s, background .15s, transform .15s;
 }
+.siguiente:hover { border-color: rgba(96, 165, 250, .5); background: rgba(59, 130, 246, .12); transform: translateX(2px); }
+.siguiente:focus-visible { outline: 2px solid var(--celeste); outline-offset: 2px; }
+.siguiente-fecha {
+  display: grid; justify-items: center; padding: .35rem 0; border-radius: 11px;
+  background: rgba(59, 130, 246, .12); border: 1px solid var(--borde);
+}
+.siguiente-fecha .dia-numero { font-size: 1.25rem; }
+.siguiente-texto { display: grid; gap: .1rem; min-width: 0; }
+.siguiente .flecha { color: var(--texto-tenue); font-size: 1.3rem; }
+.siguiente.partido .siguiente-fecha { background: rgba(99, 102, 241, .18); }
+.siguiente.individual .siguiente-fecha { background: rgba(34, 211, 238, .14); }
 
-/* Cada sesión en Inicio: solo una pastilla con su título */
-.sesion {
-  display: grid; gap: .15rem;
-  padding: .55rem .65rem; border-radius: 12px;
-  background: rgba(59, 130, 246, .12);
-  border-left: 3px solid var(--azul);
-}
-.sesion.partido { border-left-color: var(--indigo); background: rgba(99, 102, 241, .14); }
-.sesion.individual { border-left-color: var(--cian); background: rgba(34, 211, 238, .1); }
+.dia-nombre { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--celeste); }
+.dia-numero { font-size: 1.7rem; font-weight: 800; line-height: 1.1; color: var(--texto-fuerte); }
+.dia-mes { font-size: .68rem; color: var(--texto-suave); }
+
 .sesion-tipo { font-size: .64rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--azul-vivo); }
-.sesion.partido .sesion-tipo { color: #a5b4fc; }
-.sesion.individual .sesion-tipo { color: var(--cian); }
+.siguiente.partido .sesion-tipo { color: #a5b4fc; }
+.siguiente.individual .sesion-tipo { color: var(--cian); }
 .sesion-titulo {
-  font-weight: 700; font-size: .88rem; line-height: 1.3; color: var(--texto-fuerte);
+  font-weight: 700; font-size: .9rem; line-height: 1.3; color: var(--texto-fuerte);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .sesion-meta { font-size: .78rem; color: var(--texto-suave); }
-.dia.hoy .sesion { background: rgba(4, 11, 28, .28); border-left-color: var(--celeste); }
-.dia.hoy .sesion-tipo { color: #bae6fd; }
-
-.descanso { color: var(--texto-suave); font-weight: 500; display: grid; gap: .3rem; align-content: center; }
-.descanso strong { font-size: .98rem; color: var(--texto); }
-.anadir { color: var(--azul-vivo); font-size: .82rem; font-weight: 700; }
-.dia.hoy .anadir { color: #e0f2fe; }
-.dia.vacio { border-style: dashed; box-shadow: none; background: rgba(11, 29, 68, .35); }
-.dia.vacio.hoy { background: linear-gradient(160deg, #1d4ed8, #0c2a6b); border-style: solid; }
-
-/* En pantallas anchas, los 7 días en columnas */
-@media (min-width: 1020px) {
-  .semana { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .65rem; }
-  .dia { grid-template-columns: 1fr; padding: .75rem; min-height: 200px; align-content: start; }
-  .dia-fecha { padding: .5rem .25rem; }
-}
 
 /* Tipo de sesión (pastilla) */
 .sesion-cabecera { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
