@@ -1,0 +1,766 @@
+{
+  "entidades": [
+    {
+      "id": "em8fa9gexm6i",
+      "nombre": "Equipo",
+      "atributos": [
+        "ID equipo",
+        "Nombre",
+        "Categoría",
+        "Temporada"
+      ],
+      "clave": [
+        "ID equipo"
+      ],
+      "foranea": [],
+      "x": 510,
+      "y": 115
+    },
+    {
+      "id": "em8lv7y7zb5v",
+      "nombre": "Usuario del cuerpo técnico",
+      "atributos": [
+        "ID usuario",
+        "Nombre y apellidos",
+        "Email"
+      ],
+      "clave": [
+        "ID usuario"
+      ],
+      "foranea": [],
+      "x": 170,
+      "y": 115
+    },
+    {
+      "id": "emlg4u718uzw",
+      "nombre": "Plantilla de pretemporada",
+      "atributos": [
+        "ID plantilla",
+        "ID equipo",
+        "Nombre",
+        "Semanas",
+        "Descripción"
+      ],
+      "clave": [
+        "ID plantilla"
+      ],
+      "foranea": [
+        "ID equipo"
+      ],
+      "x": 1190,
+      "y": 115
+    },
+    {
+      "id": "emj8l28xf3yg",
+      "nombre": "Sesión de plantilla",
+      "atributos": [
+        "ID sesión plantilla",
+        "ID plantilla",
+        "Semana",
+        "Día",
+        "Tipo",
+        "Duración",
+        "Objetivo"
+      ],
+      "clave": [
+        "ID sesión plantilla"
+      ],
+      "foranea": [
+        "ID plantilla"
+      ],
+      "x": 1530,
+      "y": 115
+    },
+    {
+      "id": "emweru0odpom",
+      "nombre": "Jugador",
+      "atributos": [
+        "DNI",
+        "ID equipo",
+        "ID usuario",
+        "Nombre y apellidos",
+        "Fecha de nacimiento",
+        "Dorsal",
+        "Altura",
+        "Peso",
+        "Posición",
+        "Pierna dominante"
+      ],
+      "clave": [
+        "DNI"
+      ],
+      "foranea": [
+        "ID equipo"
+      ],
+      "x": 510,
+      "y": 420
+    },
+    {
+      "id": "emwesav61y7e",
+      "nombre": "Lesion",
+      "atributos": [
+        "ID lesión",
+        "DNI",
+        "Fecha lesión",
+        "Fecha alta",
+        "Zona corporal",
+        "Lado",
+        "Tipo",
+        "Mecanismo",
+        "Contexto",
+        "Recaída",
+        "Observaciones"
+      ],
+      "clave": [
+        "ID lesión"
+      ],
+      "foranea": [
+        "DNI"
+      ],
+      "x": 170,
+      "y": 420
+    },
+    {
+      "id": "emwys68cmo3t",
+      "nombre": "Wellness",
+      "atributos": [
+        "DNI",
+        "Fecha",
+        "Sueño",
+        "Fatiga",
+        "Dolor muscular",
+        "Estrés",
+        "Horas de sueño"
+      ],
+      "clave": [
+        "DNI",
+        "Fecha"
+      ],
+      "foranea": [
+        "DNI"
+      ],
+      "x": 170,
+      "y": 735
+    },
+    {
+      "id": "emwysapdmnod",
+      "nombre": "Resultado",
+      "atributos": [
+        "DNI",
+        "ID test",
+        "ID sesión",
+        "Parámetro",
+        "Lado",
+        "Resultado",
+        "Unidad de medida"
+      ],
+      "clave": [
+        "DNI",
+        "ID test",
+        "ID sesión",
+        "Parámetro",
+        "Lado"
+      ],
+      "foranea": [
+        "DNI",
+        "ID test",
+        "ID sesión"
+      ],
+      "x": 850,
+      "y": 420
+    },
+    {
+      "id": "emwysd6h38jr",
+      "nombre": "Test",
+      "atributos": [
+        "ID test",
+        "ID equipo",
+        "Nombre del test",
+        "Categoría",
+        "Objetivo",
+        "Explicación",
+        "Material",
+        "Más es mejor"
+      ],
+      "clave": [
+        "ID test"
+      ],
+      "foranea": [
+        "ID equipo"
+      ],
+      "x": 1190,
+      "y": 420
+    },
+    {
+      "id": "emwysfydx2i4",
+      "nombre": "Sesión",
+      "atributos": [
+        "ID sesión",
+        "ID equipo",
+        "Fecha",
+        "Hora",
+        "Duración",
+        "Tipo",
+        "Fase",
+        "Objetivo",
+        "Visible para jugadores"
+      ],
+      "clave": [
+        "ID sesión"
+      ],
+      "foranea": [
+        "ID equipo"
+      ],
+      "x": 850,
+      "y": 735
+    },
+    {
+      "id": "embtb7ssox6l",
+      "nombre": "Ejercicio",
+      "atributos": [
+        "ID ejercicio",
+        "ID equipo",
+        "Nombre",
+        "Tipo",
+        "Explicación",
+        "Material",
+        "Vídeo"
+      ],
+      "clave": [
+        "ID ejercicio"
+      ],
+      "foranea": [
+        "ID equipo"
+      ],
+      "x": 1190,
+      "y": 1050
+    },
+    {
+      "id": "emnukvtpytd9",
+      "nombre": "Prescripción",
+      "atributos": [
+        "ID prescripción",
+        "DNI",
+        "ID ejercicio",
+        "ID lesión",
+        "Fecha inicio",
+        "Fecha fin",
+        "Series",
+        "Repeticiones",
+        "Tiempo",
+        "Distancia",
+        "Carga",
+        "Descanso",
+        "Prescripción intensidad",
+        "Motivo",
+        "Visible para el jugador",
+        "Observaciones"
+      ],
+      "clave": [
+        "ID prescripción"
+      ],
+      "foranea": [
+        "DNI",
+        "ID ejercicio",
+        "ID lesión"
+      ],
+      "x": 510,
+      "y": 1050
+    }
+  ],
+  "correspondencias": [
+    {
+      "id": "rmmpo78sod6g",
+      "nombre": "Forma parte",
+      "atributos": [
+        "ID usuario",
+        "ID equipo",
+        "Rol"
+      ],
+      "clave": [
+        "ID usuario",
+        "ID equipo"
+      ],
+      "foranea": [
+        "ID usuario",
+        "ID equipo"
+      ],
+      "x": 340,
+      "y": 115,
+      "conexiones": [
+        {
+          "entidad": "em8lv7y7zb5v",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "em8fa9gexm6i",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmtmlmgbt2xh",
+      "nombre": "Juega en",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 510,
+      "y": 268,
+      "conexiones": [
+        {
+          "entidad": "em8fa9gexm6i",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emweru0odpom",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmwesb9kpz3x",
+      "nombre": "Sufre",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 340,
+      "y": 420,
+      "conexiones": [
+        {
+          "entidad": "emweru0odpom",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwesav61y7e",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmwys61fewrx",
+      "nombre": "Rellena",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 340,
+      "y": 578,
+      "conexiones": [
+        {
+          "entidad": "emweru0odpom",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwys68cmo3t",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmwysalz1w9j",
+      "nombre": "Registra",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 680,
+      "y": 420,
+      "conexiones": [
+        {
+          "entidad": "emweru0odpom",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwysapdmnod",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmwysd20rx0e",
+      "nombre": "Corresponde",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 1020,
+      "y": 420,
+      "conexiones": [
+        {
+          "entidad": "emwysapdmnod",
+          "cardinalidad": "N",
+          "obligatoria": true
+        },
+        {
+          "entidad": "emwysd6h38jr",
+          "cardinalidad": "1",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmwysj818iem",
+      "nombre": "Pertenece",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 850,
+      "y": 578,
+      "conexiones": [
+        {
+          "entidad": "emwysapdmnod",
+          "cardinalidad": "N",
+          "obligatoria": true
+        },
+        {
+          "entidad": "emwysfydx2i4",
+          "cardinalidad": "1",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmwysfmod9ha",
+      "nombre": "Realiza",
+      "atributos": [
+        "ID sesión",
+        "DNI",
+        "RPE",
+        "Minutos"
+      ],
+      "clave": [
+        "ID sesión",
+        "DNI"
+      ],
+      "foranea": [
+        "ID sesión",
+        "DNI"
+      ],
+      "x": 680,
+      "y": 578,
+      "conexiones": [
+        {
+          "entidad": "emweru0odpom",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwysfydx2i4",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmybo37q4rsv",
+      "nombre": "Programa",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 680,
+      "y": 268,
+      "conexiones": [
+        {
+          "entidad": "em8fa9gexm6i",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwysfydx2i4",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rm90r0xm23v7",
+      "nombre": "Crea test",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 850,
+      "y": 268,
+      "conexiones": [
+        {
+          "entidad": "em8fa9gexm6i",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwysd6h38jr",
+          "cardinalidad": "N",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmaswmgypjb8",
+      "nombre": "Crea ejercicio",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 1020,
+      "y": 268,
+      "conexiones": [
+        {
+          "entidad": "em8fa9gexm6i",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "embtb7ssox6l",
+          "cardinalidad": "N",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmmehj5gjdqh",
+      "nombre": "Crea plantilla",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 850,
+      "y": 115,
+      "conexiones": [
+        {
+          "entidad": "em8fa9gexm6i",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emlg4u718uzw",
+          "cardinalidad": "N",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmm074bn4bhr",
+      "nombre": "Incluye",
+      "atributos": [
+        "ID sesión",
+        "ID ejercicio",
+        "Orden",
+        "Series",
+        "Repeticiones",
+        "Tiempo",
+        "Distancia",
+        "Carga",
+        "Descanso",
+        "Prescripción intensidad"
+      ],
+      "clave": [
+        "ID sesión",
+        "ID ejercicio"
+      ],
+      "foranea": [
+        "ID sesión",
+        "ID ejercicio"
+      ],
+      "x": 1020,
+      "y": 892,
+      "conexiones": [
+        {
+          "entidad": "emwysfydx2i4",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "embtb7ssox6l",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmn1zqiijcxf",
+      "nombre": "Evalúa",
+      "atributos": [
+        "ID sesión",
+        "ID test"
+      ],
+      "clave": [
+        "ID sesión",
+        "ID test"
+      ],
+      "foranea": [
+        "ID sesión",
+        "ID test"
+      ],
+      "x": 1020,
+      "y": 578,
+      "conexiones": [
+        {
+          "entidad": "emwysfydx2i4",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwysd6h38jr",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rm6xcrvbrb1a",
+      "nombre": "Recibe",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 510,
+      "y": 735,
+      "conexiones": [
+        {
+          "entidad": "emweru0odpom",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emnukvtpytd9",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmw94itfm53a",
+      "nombre": "Se prescribe",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 850,
+      "y": 1050,
+      "conexiones": [
+        {
+          "entidad": "embtb7ssox6l",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emnukvtpytd9",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmnxg26tn4sg",
+      "nombre": "Motiva",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 340,
+      "y": 892,
+      "conexiones": [
+        {
+          "entidad": "emwesav61y7e",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emnukvtpytd9",
+          "cardinalidad": "N",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmjf4sz39go5",
+      "nombre": "Tiene",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 1360,
+      "y": 115,
+      "conexiones": [
+        {
+          "entidad": "emlg4u718uzw",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emj8l28xf3yg",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rm1nxhfbnis8",
+      "nombre": "Incluye",
+      "atributos": [
+        "ID sesión plantilla",
+        "ID ejercicio",
+        "Orden",
+        "Series",
+        "Repeticiones",
+        "Tiempo",
+        "Distancia",
+        "Carga",
+        "Descanso",
+        "Prescripción intensidad"
+      ],
+      "clave": [
+        "ID sesión plantilla",
+        "ID ejercicio"
+      ],
+      "foranea": [
+        "ID sesión plantilla",
+        "ID ejercicio"
+      ],
+      "x": 1450,
+      "y": 735,
+      "conexiones": [
+        {
+          "entidad": "emj8l28xf3yg",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "embtb7ssox6l",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmfu5vs1a8y3",
+      "nombre": "Evalúa",
+      "atributos": [
+        "ID sesión plantilla",
+        "ID test"
+      ],
+      "clave": [
+        "ID sesión plantilla",
+        "ID test"
+      ],
+      "foranea": [
+        "ID sesión plantilla",
+        "ID test"
+      ],
+      "x": 1360,
+      "y": 268,
+      "conexiones": [
+        {
+          "entidad": "emj8l28xf3yg",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwysd6h38jr",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    }
+  ]
+}
