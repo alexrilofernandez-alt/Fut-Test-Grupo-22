@@ -45,32 +45,50 @@ La **secret key** NO se apunta aquí ni en ningún otro sitio del repositorio.
   cambios van en una migración nueva. Aplicadas en Supabase el 16/11/2026: 000, 001, 002, 003 y 004.
   Aplicadas el 18/11/2026 **sin aprobación previa** (pendientes de revisión del grupo): 005 y 006.
   Pendiente de aprobación y **sin aplicar**: 007.
+  Aplicada el 17/11/2026 sin archivo ni aprobación (el archivo se añadió después): 008.
+  Pendiente de aprobación y **sin aplicar**: 009 (modelo con equipos, cuerpo técnico y readaptación).
 
 ## Modelo de datos (resumen)
 
-El diagrama original está en `docs/modelo-er.png`. La versión actualizada (con
-`lesion` y `bienestar`) está en el diseño de Canva "JUGADOR", página 1; la página 2
-es la versión antigua. Todos los nombres van en español,
-en minúsculas y sin tildes.
+El modelo E-R está en `docs/modelo-er.json` (se abre con el Editor E-R del grupo).
+`docs/modelo-er.png` es el diagrama antiguo. Este resumen describe la base de datos
+**después de aplicar la migración 009**. Todos los nombres van en español, en
+minúsculas y sin tildes.
 
 | Tabla | Clave primaria | Qué guarda |
 |---|---|---|
-| `jugador` | `dni` | Datos del jugador: nombre, dorsal, altura, peso, posición, pierna dominante |
-| `test` | `nombre_test` | Catálogo de test: objetivo, explicación, material |
-| `sesion` | `fecha` | Sesiones de entrenamiento: duración y objetivo |
-| `resultado` | `dni` + `nombre_test` + `fecha` + `parametro` + `lado` | Resultado de un jugador en un test, dentro de una sesión (valor, unidad de medida y lado: bilateral, derecha o izquierda) |
-| `realiza` | `dni` + `fecha` | Qué jugadores hicieron cada sesión y su RPE (N:M jugador–sesión) |
+| `equipo` | `id_equipo` | Equipos: nombre, categoría y temporada ("2026/27") |
+| `cuerpo_tecnico` | `id_usuario` | Personas del cuerpo técnico con cuenta (mismo id que en Supabase Auth): nombre y email |
+| `dirige` | `id_usuario` + `id_equipo` | Qué personas llevan cada equipo y con qué rol (entrenador, preparador_fisico, fisioterapeuta, otro) (N:M) |
+| `jugador` | `dni` | Datos del jugador: equipo, nombre, email, fecha de nacimiento, dorsal, altura, peso, posición, pierna dominante |
+| `test` | `nombre_test` | Catálogo de test: categoría, objetivo, explicación, material y si más es mejor |
+| `sesion` | `id_sesion` | Sesiones de un equipo: fecha, duración, objetivo, tipo (entrenamiento, partido o individual) y si la ven los jugadores |
+| `resultado` | `dni` + `nombre_test` + `id_sesion` + `parametro` + `lado` | Resultado de un jugador en un test, dentro de una sesión (valor, unidad de medida y lado) |
+| `realiza` | `id_sesion` + `dni` | Qué jugadores hacen cada sesión, su RPE y sus minutos (carga = RPE × minutos) (N:M jugador–sesión) |
 | `tarea_resistencia`, `tarea_fuerza`, `tarea_salto`, `tarea_cambio_direccion`, `tarea_sprint` | `nombre_tarea` | Catálogos de tareas por tipo |
-| `incluye_resistencia`, `incluye_fuerza`, `incluye_salto`, `incluye_cambio_direccion`, `incluye_sprint` | `fecha` + `nombre_tarea` | Qué tareas tiene cada sesión y con qué carga (N:M sesión–tarea) |
+| `incluye_resistencia`, `incluye_fuerza`, `incluye_salto`, `incluye_cambio_direccion`, `incluye_sprint` | `id_sesion` + `nombre_tarea` | Qué tareas tiene cada sesión y con qué carga (N:M sesión–tarea) |
 | `lesion` | `id` | Lesiones de cada jugador: fechas de lesión y alta, zona, lado, tipo, mecanismo, contexto y si es recaída |
-| `bienestar` | `dni` + `fecha` | Cuestionario de bienestar que el jugador rellena por la mañana (sueño, fatiga, dolor muscular y estrés de 1 a 7, y horas de sueño) |
+| `bienestar` | `dni` + `fecha` | Wellness que el jugador rellena cada mañana (sueño, fatiga, dolor muscular y estrés de 1 a 7, y horas de sueño) |
+| `tarea_readaptacion` | `nombre_tarea` | Catálogo de ejercicios de readaptación |
+| `se_prescribe` | `id_lesion` + `nombre_tarea` | Ejercicios de readaptación mandados para una lesión: series, repeticiones y si el jugador los ve (N:M lesión–tarea) |
 
 Relaciones:
+- Un equipo tiene muchos jugadores; cada jugador está en un solo equipo ("juega en").
+- Cuerpo técnico y equipo: N:M a través de `dirige`.
+- Cada sesión es de un equipo ("entrena"); puede haber varias sesiones el mismo día.
 - Un jugador tiene muchos resultados; un test tiene muchos resultados; una sesión tiene muchos resultados.
 - Jugador y sesión: N:M a través de `realiza`.
 - Sesión y cada tipo de tarea: N:M a través de su tabla `incluye_*`.
-- Un jugador puede tener muchas lesiones (relación "sufre"); cada lesión es de un jugador.
-- Un jugador puede rellenar muchos cuestionarios de bienestar (relación "rellena"), uno por día.
+- Un jugador puede tener muchas lesiones ("sufre"); cada lesión es de un jugador.
+- Un jugador rellena muchos cuestionarios de bienestar ("rellena"), uno por día.
+- Lesión y tarea de readaptación: N:M a través de `se_prescribe` (la readaptación es solo para lesionados).
+
+Reglas de la app que no están en las tablas:
+- **Sesión individual** (tareas distintas para un jugador no lesionado): una sesión con
+  `tipo = 'individual'`, sus tareas en los `incluye_*` y en `realiza` solo ese jugador.
+  Las sesiones individuales solo las ve quien aparece en `realiza`.
+- **Pretemporada de serie**: sesiones de ejemplo que la app carga y el entrenador copia y modifica.
+- **Aviso de wellness**: la app compara qué jugadores del equipo no tienen fila en `bienestar` hoy.
 
 Notación del diagrama (Canva): participación obligatoria = punto dentro de la entidad;
 opcional = punto fuera. Clave primaria subrayada, clave ajena en rojo.
