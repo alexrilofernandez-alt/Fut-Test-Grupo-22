@@ -9,20 +9,164 @@
 </head>
 <body>
   <header>
-    <h1>Fut-Test</h1>
-    <p>Datos de test de jugadores de fútbol · Grupo 22</p>
+    <div>
+      <h1>Fut-Test</h1>
+      <p>Datos de test de jugadores de fútbol · Grupo 22</p>
+    </div>
+    <div id="usuario" class="usuario" hidden>
+      <span id="usuario-nombre"></span>
+      <button id="boton-salir" class="secundario">Salir</button>
+    </div>
   </header>
 
   <main>
-    <section class="tarjeta">
-      <h2>Estado de la conexión</h2>
-      <p id="estado">Comprobando conexión con Supabase…</p>
+    <!-- Mientras se comprueba si hay sesión iniciada -->
+    <section id="vista-cargando" class="tarjeta">
+      <p>Cargando…</p>
     </section>
 
-    <section class="tarjeta">
-      <h2>Jugadores</h2>
-      <ul id="lista-jugadores"></ul>
+    <!-- 1) INICIO DE SESIÓN -->
+    <section id="vista-login" class="tarjeta estrecha" hidden>
+      <h2>Iniciar sesión</h2>
+      <form id="form-login">
+        <label>Email
+          <input type="email" name="email" required autocomplete="email">
+        </label>
+        <label>Contraseña
+          <input type="password" name="password" required autocomplete="current-password">
+        </label>
+        <button type="submit">Entrar</button>
+        <p class="mensaje" id="mensaje-login"></p>
+      </form>
+      <p class="ayuda">¿No tienes cuenta? Pídesela a quien administra la app de tu equipo.</p>
     </section>
+
+    <!-- 2) PRIMERA VEZ: completar la ficha del cuerpo técnico -->
+    <section id="vista-perfil" class="tarjeta estrecha" hidden>
+      <h2>Bienvenido/a</h2>
+      <p>Es la primera vez que entras. Dinos tu nombre para completar tu ficha.</p>
+      <form id="form-perfil">
+        <label>Nombre y apellidos
+          <input type="text" name="nombre_apellidos" required>
+        </label>
+        <button type="submit">Guardar</button>
+        <p class="mensaje" id="mensaje-perfil"></p>
+      </form>
+    </section>
+
+    <!-- 3) LA APP: equipos y jugadores -->
+    <div id="vista-app" hidden>
+      <section class="tarjeta">
+        <div class="fila-titulo">
+          <h2>Mi equipo</h2>
+          <button id="boton-nuevo-equipo" class="secundario">+ Nuevo equipo</button>
+        </div>
+
+        <div id="selector-equipo" hidden>
+          <label>Equipo
+            <select id="select-equipo"></select>
+          </label>
+        </div>
+        <p id="sin-equipos" class="ayuda" hidden>Todavía no tienes ningún equipo. Crea el primero.</p>
+
+        <form id="form-equipo" class="form-rejilla" hidden>
+          <h3>Nuevo equipo</h3>
+          <label>Nombre *
+            <input type="text" name="nombre" required placeholder="Juvenil A">
+          </label>
+          <label>Categoría
+            <input type="text" name="categoria" placeholder="Juvenil">
+          </label>
+          <label>Temporada
+            <input type="text" name="temporada" placeholder="2026/27" pattern="[0-9]{4}/[0-9]{2}"
+                   title="Formato: 2026/27">
+          </label>
+          <label>Tu papel en este equipo
+            <select name="rol">
+              <option value="entrenador">Entrenador/a</option>
+              <option value="preparador_fisico">Preparador/a físico</option>
+              <option value="fisioterapeuta">Fisioterapeuta</option>
+              <option value="otro">Otro</option>
+            </select>
+          </label>
+          <div class="acciones">
+            <button type="submit">Crear equipo</button>
+            <button type="button" id="cancelar-equipo" class="secundario">Cancelar</button>
+          </div>
+          <p class="mensaje" id="mensaje-equipo"></p>
+        </form>
+      </section>
+
+      <section class="tarjeta" id="seccion-jugadores" hidden>
+        <div class="fila-titulo">
+          <h2 id="titulo-jugadores">Jugadores</h2>
+          <button id="boton-nuevo-jugador">+ Dar de alta</button>
+        </div>
+
+        <form id="form-jugador" class="form-rejilla" hidden>
+          <h3>Nuevo jugador</h3>
+          <label>DNI *
+            <input type="text" name="dni" required>
+          </label>
+          <label>Nombre y apellidos *
+            <input type="text" name="nombre_apellidos" required>
+          </label>
+          <label>Email (para que entre en la app)
+            <input type="email" name="email">
+          </label>
+          <label>Fecha de nacimiento
+            <input type="date" name="fecha_nacimiento" min="1900-01-01">
+          </label>
+          <label>Dorsal
+            <input type="number" name="dorsal" min="1" max="99">
+          </label>
+          <label>Posición
+            <select name="posicion">
+              <option value="">—</option>
+              <option>Portero</option>
+              <option>Defensa central</option>
+              <option>Lateral</option>
+              <option>Mediocentro</option>
+              <option>Interior</option>
+              <option>Extremo</option>
+              <option>Delantero</option>
+            </select>
+          </label>
+          <label>Altura (cm)
+            <input type="number" name="altura_cm" min="100" max="230" step="0.1">
+          </label>
+          <label>Peso (kg)
+            <input type="number" name="peso_kg" min="30" max="150" step="0.1">
+          </label>
+          <label>Pierna dominante
+            <select name="pierna_dominante">
+              <option value="">—</option>
+              <option value="derecha">Derecha</option>
+              <option value="izquierda">Izquierda</option>
+              <option value="ambas">Ambas</option>
+            </select>
+          </label>
+          <div class="acciones">
+            <button type="submit">Guardar jugador</button>
+            <button type="button" id="cancelar-jugador" class="secundario">Cancelar</button>
+          </div>
+          <p class="mensaje" id="mensaje-jugador"></p>
+        </form>
+
+        <p id="sin-jugadores" class="ayuda" hidden>Este equipo todavía no tiene jugadores.</p>
+        <div class="tabla-contenedor">
+          <table id="tabla-jugadores" hidden>
+            <thead>
+              <tr>
+                <th>Dorsal</th><th>Nombre</th><th>Posición</th><th>Edad</th>
+                <th>Altura</th><th>Peso</th><th>Pierna</th><th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   </main>
 
   <footer>Xavier · Alejandro · Daniel</footer>

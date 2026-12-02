@@ -97,6 +97,10 @@ Reglas de la app que no están en las tablas:
   Las sesiones individuales solo las ve quien aparece en `realiza`.
 - **Pretemporada de serie**: sesiones de ejemplo que la app carga y el entrenador copia y modifica.
 - **Aviso de wellness**: la app compara qué jugadores del equipo no tienen fila en `bienestar` hoy.
+- **Cuentas**: la app no tiene registro libre. Las cuentas del cuerpo técnico se crean en
+  Supabase (Authentication → Users → Add user). La primera vez que alguien entra, la app
+  le pide su nombre y crea su fila en `cuerpo_tecnico`. Quien crea un equipo queda unido
+  a él en `dirige` con el rol que elija.
 
 Notación del diagrama (Canva): participación obligatoria = punto dentro de la entidad;
 opcional = punto fuera. Clave primaria subrayada, clave ajena en rojo.
