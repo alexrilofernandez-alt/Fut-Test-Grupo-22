@@ -1147,42 +1147,39 @@ $('form-pretemporada').addEventListener('submit', async (e) => {
   let creadas = 0;
 
   try {
-    // 1) Tareas que no están en los catálogos: se añaden (todas a la vez)
-    const altas = Object.keys(TIPOS_TAREA).map((tipo) => {
+    // 1) Tareas que no están en los catálogos: se añaden
+    for (const tipo of Object.keys(TIPOS_TAREA)) {
       const nombres = new Set(aCrear.flatMap((d) => d.tareas.filter((t) => t[0] === tipo).map((t) => t[1])));
       const nuevas = [...nombres].filter((n) => !estado.catalogo[tipo]?.has(n));
-      if (!nuevas.length) return null;
-      return db.from('tarea_' + tipo)
-        .upsert(nuevas.map((n) => ({ nombre_tarea: n })), { onConflict: 'nombre_tarea', ignoreDuplicates: true })
-        .then((r) => { if (!r.error) nuevas.forEach((n) => estado.catalogo[tipo]?.add(n)); return r; });
-    }).filter(Boolean);
-    const falloCatalogo = (await Promise.all(altas)).find((r) => r.error);
-    if (falloCatalogo) throw falloCatalogo.error;
+      if (!nuevas.length) continue;
+      const { error } = await db.from('tarea_' + tipo)
+        .upsert(nuevas.map((n) => ({ nombre_tarea: n })), { onConflict: 'nombre_tarea', ignoreDuplicates: true });
+      if (error) throw error;
+      nuevas.forEach((n) => estado.catalogo[tipo]?.add(n));
+    }
 
-    // 2) Todas las sesiones de una vez (una sola petición)
-    mensaje('mensaje-pretemporada', `Creando ${aCrear.length} sesiones…`, 'info');
-    const { data: sesiones, error } = await db.from('sesion').insert(aCrear.map((d) => ({
-      id_equipo: estado.equipoActual,
-      fecha: d.fecha,
-      tipo: 'entrenamiento',
-      objetivo: d.objetivo,
-      duracion_min: d.duracion_min,
-      visible_jugadores: visible
-    }))).select('id_sesion, fecha');
-    if (error) throw error;
-    creadas = sesiones.length;
+    // 2) Cada sesión y sus tareas
+    for (const d of aCrear) {
+      mensaje('mensaje-pretemporada', `Creando sesión ${creadas + 1} de ${aCrear.length}…`, 'info');
+      const { data, error } = await db.from('sesion').insert({
+        id_equipo: estado.equipoActual,
+        fecha: d.fecha,
+        tipo: 'entrenamiento',
+        objetivo: d.objetivo,
+        duracion_min: d.duracion_min,
+        visible_jugadores: visible
+      }).select('id_sesion').single();
+      if (error) throw error;
 
-    // Cada fecha tiene una sola sesión de la pretemporada: así se sabe qué id le tocó
-    const idPorFecha = new Map(sesiones.map((s) => [s.fecha, s.id_sesion]));
-
-    // 3) Las tareas: una petición por tipo de tarea (5 como mucho), todas a la vez
-    const peticiones = Object.keys(TIPOS_TAREA).map((tipo) => {
-      const filas = aCrear.flatMap((d) => d.tareas.filter((t) => t[0] === tipo)
-        .map(([, nombre, datos]) => ({ id_sesion: idPorFecha.get(d.fecha), nombre_tarea: nombre, ...datos })));
-      return filas.length ? db.from('incluye_' + tipo).insert(filas) : null;
-    }).filter(Boolean);
-    const fallo = (await Promise.all(peticiones)).find((r) => r.error);
-    if (fallo) throw fallo.error;
+      for (const tipo of Object.keys(TIPOS_TAREA)) {
+        const filas = d.tareas.filter((t) => t[0] === tipo)
+          .map(([, nombre, datos]) => ({ id_sesion: data.id_sesion, nombre_tarea: nombre, ...datos }));
+        if (!filas.length) continue;
+        const { error: errorTareas } = await db.from('incluye_' + tipo).insert(filas);
+        if (errorTareas) throw errorTareas;
+      }
+      creadas++;
+    }
 
     $('dialogo-pretemporada').close();
     pintarSugerencias();
@@ -1193,7 +1190,7 @@ $('form-pretemporada').addEventListener('submit', async (e) => {
       `Pretemporada creada: ${creadas} sesiones, del ${primera.toLocaleDateString('es-ES', formato)} ` +
       `al ${ultima.toLocaleDateString('es-ES', formato)}.`, 'ok');
   } catch (error) {
-    const hechas = creadas ? ` Las ${creadas} sesiones se crearon, pero puede que falten tareas: revísalas desde su día.` : '';
+    const hechas = creadas ? ` Se llegaron a crear ${creadas} sesiones; puedes borrarlas o completarlas desde su día.` : '';
     mensaje('mensaje-pretemporada', explicarError(error) + hechas);
     if (creadas) cargarSemana();
   } finally {
