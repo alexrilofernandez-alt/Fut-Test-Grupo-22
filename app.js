@@ -567,14 +567,8 @@ function pintarSiguientes(sesiones) {
       crear('span', 'dia-mes', fecha.toLocaleDateString('es-ES', { month: 'short' }).replace('.', ''))
     );
 
-    const texto = crear('span', 'siguiente-texto');
-    texto.append(
-      crear('span', 'sesion-tipo', `${NOMBRES_TIPO_SESION[s.tipo] ?? s.tipo} · ${cuandoEs(s.fecha).toLowerCase()}`),
-      crear('span', 'sesion-titulo', s.objetivo || 'Sin título')
-    );
-    if (s.duracion_min) texto.appendChild(crear('span', 'sesion-meta', s.duracion_min + ' min'));
-
-    fila.append(dia, texto, crear('span', 'flecha', '›'));
+    // Solo el título de la sesión (el detalle está al abrir el día)
+    fila.append(dia, crear('span', 'sesion-titulo', s.objetivo || 'Sin título'), crear('span', 'flecha', '›'));
     fila.addEventListener('click', () => abrirSesionDia(s.fecha));
     lista.appendChild(fila);
   }
