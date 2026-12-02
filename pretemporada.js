@@ -76,7 +76,8 @@ const PRETEMPORADA_3_DIAS = [
       copenhague(0)),
     sesion('Fuerza + velocidad + juego reducido', 85,
       hipThrust(0), sprint('Aceleraciones', 6, 10, 60), cambioDireccion('Cambio de dirección 505', 6, 60),
-      resistencia('Juego reducido 4c4', 16, '4×4′, rec. 2′'))
+      resistencia('Juego reducido 4c4', 16, '4×4′, rec. 2′'),
+      resistencia('Intermitente 15-15', 10, '2×5′ al 90-100 % VAM, rec. 3′'))
   ]},
   { semana: 2, nombre: 'Desarrollo', dias: [
     sesion('Fuerza + intermitente', 90,
@@ -128,7 +129,8 @@ const PRETEMPORADA_4_DIAS = [
       salto('Saltos al cajón', 3, 5), resistencia('Juego reducido 4c4', 16, '4×4′, rec. 2′')),
     sesion('Fuerza + aeróbico extensivo', 80,
       hipThrust(0), bulgara(0), fuerza('Nórdico de isquiotibiales', 2, 5, 'Bajada lenta'),
-      resistencia('Carrera continua extensiva', 30, '65-75 % FCmáx'))
+      resistencia('Carrera continua extensiva', 20, '65-75 % FCmáx'),
+      resistencia('Intermitente 15-15', 10, '2×5′ al 90-100 % VAM, rec. 3′'))
   ]},
   { semana: 2, nombre: 'Desarrollo', dias: [
     sesion('Fuerza + intermitente', 85,
@@ -188,7 +190,8 @@ const PRETEMPORADA_5_DIAS = [
       resistencia('Carrera regenerativa', 20, '60-65 % FCmáx')),
     sesion('Fuerza + aeróbico extensivo', 80,
       hipThrust(0), bulgara(0), fuerza('Nórdico de isquiotibiales', 2, 5, 'Bajada lenta'),
-      resistencia('Carrera continua extensiva', 30, '65-75 % FCmáx')),
+      resistencia('Carrera continua extensiva', 20, '65-75 % FCmáx'),
+      resistencia('Intermitente 15-15', 10, '2×5′ al 90-100 % VAM, rec. 3′')),
     sesion('Velocidad y cambio de dirección + juego reducido', 80,
       sprint('Aceleraciones', 6, 10, 60), cambioDireccion('Cambio de dirección 505', 6, 60),
       salto('Saltos al cajón', 3, 5), copenhague(0),
