@@ -55,7 +55,7 @@ La **secret key** NO se apunta aquí ni en ningún otro sitio del repositorio.
   - 005 y 006 (lesion, bienestar): aplicadas el 18/11/2026 sin aprobación previa; aprobadas por el grupo el 02/12/2026.
   - 007 (permisos de lesion y bienestar) y 009 (equipos, cuerpo técnico y readaptación):
     aprobadas por el grupo y aplicadas el 02/12/2026.
-  - 010 (seguridad por equipos): pendiente de aprobación y **sin aplicar**.
+  - 010 (seguridad por equipos): aprobada por el grupo y aplicada el 02/12/2026.
 
 ## Modelo de datos (resumen)
 

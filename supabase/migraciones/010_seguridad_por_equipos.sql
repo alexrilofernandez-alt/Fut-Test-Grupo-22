@@ -1,6 +1,6 @@
 -- =====================================================================
 -- 010_seguridad_por_equipos.sql · Fut-Test (Grupo 22)
--- PENDIENTE DE APROBACIÓN. NO está aplicada en Supabase.
+-- Aprobada por el grupo y aplicada en Supabase el 02/12/2026.
 --
 -- Hasta ahora (002 y 009) cualquier cuenta con sesión iniciada podía ver
 -- y cambiar TODO. Esta migración cambia las políticas RLS (las reglas que
