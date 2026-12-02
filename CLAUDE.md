@@ -38,7 +38,8 @@ Estos dos valores son públicos por diseño y pueden ir en el código de la pág
 - **Publishable key:** `sb_publishable_gveFQF3Uw3biwSR5XVy-oA_lyjIsjJd`
 
 ```js
-const supabase = window.supabase.createClient(
+// El cliente se llama "db" porque el nombre "supabase" ya lo usa la librería
+const db = window.supabase.createClient(
   'https://zvgqkhwbwewmsgueramu.supabase.co',
   'sb_publishable_gveFQF3Uw3biwSR5XVy-oA_lyjIsjJd'
 );
