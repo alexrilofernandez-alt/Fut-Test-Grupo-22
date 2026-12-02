@@ -114,12 +114,19 @@
         <div class="inicio-rejilla">
           <!-- La próxima sesión, en grande -->
           <article id="proxima-sesion" class="tarjeta proxima"></article>
-          <!-- Las 4 siguientes, en pequeño -->
-          <aside class="tarjeta siguientes">
-            <h3>Después</h3>
-            <div id="siguientes-sesiones" class="lista-siguientes"></div>
-            <p id="sin-siguientes" class="ayuda" hidden>No hay más sesiones planificadas.</p>
-          </aside>
+          <div class="columna-lateral">
+            <!-- Las 4 siguientes, en pequeño (solo el título) -->
+            <aside class="tarjeta siguientes">
+              <h3>Después</h3>
+              <div id="siguientes-sesiones" class="lista-siguientes"></div>
+              <p id="sin-siguientes" class="ayuda" hidden>No hay más sesiones planificadas.</p>
+            </aside>
+            <!-- Estado del equipo hoy: disponibles, wellness y avisos -->
+            <aside class="tarjeta panel-estado">
+              <h3>Estado del equipo hoy</h3>
+              <div id="estado-hoy"></div>
+            </aside>
+          </div>
         </div>
         <p class="mensaje" id="mensaje-semana"></p>
       </section>

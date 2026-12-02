@@ -378,7 +378,7 @@ async function mostrarPestana(nombre) {
   // La pestaña «Sesión» solo aparece cuando se ha pinchado algún día
   $('pestana-sesion').hidden = !estado.diaSesion;
 
-  if (nombre === 'inicio') await cargarInicio();
+  if (nombre === 'inicio') await Promise.all([cargarInicio(), cargarEstadoHoy()]);
   else if (nombre === 'sesion') await cargarDia();
   else await cargarPlantilla();
 }
@@ -426,6 +426,73 @@ async function cargarInicio() {
   estado.proximas = data;
   pintarProximaSesion(data[0]);
   pintarSiguientes(data.slice(1));
+}
+
+// Panel «Estado del equipo hoy» (debajo de las próximas sesiones)
+async function cargarEstadoHoy() {
+  const idEquipo = estado.equipoActual;
+  const datos = await calcularEstadoEquipo(idEquipo);
+  if (estado.equipoActual !== idEquipo || estado.pestana !== 'inicio') return;
+
+  const caja = $('estado-hoy');
+  caja.innerHTML = '';
+  if (datos.error) {
+    caja.appendChild(crear('p', 'mensaje error', explicarError(datos.error)));
+    return;
+  }
+
+  const filas = datos.filas;
+  const total = filas.length;
+  if (!total) {
+    caja.appendChild(crear('p', 'ayuda', 'Todavía no hay jugadores en este equipo.'));
+    caja.appendChild(botonPlantilla('Dar de alta jugadores →'));
+    return;
+  }
+
+  // Dos cifras: disponibles y wellness respondido
+  const lesionados = filas.filter((f) => f.lesion);
+  const respondidos = filas.filter((f) => f.wellness).length;
+  const cifras = crear('div', 'mini-cifras');
+  const cifra = (valor, de, texto) => {
+    const c = crear('div', 'mini-cifra');
+    const v = crear('span', 'mini-valor', valor);
+    v.appendChild(crear('small', null, '/' + de));
+    c.append(v, crear('span', 'mini-texto', texto));
+    return c;
+  };
+  cifras.append(cifra(total - lesionados.length, total, 'disponibles'), cifra(respondidos, total, 'wellness hoy'));
+  caja.appendChild(cifras);
+
+  // Avisos, primero lo más importante (rojo), como mucho 5
+  const avisos = [];
+  for (const f of filas) {
+    if (f.hooper != null && f.hooper >= UMBRALES.hooperAlto) avisos.push(['alto', `${f.nombre_apellidos} · wellness bajo (Hooper ${f.hooper})`]);
+  }
+  for (const f of filas) {
+    if (!f.lesion && f.acwr != null && f.acwr > UMBRALES.acwrAlto) {
+      avisos.push(['alto', `${f.nombre_apellidos} · A:C ${f.acwr.toFixed(2).replace('.', ',')} (riesgo)`]);
+    }
+  }
+  if (lesionados.length) {
+    avisos.push(['medio', lesionados.length === 1
+      ? `${lesionados[0].nombre_apellidos} sigue lesionado/a`
+      : `${lesionados.length} jugadores lesionados`]);
+  }
+  const sinWellness = total - respondidos;
+  if (sinWellness) avisos.push(['medio', `${sinWellness} sin rellenar el wellness hoy`]);
+
+  const lista = crear('ul', 'mini-avisos');
+  for (const [nivel, texto] of avisos.slice(0, 5)) lista.appendChild(crear('li', nivel, texto));
+  if (avisos.length > 5) lista.appendChild(crear('li', 'mas', `y ${avisos.length - 5} avisos más`));
+  if (!avisos.length) lista.appendChild(crear('li', 'bien', 'Todo en orden: sin avisos para hoy'));
+  caja.append(lista, botonPlantilla('Ver plantilla →'));
+}
+
+function botonPlantilla(texto) {
+  const b = crear('button', 'enlace-boton', texto);
+  b.type = 'button';
+  b.addEventListener('click', () => mostrarPestana('plantilla'));
+  return b;
 }
 
 // "Hoy", "Mañana" o "En 5 días"
@@ -947,14 +1014,30 @@ const SIN_DATOS = Promise.resolve({ data: [], error: null });
 
 async function cargarPlantilla() {
   const idEquipo = estado.equipoActual;
+  mensaje('mensaje-plantilla', '');
+  $('fecha-hoy').textContent = new Date().toLocaleDateString('es-ES',
+    { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (l) => l.toUpperCase());
+
+  const datos = await calcularEstadoEquipo(idEquipo);
+
+  // Si mientras cargaba se cambió de equipo o de pestaña, no pintamos nada
+  if (estado.equipoActual !== idEquipo || estado.pestana !== 'plantilla') return;
+  if (datos.error) return pintarErrorPlantilla(datos.error);
+
+  const { filas, hoyISO, hayHistorial, diasDeDatos } = datos;
+  pintarCifras(filas);
+  pintarAvisos(filas, hoyISO, hayHistorial, diasDeDatos);
+  pintarTablaEstado(filas);
+}
+
+// Estado de cada jugador del equipo hoy: lesión, wellness y carga.
+// Lo usan la pestaña Plantilla y el panel «Estado del equipo hoy» de Inicio.
+// Devuelve { filas, hoyISO, hayHistorial, diasDeDatos } o { error }.
+async function calcularEstadoEquipo(idEquipo) {
   const hoy = new Date();
   const hoyISO = fechaISO(hoy);
   const hace7 = fechaISO(sumarDias(hoy, -6));    // últimos 7 días, hoy incluido
   const hace28 = fechaISO(sumarDias(hoy, -27));  // últimos 28 días, hoy incluido
-  mensaje('mensaje-plantilla', '');
-
-  $('fecha-hoy').textContent = hoy.toLocaleDateString('es-ES',
-    { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (l) => l.toUpperCase());
 
   // 1) Jugadores del equipo
   const { data: jugadores, error } = await db
@@ -964,7 +1047,7 @@ async function cargarPlantilla() {
     .order('dorsal', { nullsFirst: false })
     .order('nombre_apellidos');
 
-  if (error) return pintarErrorPlantilla(error);
+  if (error) return { error };
   const dnis = jugadores.map((j) => j.dni);
   const hayJugadores = dnis.length > 0;
 
@@ -988,11 +1071,8 @@ async function cargarPlantilla() {
       .lte('sesion.fecha', hoyISO)
   ]);
 
-  // Si mientras cargaba se cambió de equipo o de pestaña, no pintamos nada
-  if (estado.equipoActual !== idEquipo || estado.pestana !== 'plantilla') return;
-
   const fallo = [lesiones, bienestar, cargas].find((r) => r.error);
-  if (fallo) return pintarErrorPlantilla(fallo.error);
+  if (fallo) return { error: fallo.error };
 
   // 3) Calcular el estado de cada jugador
   const lesionPorDni = new Map(lesiones.data.map((l) => [l.dni, l]));
@@ -1021,9 +1101,7 @@ async function cargarPlantilla() {
     return { ...j, lesion: lesionPorDni.get(j.dni), wellness: w, hooper, carga7, acwr };
   });
 
-  pintarCifras(filas);
-  pintarAvisos(filas, hoyISO, hayHistorial, diasDeDatos);
-  pintarTablaEstado(filas);
+  return { filas, hoyISO, hayHistorial, diasDeDatos };
 }
 
 function pintarCifras(filas) {
