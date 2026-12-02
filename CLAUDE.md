@@ -55,6 +55,7 @@ La **secret key** NO se apunta aquí ni en ningún otro sitio del repositorio.
   - 005 y 006 (lesion, bienestar): aplicadas el 18/11/2026 sin aprobación previa; aprobadas por el grupo el 02/12/2026.
   - 007 (permisos de lesion y bienestar) y 009 (equipos, cuerpo técnico y readaptación):
     aprobadas por el grupo y aplicadas el 02/12/2026.
+  - 010 (seguridad por equipos): aprobada por el grupo y aplicada el 02/12/2026.
 
 ## Modelo de datos (resumen)
 
@@ -100,7 +101,15 @@ Reglas de la app que no están en las tablas:
 - **Cuentas**: la app no tiene registro libre. Las cuentas del cuerpo técnico se crean en
   Supabase (Authentication → Users → Add user). La primera vez que alguien entra, la app
   le pide su nombre y crea su fila en `cuerpo_tecnico`. Quien crea un equipo queda unido
-  a él en `dirige` con el rol que elija.
+  a él en `dirige` con el rol que elija (función `crear_equipo()`, migración 010).
+- **Jugadores con cuenta**: un jugador entra con una cuenta cuyo email coincide con
+  `jugador.email`. Así es como Supabase sabe qué jugador es.
+- **Quién ve qué (migración 010)**: el cuerpo técnico ve y gestiona solo los equipos que
+  lleva; el jugador ve sus propios datos, las sesiones visibles de su equipo (las
+  individuales solo si son suyas) y la readaptación marcada como visible, y puede
+  rellenar su wellness y su RPE. Los catálogos (test y tareas) los ve cualquiera con
+  sesión, pero solo los cambia el cuerpo técnico. Las funciones de ayuda de las reglas
+  están en el esquema `privado`.
 
 Notación del diagrama (Canva): participación obligatoria = punto dentro de la entidad;
 opcional = punto fuera. Clave primaria subrayada, clave ajena en rojo.

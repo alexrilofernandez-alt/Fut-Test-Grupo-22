@@ -121,7 +121,18 @@ async function alEntrar(usuario) {
   }
 
   if (!ficha) {
-    // Primera vez: pedimos el nombre para crear su ficha
+    // ¿Es un jugador? (su email está en la tabla "jugador")
+    const { data: jugador } = await db
+      .from('jugador')
+      .select('nombre_apellidos')
+      .maybeSingle();
+    if (jugador) {
+      estado.usuario = null;
+      await db.auth.signOut();
+      mensaje('mensaje-login', `Hola, ${jugador.nombre_apellidos}. La parte de la app para jugadores todavía no está lista.`, 'ok');
+      return;
+    }
+    // Primera vez del cuerpo técnico: pedimos el nombre para crear su ficha
     mostrarVista('perfil');
     return;
   }
@@ -200,35 +211,24 @@ $('cancelar-equipo').addEventListener('click', () => {
   $('form-equipo').hidden = estado.equipos.length > 0;
 });
 
-// Crear equipo: 1) fila en "equipo"  2) fila en "dirige" con tu rol
+// Crear equipo (y quedar unido a él con tu rol)
 $('form-equipo').addEventListener('submit', async (e) => {
   e.preventDefault();
   const boton = e.target.querySelector('button[type=submit]');
   boton.disabled = true;
   const { nombre, categoria, temporada, rol } = datosFormulario(e.target);
 
-  const { data: equipo, error } = await db
-    .from('equipo')
-    .insert({ nombre, categoria, temporada })
-    .select('id_equipo')
-    .single();
-
-  if (error) {
-    boton.disabled = false;
-    return mensaje('mensaje-equipo', explicarError(error));
-  }
-
-  const { error: error2 } = await db.from('dirige').insert({
-    id_usuario: estado.usuario.id,
-    id_equipo: equipo.id_equipo,
-    rol
+  // crear_equipo() es una función de Supabase (migración 010) que crea el
+  // equipo y te une a él en "dirige" de una sola vez.
+  const { data: idEquipo, error } = await db.rpc('crear_equipo', {
+    p_nombre: nombre, p_categoria: categoria, p_temporada: temporada, p_rol: rol
   });
 
   boton.disabled = false;
-  if (error2) return mensaje('mensaje-equipo', explicarError(error2));
+  if (error) return mensaje('mensaje-equipo', explicarError(error));
 
   e.target.reset();
-  estado.equipoActual = equipo.id_equipo;
+  estado.equipoActual = idEquipo;
   await cargarEquipos();
   $('form-equipo').hidden = true;
 });
