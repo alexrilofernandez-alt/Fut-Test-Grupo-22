@@ -7,7 +7,7 @@
 //   3. Sesión: entrar, salir y ficha del cuerpo técnico
 //   4. Equipos y cabecera (nombre del entrenador y del equipo)
 //   5. Pestañas
-//   6. INICIO: programación de los próximos 7 días (solo el título de cada sesión)
+//   6. INICIO: la próxima sesión en grande y las 4 siguientes en pequeño
 //   6b. SESIÓN: todo el detalle de un día (se abre al pinchar un día)
 //   7. Editor de una sesión (botón «Editar» de la pestaña Sesión)
 //   8. PLANTILLA: estado de los jugadores y altas
@@ -33,7 +33,7 @@ const estado = {
   pestana: 'inicio',    // 'inicio', 'sesion' o 'plantilla'
   diaSesion: null,      // día abierto en la pestaña Sesión ("AAAA-MM-DD")
   sesionesDia: [],      // sesiones de ese día, con sus tareas
-  semana: [],           // sesiones de los próximos 7 días
+  proximas: [],         // próximas sesiones (Inicio): la primera en grande
   catalogo: {},         // nombres de tareas de cada catálogo: { fuerza: Set, ... }
   editor: null,         // lo que se está editando en la ventana de un día
   pretemporada: null,   // qué sesiones de la pretemporada de serie se van a crear
@@ -322,6 +322,12 @@ async function cargarEquipos() {
 
 // Nombre y datos del equipo elegido en la cabecera
 function pintarEquipo() {
+  // Fecha de hoy, en grande a la derecha de la cabecera
+  const hoy = new Date();
+  $('hoy-dia-semana').textContent = hoy.toLocaleDateString('es-ES', { weekday: 'long' });
+  $('hoy-dia').textContent = hoy.getDate();
+  $('hoy-mes').textContent = hoy.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+
   const eq = estado.equipos.find((e) => e.id_equipo === estado.equipoActual);
   $('nombre-equipo').textContent = eq.nombre;
   $('datos-equipo').textContent =
@@ -378,7 +384,7 @@ async function mostrarPestana(nombre) {
   // La pestaña «Sesión» solo aparece cuando se ha pinchado algún día
   $('pestana-sesion').hidden = !estado.diaSesion;
 
-  if (nombre === 'inicio') await cargarSemana();
+  if (nombre === 'inicio') await Promise.all([cargarInicio(), cargarEstadoHoy()]);
   else if (nombre === 'sesion') await cargarDia();
   else await cargarPlantilla();
 }
@@ -386,7 +392,7 @@ async function mostrarPestana(nombre) {
 // Vuelve a cargar lo que se está viendo (después de guardar o borrar)
 async function refrescar() {
   if (estado.pestana === 'sesion') await cargarDia();
-  else await cargarSemana();
+  else await cargarInicio();
 }
 
 for (const boton of document.querySelectorAll('#pestanas button[data-pestana]')) {
@@ -394,7 +400,7 @@ for (const boton of document.querySelectorAll('#pestanas button[data-pestana]'))
 }
 
 // ---------------------------------------------------------------------
-// 6. INICIO: PROGRAMACIÓN DE LOS PRÓXIMOS 7 DÍAS
+// 6. INICIO: LA PRÓXIMA SESIÓN (EN GRANDE) Y LAS 4 SIGUIENTES (EN PEQUEÑO)
 // ---------------------------------------------------------------------
 
 // Pide cada sesión junto con sus tareas de las 5 tablas incluye_*
@@ -402,39 +408,99 @@ for (const boton of document.querySelectorAll('#pestanas button[data-pestana]'))
 const CONSULTA_SESION = 'id_sesion, fecha, tipo, objetivo, duracion_min, visible_jugadores, ' +
   Object.keys(TIPOS_TAREA).map((t) => `incluye_${t} (*)`).join(', ');
 
-// Los 7 días a mostrar: hoy y los 6 siguientes, en formato "AAAA-MM-DD"
-function diasDeLaSemana() {
-  const hoy = new Date();
-  return Array.from({ length: 7 }, (_, i) => fechaISO(sumarDias(hoy, i)));
-}
+// Cuántas sesiones se enseñan en Inicio: la próxima (en grande) y 4 más
+const SESIONES_EN_INICIO = 5;
 
-async function cargarSemana() {
+// Las próximas sesiones del equipo, desde hoy, en orden de fecha
+async function cargarInicio() {
   const idEquipo = estado.equipoActual;
-  const dias = diasDeLaSemana();
   mensaje('mensaje-semana', '');
-
-  const inicio = aFecha(dias[0]), fin = aFecha(dias[6]);
-  const mesInicio = inicio.toLocaleDateString('es-ES', { month: 'long' });
-  const mesFin = fin.toLocaleDateString('es-ES', { month: 'long' });
-  $('rango-semana').textContent = mesInicio === mesFin
-    ? `Del ${inicio.getDate()} al ${fin.getDate()} de ${mesFin}`
-    : `Del ${inicio.getDate()} de ${mesInicio} al ${fin.getDate()} de ${mesFin}`;
 
   const { data, error } = await db
     .from('sesion')
     .select(CONSULTA_SESION)
     .eq('id_equipo', idEquipo)
-    .gte('fecha', dias[0])
-    .lte('fecha', dias[6])
+    .gte('fecha', fechaISO(new Date()))
     .order('fecha')
-    .order('id_sesion');
+    .order('id_sesion')
+    .limit(SESIONES_EN_INICIO);
 
   // Si mientras cargaba se cambió de equipo o de pestaña, no pintamos nada
   if (estado.equipoActual !== idEquipo || estado.pestana !== 'inicio') return;
   if (error) return mensaje('mensaje-semana', explicarError(error));
 
-  estado.semana = data;
-  pintarSemana(dias);
+  estado.proximas = data;
+  pintarProximaSesion(data[0]);
+  pintarSiguientes(data.slice(1));
+}
+
+// Panel «Avisos de hoy» (debajo de las próximas sesiones)
+async function cargarEstadoHoy() {
+  const idEquipo = estado.equipoActual;
+  const datos = await calcularEstadoEquipo(idEquipo);
+  if (estado.equipoActual !== idEquipo || estado.pestana !== 'inicio') return;
+
+  const caja = $('estado-hoy');
+  caja.innerHTML = '';
+  if (datos.error) {
+    caja.appendChild(crear('p', 'mensaje error', explicarError(datos.error)));
+    return;
+  }
+
+  const filas = datos.filas;
+  if (!filas.length) {
+    const lista = crear('ul', 'mini-avisos');
+    lista.appendChild(crear('li', 'medio', 'Todavía no hay jugadores en este equipo. Dalos de alta en Plantilla.'));
+    caja.appendChild(lista);
+    return;
+  }
+
+  // Avisos, primero lo más importante (rojo) y después el resto (ámbar).
+  // Cada aviso lleva a la pestaña Plantilla, donde está el detalle.
+  const avisos = [];
+  for (const f of filas) {
+    if (f.hooper != null && f.hooper >= UMBRALES.hooperAlto) {
+      avisos.push(['alto', f.nombre_apellidos, `Wellness bajo hoy (Hooper ${f.hooper})`]);
+    }
+  }
+  for (const f of filas) {
+    if (!f.lesion && f.acwr != null && f.acwr > UMBRALES.acwrAlto) {
+      avisos.push(['alto', f.nombre_apellidos, `La carga ha subido mucho (A:C ${f.acwr.toFixed(2).replace('.', ',')})`]);
+    }
+  }
+  for (const f of filas) {
+    if (f.lesion) {
+      avisos.push(['medio', f.nombre_apellidos,
+        ['Lesionado/a', f.lesion.zona_corporal].filter(Boolean).join(' · ')]);
+    }
+  }
+  const sinWellness = filas.filter((f) => !f.wellness && !f.lesion);
+  if (sinWellness.length) {
+    avisos.push(['medio', `${sinWellness.length} sin rellenar el wellness`,
+      sinWellness.map((f) => f.nombre_apellidos).join(', ')]);
+  }
+
+  const lista = crear('ul', 'mini-avisos');
+  for (const [nivel, titulo, detalle] of avisos) {
+    const li = crear('li', nivel);
+    const boton = crear('button');
+    boton.type = 'button';
+    boton.append(crear('strong', null, titulo), crear('span', null, detalle));
+    boton.addEventListener('click', () => mostrarPestana('plantilla'));
+    li.appendChild(boton);
+    lista.appendChild(li);
+  }
+  if (!avisos.length) lista.appendChild(crear('li', 'bien', 'Todo en orden: sin avisos para hoy'));
+  caja.appendChild(lista);
+}
+
+
+// "Hoy", "Mañana" o "En 5 días"
+function cuandoEs(dia) {
+  const faltan = diasEntre(fechaISO(new Date()), dia);
+  if (faltan === 0) return 'Hoy';
+  if (faltan === 1) return 'Mañana';
+  return `En ${faltan} días`;
 }
 
 // Junta las tareas de las 5 tablas en una sola lista: [{ tipo, nombre_tarea, ... }]
@@ -460,51 +526,126 @@ function resumenTarea(t) {
   return t.nombre_tarea + (p.length ? ' · ' + p.join(' ') : '');
 }
 
-function pintarSemana(dias) {
-  const contenedor = $('semana');
-  contenedor.innerHTML = '';
-  const hoy = dias[0];
+// Las tareas de una sesión, agrupadas por tipo (se usa en Inicio y en Sesión)
+function tareasAgrupadas(sesion) {
+  const caja = document.createDocumentFragment();
+  const tareas = tareasDeSesion(sesion);
+  for (const [tipo, info] of Object.entries(TIPOS_TAREA)) {
+    const deEsteTipo = tareas.filter((t) => t.tipo === tipo);
+    if (!deEsteTipo.length) continue;
+    const grupo = crear('section', 'grupo-tareas');
+    const titulo = crear('h4');
+    titulo.append(crear('span', 'punto ' + tipo), document.createTextNode(info.nombre));
+    grupo.appendChild(titulo);
+    const lista = crear('ul', 'lista-detalle');
+    for (const t of deEsteTipo) {
+      const fila = crear('li');
+      fila.append(crear('strong', null, t.nombre_tarea), crear('span', null, detalleTarea(t) || '—'));
+      lista.appendChild(fila);
+    }
+    grupo.appendChild(lista);
+    caja.appendChild(grupo);
+  }
+  return caja;
+}
 
-  for (const dia of dias) {
-    const fecha = aFecha(dia);
-    const sesiones = estado.semana.filter((s) => s.fecha === dia);
+// La próxima sesión, en grande
+function pintarProximaSesion(s) {
+  const caja = $('proxima-sesion');
+  caja.innerHTML = '';
+  caja.classList.toggle('vacia', !s);
 
-    const tarjeta = crear('button', 'dia');
-    tarjeta.type = 'button';
-    if (dia === hoy) tarjeta.classList.add('hoy');
-    if (!sesiones.length) tarjeta.classList.add('vacio');
-
-    // Columna de la fecha
-    const caja = crear('div', 'dia-fecha');
+  if (!s) {
     caja.append(
+      crear('p', 'antetitulo', 'Próxima sesión'),
+      crear('h3', 'proxima-titulo', 'No hay sesiones planificadas'),
+      crear('p', 'suave', 'Crea una pretemporada de serie o elige un día para planificar la primera sesión.')
+    );
+    const acciones = crear('div', 'proxima-acciones');
+    const pre = crear('button', 'boton', 'Pretemporada de serie');
+    pre.type = 'button';
+    pre.addEventListener('click', abrirPretemporada);
+    const hoy = crear('button', 'boton secundario', 'Planificar hoy');
+    hoy.type = 'button';
+    hoy.addEventListener('click', () => abrirSesionDia(fechaISO(new Date())));
+    acciones.append(pre, hoy);
+    caja.appendChild(acciones);
+    return;
+  }
+
+  const fecha = aFecha(s.fecha);
+
+  // Cabecera: cuándo es (grande) y la fecha
+  const cabecera = crear('div', 'proxima-cabecera');
+  const cuando = crear('div', 'proxima-cuando');
+  cuando.append(
+    crear('span', 'proxima-cuenta', cuandoEs(s.fecha)),
+    crear('span', 'proxima-fecha',
+      fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+        .replace(/^./, (l) => l.toUpperCase()))   // "Miércoles, 2 de diciembre"
+  );
+  const etiquetas = crear('div', 'sesion-cabecera');
+  etiquetas.appendChild(crear('span', 'tipo ' + s.tipo, NOMBRES_TIPO_SESION[s.tipo] ?? s.tipo));
+  if (s.duracion_min) etiquetas.appendChild(crear('span', 'pastilla-dato', `${s.duracion_min} min`));
+  const tareas = tareasDeSesion(s);
+  etiquetas.appendChild(crear('span', 'pastilla-dato', `${tareas.length} ${tareas.length === 1 ? 'tarea' : 'tareas'}`));
+  etiquetas.appendChild(crear('span', 'pastilla-dato',
+    s.visible_jugadores ? 'La ven los jugadores' : 'Solo cuerpo técnico'));
+  cabecera.append(cuando, etiquetas);
+
+  const titulo = crear('h3', 'proxima-titulo', s.objetivo || 'Sesión sin título');
+
+  // Tareas
+  const cuerpo = crear('div', 'proxima-tareas');
+  if (tareas.length) cuerpo.appendChild(tareasAgrupadas(s));
+  else cuerpo.appendChild(crear('p', 'ayuda', 'Esta sesión todavía no tiene tareas. Pulsa «Editar» para añadirlas.'));
+
+  // Botones
+  const acciones = crear('div', 'proxima-acciones');
+  const abrir = crear('button', 'boton', 'Abrir el día');
+  abrir.type = 'button';
+  abrir.addEventListener('click', () => abrirSesionDia(s.fecha));
+  const editar = crear('button', 'boton secundario', 'Editar');
+  editar.type = 'button';
+  editar.addEventListener('click', () => {
+    const delDia = estado.proximas.filter((x) => x.fecha === s.fecha);
+    abrirEditor(s.fecha, delDia, s);
+  });
+  acciones.append(abrir, editar);
+
+  caja.append(cabecera, titulo, cuerpo, acciones);
+}
+
+// Las 4 siguientes, en pequeño
+function pintarSiguientes(sesiones) {
+  const lista = $('siguientes-sesiones');
+  lista.innerHTML = '';
+  $('sin-siguientes').hidden = sesiones.length > 0;
+
+  for (const s of sesiones) {
+    const fecha = aFecha(s.fecha);
+    const fila = crear('button', 'siguiente ' + s.tipo);
+    fila.type = 'button';
+
+    const dia = crear('span', 'siguiente-fecha');
+    dia.append(
       crear('span', 'dia-nombre', fecha.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')),
       crear('span', 'dia-numero', fecha.getDate()),
       crear('span', 'dia-mes', fecha.toLocaleDateString('es-ES', { month: 'short' }).replace('.', ''))
     );
-    if (dia === hoy) caja.appendChild(crear('span', 'marca-hoy', 'Hoy'));
 
-    // Contenido: sesiones del día, o "Descanso"
-    const contenido = crear('div', 'dia-contenido');
-    if (!sesiones.length) {
-      const descanso = crear('div', 'descanso');
-      descanso.append(crear('strong', null, 'Descanso'), crear('span', 'anadir', '+ Planificar'));
-      contenido.appendChild(descanso);
-    }
-
-    // Solo un título pequeño por sesión; el detalle está en la pestaña Sesión
-    for (const s of sesiones) {
-      const bloque = crear('div', 'sesion ' + s.tipo);
-      bloque.appendChild(crear('span', 'sesion-tipo', NOMBRES_TIPO_SESION[s.tipo] ?? s.tipo));
-      bloque.appendChild(crear('span', 'sesion-titulo', s.objetivo || 'Sin título'));
-      if (s.duracion_min) bloque.appendChild(crear('span', 'sesion-meta', s.duracion_min + ' min'));
-      contenido.appendChild(bloque);
-    }
-
-    tarjeta.append(caja, contenido);
-    tarjeta.addEventListener('click', () => abrirSesionDia(dia));
-    contenedor.appendChild(tarjeta);
+    // Solo el título de la sesión (el detalle está al abrir el día)
+    fila.append(dia, crear('span', 'sesion-titulo', s.objetivo || 'Sin título'), crear('span', 'flecha', '›'));
+    fila.addEventListener('click', () => abrirSesionDia(s.fecha));
+    lista.appendChild(fila);
   }
 }
+
+// «Ir a un día»: abre la pestaña Sesión de esa fecha (para ver o planificar)
+$('ir-a-dia').addEventListener('change', (e) => {
+  if (e.target.value) abrirSesionDia(e.target.value);
+  e.target.value = '';
+});
 
 // ---------------------------------------------------------------------
 // 6b. SESIÓN: TODO EL DETALLE DE UN DÍA
@@ -545,7 +686,7 @@ function pintarCabeceraDia() {
   const diaSemana = fecha.toLocaleDateString('es-ES', { weekday: 'long' });
   $('dia-sesion-semana').textContent = estado.diaSesion === hoy ? 'Hoy · ' + diaSemana : diaSemana;
   $('dia-sesion-titulo').textContent = fecha.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
-  $('pestana-sesion').textContent = 'Sesión · ' +
+  $('pestana-sesion-fecha').textContent = ' · ' +
     fecha.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
 }
 
@@ -607,27 +748,12 @@ function pintarDia() {
     if (!tareas.length) {
       tarjeta.appendChild(crear('p', 'ayuda', 'Esta sesión todavía no tiene tareas. Pulsa «Editar» para añadirlas.'));
     }
-    for (const [tipo, info] of Object.entries(TIPOS_TAREA)) {
-      const deEsteTipo = tareas.filter((t) => t.tipo === tipo);
-      if (!deEsteTipo.length) continue;
-      const grupo = crear('section', 'grupo-tareas');
-      const titulo = crear('h4');
-      titulo.append(crear('span', 'punto ' + tipo), document.createTextNode(info.nombre));
-      grupo.appendChild(titulo);
-      const lista = crear('ul', 'lista-detalle');
-      for (const t of deEsteTipo) {
-        const fila = crear('li');
-        fila.append(crear('strong', null, t.nombre_tarea), crear('span', null, detalleTarea(t) || '—'));
-        lista.appendChild(fila);
-      }
-      grupo.appendChild(lista);
-      tarjeta.appendChild(grupo);
-    }
+    tarjeta.appendChild(tareasAgrupadas(s));
     caja.appendChild(tarjeta);
   });
 }
 
-// Día anterior / siguiente y volver a la semana
+// Día anterior / siguiente y volver a Inicio
 $('boton-dia-anterior').addEventListener('click', () => abrirSesionDia(fechaISO(sumarDias(aFecha(estado.diaSesion), -1))));
 $('boton-dia-siguiente').addEventListener('click', () => abrirSesionDia(fechaISO(sumarDias(aFecha(estado.diaSesion), 1))));
 $('boton-volver-semana').addEventListener('click', () => mostrarPestana('inicio'));
@@ -888,14 +1014,30 @@ const SIN_DATOS = Promise.resolve({ data: [], error: null });
 
 async function cargarPlantilla() {
   const idEquipo = estado.equipoActual;
+  mensaje('mensaje-plantilla', '');
+  $('fecha-hoy').textContent = new Date().toLocaleDateString('es-ES',
+    { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (l) => l.toUpperCase());
+
+  const datos = await calcularEstadoEquipo(idEquipo);
+
+  // Si mientras cargaba se cambió de equipo o de pestaña, no pintamos nada
+  if (estado.equipoActual !== idEquipo || estado.pestana !== 'plantilla') return;
+  if (datos.error) return pintarErrorPlantilla(datos.error);
+
+  const { filas, hoyISO, hayHistorial, diasDeDatos } = datos;
+  pintarCifras(filas);
+  pintarAvisos(filas, hoyISO, hayHistorial, diasDeDatos);
+  pintarTablaEstado(filas);
+}
+
+// Estado de cada jugador del equipo hoy: lesión, wellness y carga.
+// Lo usan la pestaña Plantilla y el panel «Estado del equipo hoy» de Inicio.
+// Devuelve { filas, hoyISO, hayHistorial, diasDeDatos } o { error }.
+async function calcularEstadoEquipo(idEquipo) {
   const hoy = new Date();
   const hoyISO = fechaISO(hoy);
   const hace7 = fechaISO(sumarDias(hoy, -6));    // últimos 7 días, hoy incluido
   const hace28 = fechaISO(sumarDias(hoy, -27));  // últimos 28 días, hoy incluido
-  mensaje('mensaje-plantilla', '');
-
-  $('fecha-hoy').textContent = hoy.toLocaleDateString('es-ES',
-    { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (l) => l.toUpperCase());
 
   // 1) Jugadores del equipo
   const { data: jugadores, error } = await db
@@ -905,7 +1047,7 @@ async function cargarPlantilla() {
     .order('dorsal', { nullsFirst: false })
     .order('nombre_apellidos');
 
-  if (error) return pintarErrorPlantilla(error);
+  if (error) return { error };
   const dnis = jugadores.map((j) => j.dni);
   const hayJugadores = dnis.length > 0;
 
@@ -929,11 +1071,8 @@ async function cargarPlantilla() {
       .lte('sesion.fecha', hoyISO)
   ]);
 
-  // Si mientras cargaba se cambió de equipo o de pestaña, no pintamos nada
-  if (estado.equipoActual !== idEquipo || estado.pestana !== 'plantilla') return;
-
   const fallo = [lesiones, bienestar, cargas].find((r) => r.error);
-  if (fallo) return pintarErrorPlantilla(fallo.error);
+  if (fallo) return { error: fallo.error };
 
   // 3) Calcular el estado de cada jugador
   const lesionPorDni = new Map(lesiones.data.map((l) => [l.dni, l]));
@@ -962,9 +1101,7 @@ async function cargarPlantilla() {
     return { ...j, lesion: lesionPorDni.get(j.dni), wellness: w, hooper, carga7, acwr };
   });
 
-  pintarCifras(filas);
-  pintarAvisos(filas, hoyISO, hayHistorial, diasDeDatos);
-  pintarTablaEstado(filas);
+  return { filas, hoyISO, hayHistorial, diasDeDatos };
 }
 
 function pintarCifras(filas) {
@@ -1046,8 +1183,11 @@ function pintarTablaEstado(filas) {
 
   for (const f of filas) {
     const tr = document.createElement('tr');
+    // En el móvil cada fila se ve como una tarjeta: "data-etiqueta" pone el nombre del dato
+    const etiquetas = ['#', 'Jugador', 'Estado', 'Wellness', 'Carga 7 días', 'A:C', ''];
     const celda = (contenido, clase) => {
       const td = crear('td', clase);
+      td.dataset.etiqueta = etiquetas[tr.children.length];
       if (contenido instanceof Node) td.appendChild(contenido);
       else td.textContent = contenido;
       tr.appendChild(td);
@@ -1332,7 +1472,7 @@ $('form-pretemporada').addEventListener('submit', async (e) => {
 
     $('dialogo-pretemporada').close();
     pintarSugerencias();
-    await cargarSemana();
+    await cargarInicio();
     const primera = aFecha(aCrear[0].fecha), ultima = aFecha(aCrear.at(-1).fecha);
     const formato = { day: 'numeric', month: 'long' };
     mensaje('mensaje-semana',
@@ -1341,7 +1481,7 @@ $('form-pretemporada').addEventListener('submit', async (e) => {
   } catch (error) {
     const hechas = creadas ? ` Las ${creadas} sesiones se crearon, pero puede que falten tareas: revísalas desde su día.` : '';
     mensaje('mensaje-pretemporada', explicarError(error) + hechas);
-    if (creadas) cargarSemana();
+    if (creadas) cargarInicio();
   } finally {
     boton.disabled = false;
   }
