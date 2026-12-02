@@ -105,7 +105,10 @@
             <h2>Próximos 7 días</h2>
             <p class="suave" id="rango-semana"></p>
           </div>
-          <p class="pista">Pulsa un día para editarlo</p>
+          <div class="acciones-seccion">
+            <p class="pista">Pulsa un día para editarlo</p>
+            <button id="boton-pretemporada" class="boton secundario" type="button">Pretemporada de serie</button>
+          </div>
         </div>
         <div id="semana" class="semana"></div>
         <p class="mensaje" id="mensaje-semana"></p>
@@ -243,6 +246,46 @@
     </form>
   </dialog>
 
+  <!-- Pretemporada de serie: 4 semanas × 4 días -->
+  <dialog id="dialogo-pretemporada" class="dialogo ancho">
+    <form id="form-pretemporada" method="dialog">
+      <div class="dialogo-cabecera">
+        <div>
+          <p class="suave">4 semanas · 4 días por semana</p>
+          <h2>Pretemporada de serie</h2>
+        </div>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <p class="ayuda">
+        Carga progresiva (adaptación → desarrollo → máxima carga → descarga), prevención de lesiones
+        en todas las sesiones (FIFA 11+, nórdico y Copenhague) y los mismos test al principio y al final.
+        Quita las sesiones que no quieras; después podrás cambiar cualquiera pinchando su día.
+      </p>
+      <div class="rejilla-2">
+        <label>Primer día
+          <input type="date" name="inicio" id="pretemporada-inicio" required>
+        </label>
+        <div class="campo">
+          <span class="etiqueta-campo">Días de entrenamiento (elige 4)</span>
+          <div class="dias-semana" id="pretemporada-dias"></div>
+        </div>
+      </div>
+      <label class="interruptor">
+        <input type="checkbox" name="visible_jugadores" id="pretemporada-visible">
+        <span class="pista-interruptor"></span>
+        Los jugadores pueden ver estas sesiones
+      </label>
+      <p class="aviso-suave" id="aviso-pretemporada" hidden></p>
+      <div id="vista-pretemporada" class="vista-pretemporada"></div>
+      <p class="mensaje" id="mensaje-pretemporada"></p>
+      <div class="dialogo-acciones">
+        <span class="hueco"></span>
+        <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton" id="boton-crear-pretemporada">Crear pretemporada</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Nuevo equipo -->
   <dialog id="dialogo-equipo" class="dialogo">
     <form id="form-equipo" method="dialog">
@@ -337,6 +380,7 @@
     </form>
   </dialog>
 
+  <script src="pretemporada.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

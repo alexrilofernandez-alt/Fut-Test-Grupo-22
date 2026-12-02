@@ -26,8 +26,9 @@ jugador en cada sesión.
   fusiona un Pull Request en `main`, Vercel publica la nueva versión automáticamente
   en la URL de producción. Cada Pull Request abierto recibe además una URL de
   vista previa para probar los cambios antes de aprobarlos.
-- Archivos de la página: `index.html` (estructura), `estilos.css` (diseño) y
-  `app.js` (lógica y conexión a Supabase).
+- Archivos de la página: `index.html` (estructura), `estilos.css` (diseño),
+  `app.js` (lógica y conexión a Supabase) y `pretemporada.js` (plantilla de la
+  pretemporada de serie: 4 semanas × 4 días; se cambia editando ese archivo).
 
 ### Conexión a Supabase
 
