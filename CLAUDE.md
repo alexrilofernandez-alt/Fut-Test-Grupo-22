@@ -22,7 +22,12 @@ jugador en cada sesión.
 - **Base de datos: Supabase** (PostgreSQL). Desde el navegador se usa
   `supabase-js` cargado desde un CDN, por ejemplo:
   `<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>`
-- **Publicación: Cloudflare Pages**, directamente desde este repositorio de GitHub.
+- **Publicación: Vercel**, conectado a este repositorio de GitHub. Cada vez que se
+  fusiona un Pull Request en `main`, Vercel publica la nueva versión automáticamente
+  en la URL de producción. Cada Pull Request abierto recibe además una URL de
+  vista previa para probar los cambios antes de aprobarlos.
+- Archivos de la página: `index.html` (estructura), `estilos.css` (diseño) y
+  `app.js` (lógica y conexión a Supabase).
 
 ### Conexión a Supabase
 
@@ -33,7 +38,8 @@ Estos dos valores son públicos por diseño y pueden ir en el código de la pág
 - **Publishable key:** `sb_publishable_gveFQF3Uw3biwSR5XVy-oA_lyjIsjJd`
 
 ```js
-const supabase = window.supabase.createClient(
+// El cliente se llama "db" porque el nombre "supabase" ya lo usa la librería
+const db = window.supabase.createClient(
   'https://zvgqkhwbwewmsgueramu.supabase.co',
   'sb_publishable_gveFQF3Uw3biwSR5XVy-oA_lyjIsjJd'
 );
