@@ -4,30 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Fut-Test · Grupo 22</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="estilos.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <header>
-    <div>
+
+  <!-- Mientras se comprueba si hay sesión iniciada -->
+  <section id="vista-cargando" class="pantalla-centro">
+    <div class="logo grande">FT</div>
+    <p class="suave">Cargando…</p>
+  </section>
+
+  <!-- 1) INICIO DE SESIÓN -->
+  <section id="vista-login" class="pantalla-centro" hidden>
+    <div class="tarjeta acceso">
+      <div class="logo grande">FT</div>
       <h1>Fut-Test</h1>
-      <p>Datos de test de jugadores de fútbol · Grupo 22</p>
-    </div>
-    <div id="usuario" class="usuario" hidden>
-      <span id="usuario-nombre"></span>
-      <button id="boton-salir" class="secundario">Salir</button>
-    </div>
-  </header>
-
-  <main>
-    <!-- Mientras se comprueba si hay sesión iniciada -->
-    <section id="vista-cargando" class="tarjeta">
-      <p>Cargando…</p>
-    </section>
-
-    <!-- 1) INICIO DE SESIÓN -->
-    <section id="vista-login" class="tarjeta estrecha" hidden>
-      <h2>Iniciar sesión</h2>
+      <p class="suave">Planifica, mide y cuida a tu plantilla</p>
       <form id="form-login">
         <label>Email
           <input type="email" name="email" required autocomplete="email">
@@ -35,141 +31,311 @@
         <label>Contraseña
           <input type="password" name="password" required autocomplete="current-password">
         </label>
-        <button type="submit">Entrar</button>
+        <button type="submit" class="boton grande">Entrar</button>
         <p class="mensaje" id="mensaje-login"></p>
       </form>
       <p class="ayuda">¿No tienes cuenta? Pídesela a quien administra la app de tu equipo.</p>
-    </section>
+    </div>
+  </section>
 
-    <!-- 2) PRIMERA VEZ: completar la ficha del cuerpo técnico -->
-    <section id="vista-perfil" class="tarjeta estrecha" hidden>
-      <h2>Bienvenido/a</h2>
-      <p>Es la primera vez que entras. Dinos tu nombre para completar tu ficha.</p>
+  <!-- 2) PRIMERA VEZ: completar la ficha del cuerpo técnico -->
+  <section id="vista-perfil" class="pantalla-centro" hidden>
+    <div class="tarjeta acceso">
+      <div class="logo grande">FT</div>
+      <h1>Bienvenido/a</h1>
+      <p class="suave">Es la primera vez que entras. Dinos tu nombre para completar tu ficha.</p>
       <form id="form-perfil">
         <label>Nombre y apellidos
           <input type="text" name="nombre_apellidos" required>
         </label>
-        <button type="submit">Guardar</button>
+        <button type="submit" class="boton grande">Guardar</button>
         <p class="mensaje" id="mensaje-perfil"></p>
       </form>
-    </section>
-
-    <!-- 3) LA APP: equipos y jugadores -->
-    <div id="vista-app" hidden>
-      <section class="tarjeta">
-        <div class="fila-titulo">
-          <h2>Mi equipo</h2>
-          <button id="boton-nuevo-equipo" class="secundario">+ Nuevo equipo</button>
-        </div>
-
-        <div id="selector-equipo" hidden>
-          <label>Equipo
-            <select id="select-equipo"></select>
-          </label>
-        </div>
-        <p id="sin-equipos" class="ayuda" hidden>Todavía no tienes ningún equipo. Crea el primero.</p>
-
-        <form id="form-equipo" class="form-rejilla" hidden>
-          <h3>Nuevo equipo</h3>
-          <label>Nombre *
-            <input type="text" name="nombre" required placeholder="Juvenil A">
-          </label>
-          <label>Categoría
-            <input type="text" name="categoria" placeholder="Juvenil">
-          </label>
-          <label>Temporada
-            <input type="text" name="temporada" placeholder="2026/27" pattern="[0-9]{4}/[0-9]{2}"
-                   title="Formato: 2026/27">
-          </label>
-          <label>Tu papel en este equipo
-            <select name="rol">
-              <option value="entrenador">Entrenador/a</option>
-              <option value="preparador_fisico">Preparador/a físico</option>
-              <option value="fisioterapeuta">Fisioterapeuta</option>
-              <option value="otro">Otro</option>
-            </select>
-          </label>
-          <div class="acciones">
-            <button type="submit">Crear equipo</button>
-            <button type="button" id="cancelar-equipo" class="secundario">Cancelar</button>
-          </div>
-          <p class="mensaje" id="mensaje-equipo"></p>
-        </form>
-      </section>
-
-      <section class="tarjeta" id="seccion-jugadores" hidden>
-        <div class="fila-titulo">
-          <h2 id="titulo-jugadores">Jugadores</h2>
-          <button id="boton-nuevo-jugador">+ Dar de alta</button>
-        </div>
-
-        <form id="form-jugador" class="form-rejilla" hidden>
-          <h3>Nuevo jugador</h3>
-          <label>DNI *
-            <input type="text" name="dni" required>
-          </label>
-          <label>Nombre y apellidos *
-            <input type="text" name="nombre_apellidos" required>
-          </label>
-          <label>Email (para que entre en la app)
-            <input type="email" name="email">
-          </label>
-          <label>Fecha de nacimiento
-            <input type="date" name="fecha_nacimiento" min="1900-01-01">
-          </label>
-          <label>Dorsal
-            <input type="number" name="dorsal" min="1" max="99">
-          </label>
-          <label>Posición
-            <select name="posicion">
-              <option value="">—</option>
-              <option>Portero</option>
-              <option>Defensa central</option>
-              <option>Lateral</option>
-              <option>Mediocentro</option>
-              <option>Interior</option>
-              <option>Extremo</option>
-              <option>Delantero</option>
-            </select>
-          </label>
-          <label>Altura (cm)
-            <input type="number" name="altura_cm" min="100" max="230" step="0.1">
-          </label>
-          <label>Peso (kg)
-            <input type="number" name="peso_kg" min="30" max="150" step="0.1">
-          </label>
-          <label>Pierna dominante
-            <select name="pierna_dominante">
-              <option value="">—</option>
-              <option value="derecha">Derecha</option>
-              <option value="izquierda">Izquierda</option>
-              <option value="ambas">Ambas</option>
-            </select>
-          </label>
-          <div class="acciones">
-            <button type="submit">Guardar jugador</button>
-            <button type="button" id="cancelar-jugador" class="secundario">Cancelar</button>
-          </div>
-          <p class="mensaje" id="mensaje-jugador"></p>
-        </form>
-
-        <p id="sin-jugadores" class="ayuda" hidden>Este equipo todavía no tiene jugadores.</p>
-        <div class="tabla-contenedor">
-          <table id="tabla-jugadores" hidden>
-            <thead>
-              <tr>
-                <th>Dorsal</th><th>Nombre</th><th>Posición</th><th>Edad</th>
-                <th>Altura</th><th>Peso</th><th>Pierna</th><th></th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </section>
     </div>
-  </main>
+  </section>
 
-  <footer>Xavier · Alejandro · Daniel</footer>
+  <!-- 3) LA APP -->
+  <div id="vista-app" hidden>
+
+    <!-- Cabecera: nombre del entrenador, equipo y pestañas -->
+    <header class="cabecera">
+      <div class="cabecera-dentro">
+        <div class="barra-superior">
+          <div class="marca"><span class="logo">FT</span> Fut-Test</div>
+          <div class="usuario">
+            <span class="avatar" id="avatar"></span>
+            <button id="boton-salir" class="boton fantasma">Salir</button>
+          </div>
+        </div>
+
+        <p class="saludo" id="saludo"></p>
+        <h1 class="nombre-equipo" id="nombre-equipo">Sin equipo</h1>
+        <p class="datos-equipo" id="datos-equipo"></p>
+
+        <!-- Cambiar de equipo (pequeño) -->
+        <div class="cambiar-equipo">
+          <label class="selector-mini" id="selector-equipo" hidden>
+            <span>Cambiar equipo</span>
+            <select id="select-equipo" aria-label="Cambiar de equipo"></select>
+          </label>
+          <button id="boton-nuevo-equipo" class="chip-boton" type="button">+ Nuevo equipo</button>
+        </div>
+
+        <nav id="pestanas" class="pestanas" hidden>
+          <button type="button" data-pestana="inicio" class="activa">Inicio</button>
+          <button type="button" data-pestana="plantilla">Plantilla</button>
+          <button type="button" disabled title="Próximamente">Test</button>
+          <button type="button" disabled title="Próximamente">Lesiones</button>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <!-- Sin equipos todavía -->
+      <section id="sin-equipos" class="tarjeta vacio" hidden>
+        <h2>Crea tu primer equipo</h2>
+        <p class="suave">Para empezar a planificar necesitas un equipo.</p>
+        <button type="button" class="boton" id="boton-primer-equipo">+ Crear equipo</button>
+      </section>
+
+      <!-- ============ PESTAÑA INICIO: próximos 7 días ============ -->
+      <section id="seccion-inicio" hidden>
+        <div class="titulo-seccion">
+          <div>
+            <h2>Próximos 7 días</h2>
+            <p class="suave" id="rango-semana"></p>
+          </div>
+          <p class="pista">Pulsa un día para editarlo</p>
+        </div>
+        <div id="semana" class="semana"></div>
+        <p class="mensaje" id="mensaje-semana"></p>
+      </section>
+
+      <!-- ============ PESTAÑA PLANTILLA ============ -->
+      <section id="seccion-plantilla" hidden>
+        <div class="titulo-seccion">
+          <div>
+            <h2>Plantilla</h2>
+            <p class="suave" id="fecha-hoy"></p>
+          </div>
+          <button id="boton-nuevo-jugador" class="boton">+ Dar de alta</button>
+        </div>
+
+        <div class="cifras">
+          <div class="cifra">
+            <span class="cifra-titulo">Plantilla</span>
+            <span class="cifra-valor" id="cifra-plantilla">–</span>
+            <span class="cifra-nota">jugadores</span>
+          </div>
+          <div class="cifra">
+            <span class="cifra-titulo">Disponibles</span>
+            <span class="cifra-valor" id="cifra-disponibles">–</span>
+            <span class="cifra-nota" id="nota-disponibles"></span>
+          </div>
+          <div class="cifra">
+            <span class="cifra-titulo">Lesionados</span>
+            <span class="cifra-valor" id="cifra-lesionados">–</span>
+            <span class="cifra-nota">sin alta</span>
+          </div>
+          <div class="cifra">
+            <span class="cifra-titulo">Wellness hoy</span>
+            <span class="cifra-valor" id="cifra-wellness">–</span>
+            <span class="cifra-nota">han respondido</span>
+          </div>
+        </div>
+
+        <div class="tarjeta">
+          <h3>Avisos</h3>
+          <ul id="lista-avisos" class="lista-avisos"></ul>
+        </div>
+
+        <div class="tarjeta">
+          <h3>Estado de la plantilla</h3>
+          <p class="ayuda">
+            <strong>Wellness</strong>: índice de Hooper de hoy (sueño + fatiga + dolor + estrés; 4 = muy bien, 28 = muy mal).
+            <strong>Carga 7 días</strong>: suma de RPE × minutos.
+            <strong>A:C</strong> (agudo:crónico): carga de esta semana ÷ media semanal de las últimas 4; por encima de 1,5 aumenta el riesgo de lesión.
+          </p>
+          <div class="tabla-contenedor">
+            <table id="tabla-estado">
+              <thead>
+                <tr>
+                  <th>#</th><th>Jugador</th><th>Estado</th>
+                  <th>Wellness</th><th>Carga 7 días</th><th>A:C</th><th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="sin-plantilla" class="ayuda" hidden>
+            Este equipo todavía no tiene jugadores. Pulsa «+ Dar de alta».
+          </p>
+          <p class="mensaje" id="mensaje-plantilla"></p>
+        </div>
+      </section>
+    </main>
+
+    <footer>Fut-Test · Xavier · Alejandro · Daniel</footer>
+  </div>
+
+  <!-- ================= VENTANAS (se abren encima) ================= -->
+
+  <!-- Editar un día de la programación -->
+  <dialog id="dialogo-dia" class="dialogo ancho">
+    <form id="form-sesion" method="dialog">
+      <div class="dialogo-cabecera">
+        <div>
+          <p class="suave" id="dia-semana-dialogo"></p>
+          <h2 id="titulo-dialogo-dia"></h2>
+        </div>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+
+      <!-- Si el día tiene varias sesiones, se elige cuál editar -->
+      <div id="sesiones-del-dia" class="sesiones-del-dia"></div>
+
+      <div class="campo">
+        <span class="etiqueta-campo">Tipo de sesión</span>
+        <div class="segmentado" id="tipo-sesion">
+          <label><input type="radio" name="tipo" value="entrenamiento" checked><span>Entrenamiento</span></label>
+          <label><input type="radio" name="tipo" value="partido"><span>Partido</span></label>
+          <label id="opcion-individual" hidden><input type="radio" name="tipo" value="individual"><span>Individual</span></label>
+        </div>
+      </div>
+
+      <div class="rejilla-2">
+        <label>Objetivo
+          <input type="text" name="objetivo" placeholder="Fuerza + juego reducido">
+        </label>
+        <label>Duración (min)
+          <input type="number" name="duracion_min" min="1" max="600" placeholder="90">
+        </label>
+      </div>
+
+      <label class="interruptor">
+        <input type="checkbox" name="visible_jugadores">
+        <span class="pista-interruptor"></span>
+        Los jugadores pueden ver esta sesión
+      </label>
+
+      <div class="campo">
+        <span class="etiqueta-campo">Tareas</span>
+        <div id="lista-tareas" class="lista-tareas"></div>
+        <p id="sin-tareas" class="ayuda">Todavía no hay tareas en esta sesión.</p>
+
+        <div class="anadir-tarea">
+          <select id="nueva-tarea-tipo" aria-label="Tipo de tarea"></select>
+          <input id="nueva-tarea-nombre" list="catalogo-tareas" placeholder="Nombre de la tarea (p. ej. Sentadilla)">
+          <datalist id="catalogo-tareas"></datalist>
+          <button type="button" class="boton secundario" id="boton-anadir-tarea">Añadir</button>
+        </div>
+        <p class="ayuda">Si escribes una tarea que no está en el catálogo, se añade al catálogo al guardar.</p>
+      </div>
+
+      <p class="mensaje" id="mensaje-sesion"></p>
+
+      <div class="dialogo-acciones">
+        <button type="button" class="boton peligro" id="boton-borrar-sesion">Eliminar sesión</button>
+        <span class="hueco"></span>
+        <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton" id="boton-guardar-sesion">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Nuevo equipo -->
+  <dialog id="dialogo-equipo" class="dialogo">
+    <form id="form-equipo" method="dialog">
+      <div class="dialogo-cabecera">
+        <h2>Nuevo equipo</h2>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <label>Nombre *
+        <input type="text" name="nombre" required placeholder="Juvenil A">
+      </label>
+      <div class="rejilla-2">
+        <label>Categoría
+          <input type="text" name="categoria" placeholder="Juvenil">
+        </label>
+        <label>Temporada
+          <input type="text" name="temporada" placeholder="2026/27" pattern="[0-9]{4}/[0-9]{2}" title="Formato: 2026/27">
+        </label>
+      </div>
+      <label>Tu papel en este equipo
+        <select name="rol">
+          <option value="entrenador">Entrenador/a</option>
+          <option value="preparador_fisico">Preparador/a físico</option>
+          <option value="fisioterapeuta">Fisioterapeuta</option>
+          <option value="otro">Otro</option>
+        </select>
+      </label>
+      <p class="mensaje" id="mensaje-equipo"></p>
+      <div class="dialogo-acciones">
+        <span class="hueco"></span>
+        <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton">Crear equipo</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Alta de jugador -->
+  <dialog id="dialogo-jugador" class="dialogo ancho">
+    <form id="form-jugador" method="dialog">
+      <div class="dialogo-cabecera">
+        <h2>Nuevo jugador</h2>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <div class="rejilla-2">
+        <label>DNI *
+          <input type="text" name="dni" required>
+        </label>
+        <label>Nombre y apellidos *
+          <input type="text" name="nombre_apellidos" required>
+        </label>
+        <label>Email (para que entre en la app)
+          <input type="email" name="email">
+        </label>
+        <label>Fecha de nacimiento
+          <input type="date" name="fecha_nacimiento" min="1900-01-01">
+        </label>
+        <label>Dorsal
+          <input type="number" name="dorsal" min="1" max="99">
+        </label>
+        <label>Posición
+          <select name="posicion">
+            <option value="">—</option>
+            <option>Portero</option>
+            <option>Defensa central</option>
+            <option>Lateral</option>
+            <option>Mediocentro</option>
+            <option>Interior</option>
+            <option>Extremo</option>
+            <option>Delantero</option>
+          </select>
+        </label>
+        <label>Altura (cm)
+          <input type="number" name="altura_cm" min="100" max="230" step="0.1">
+        </label>
+        <label>Peso (kg)
+          <input type="number" name="peso_kg" min="30" max="150" step="0.1">
+        </label>
+        <label>Pierna dominante
+          <select name="pierna_dominante">
+            <option value="">—</option>
+            <option value="derecha">Derecha</option>
+            <option value="izquierda">Izquierda</option>
+            <option value="ambas">Ambas</option>
+          </select>
+        </label>
+      </div>
+      <p class="mensaje" id="mensaje-jugador"></p>
+      <div class="dialogo-acciones">
+        <span class="hueco"></span>
+        <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton">Guardar jugador</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="app.js"></script>
 </body>

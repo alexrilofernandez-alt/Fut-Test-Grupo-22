@@ -1,14 +1,16 @@
 // =====================================================================
 // app.js · Fut-Test (Grupo 22)
-// Inicio de sesión, creación de equipos y alta de jugadores.
 //
 // Cómo está organizado:
-//   1. Conexión a Supabase
-//   2. Utilidades (mostrar vistas y mensajes)
+//   1. Conexión a Supabase y datos que recuerda la app
+//   2. Utilidades (vistas, mensajes, fechas, ventanas)
 //   3. Sesión: entrar, salir y ficha del cuerpo técnico
-//   4. Equipos
-//   5. Jugadores
-//   6. Arranque
+//   4. Equipos y cabecera (nombre del entrenador y del equipo)
+//   5. Pestañas
+//   6. INICIO: programación de los próximos 7 días
+//   7. Editor de un día (se abre al pinchar un día)
+//   8. PLANTILLA: estado de los jugadores y altas
+//   9. Arranque
 // =====================================================================
 
 // ---------------------------------------------------------------------
@@ -21,11 +23,63 @@ const db = window.supabase.createClient(
   'sb_publishable_gveFQF3Uw3biwSR5XVy-oA_lyjIsjJd'
 );
 
-// Datos que la app recuerda mientras está abierta
 const estado = {
   usuario: null,        // cuenta con la sesión iniciada (Supabase Auth)
+  nombre: '',           // nombre del miembro del cuerpo técnico
   equipos: [],          // equipos que lleva este usuario
-  equipoActual: null    // id_equipo del equipo seleccionado
+  equipoActual: null,   // id_equipo del equipo seleccionado
+  pestana: 'inicio',    // 'inicio' o 'plantilla'
+  semana: [],           // sesiones de los próximos 7 días
+  catalogo: {},         // nombres de tareas de cada catálogo: { fuerza: Set, ... }
+  editor: null          // lo que se está editando en la ventana de un día
+};
+
+// Los 5 tipos de tarea. "campos" son las columnas de su tabla incluye_*.
+const TIPOS_TAREA = {
+  fuerza: {
+    nombre: 'Fuerza',
+    campos: [
+      { col: 'series', texto: 'Series', numero: true },
+      { col: 'repeticiones', texto: 'Repeticiones', numero: true },
+      { col: 'prescripcion_intensidad', texto: 'Intensidad', ejemplo: '70 % 1RM' }
+    ]
+  },
+  resistencia: {
+    nombre: 'Resistencia',
+    campos: [
+      { col: 'tiempo_min', texto: 'Minutos', numero: true },
+      { col: 'prescripcion_intensidad', texto: 'Intensidad', ejemplo: '85-90 % FCmáx' }
+    ]
+  },
+  salto: {
+    nombre: 'Salto',
+    campos: [
+      { col: 'series', texto: 'Series', numero: true },
+      { col: 'repeticiones', texto: 'Repeticiones', numero: true }
+    ]
+  },
+  cambio_direccion: {
+    nombre: 'Cambio de dirección',
+    campos: [
+      { col: 'repeticiones', texto: 'Repeticiones', numero: true },
+      { col: 'descanso_seg', texto: 'Descanso (s)', numero: true }
+    ]
+  },
+  sprint: {
+    nombre: 'Sprint',
+    campos: [
+      { col: 'repeticiones', texto: 'Repeticiones', numero: true },
+      { col: 'distancia_m', texto: 'Distancia (m)', numero: true },
+      { col: 'carga_kg', texto: 'Carga (kg)', numero: true },
+      { col: 'descanso_seg', texto: 'Descanso (s)', numero: true }
+    ]
+  }
+};
+
+const NOMBRES_TIPO_SESION = { entrenamiento: 'Entrenamiento', partido: 'Partido', individual: 'Individual' };
+const NOMBRES_ROL = {
+  entrenador: 'Entrenador/a', preparador_fisico: 'Preparador/a físico',
+  fisioterapeuta: 'Fisioterapeuta', otro: 'Cuerpo técnico'
 };
 
 // ---------------------------------------------------------------------
@@ -38,7 +92,6 @@ function mostrarVista(nombre) {
   for (const v of ['cargando', 'login', 'perfil', 'app']) {
     $('vista-' + v).hidden = (v !== nombre);
   }
-  $('usuario').hidden = (nombre === 'login' || nombre === 'cargando');
 }
 
 function mensaje(id, texto, tipo = 'error') {
@@ -52,9 +105,10 @@ function explicarError(error) {
   if (!error) return '';
   if (error.code === '23505') {
     if (error.message.includes('email')) return 'Ya hay otra persona con ese email.';
-    return 'Ya existe un jugador con ese DNI.';
+    if (error.message.includes('jugador')) return 'Ya existe un jugador con ese DNI.';
+    return 'Ese dato ya existe (¿tarea repetida?).';
   }
-  if (error.code === '23514') return 'Algún dato no es válido (revisa dorsal, altura, peso o temporada).';
+  if (error.code === '23514') return 'Algún dato no es válido (revisa que los números sean positivos y el formato de temporada).';
   if (error.code === '23503') return 'No se puede borrar porque tiene otros datos asociados (resultados, lesiones…).';
   if (error.code === '42501') return 'No tienes permiso para hacer esto.';
   if (error.message === 'Invalid login credentials') return 'Email o contraseña incorrectos.';
@@ -74,13 +128,57 @@ function datosFormulario(form) {
 }
 
 function calcularEdad(fecha) {
-  if (!fecha) return '–';
+  if (!fecha) return null;
   const hoy = new Date();
   const nac = new Date(fecha);
   let edad = hoy.getFullYear() - nac.getFullYear();
   const aunNoCumple = hoy.getMonth() < nac.getMonth() ||
     (hoy.getMonth() === nac.getMonth() && hoy.getDate() < nac.getDate());
   return aunNoCumple ? edad - 1 : edad;
+}
+
+// Fecha en formato "AAAA-MM-DD" usando la hora de aquí (toISOString usa
+// la hora de Londres y de madrugada podría dar el día anterior)
+function fechaISO(fecha) {
+  const a = fecha.getFullYear();
+  const m = String(fecha.getMonth() + 1).padStart(2, '0');
+  const d = String(fecha.getDate()).padStart(2, '0');
+  return `${a}-${m}-${d}`;
+}
+
+function sumarDias(fecha, dias) {
+  const nueva = new Date(fecha);
+  nueva.setDate(nueva.getDate() + dias);
+  return nueva;
+}
+
+// "AAAA-MM-DD" -> objeto Date (a las 00:00 de aquí)
+const aFecha = (iso) => new Date(iso + 'T00:00');
+
+// Días que hay entre dos fechas "AAAA-MM-DD"
+function diasEntre(desde, hasta) {
+  return Math.round((aFecha(hasta) - aFecha(desde)) / 86400000);
+}
+
+// Crea una etiqueta de color (<span class="etiqueta bien">texto</span>)
+function etiqueta(texto, color) {
+  const span = document.createElement('span');
+  span.className = 'etiqueta ' + color;
+  span.textContent = texto;
+  return span;
+}
+
+// Crea un elemento con clase y texto en una línea
+function crear(etiquetaHtml, clase, texto) {
+  const el = document.createElement(etiquetaHtml);
+  if (clase) el.className = clase;
+  if (texto != null) el.textContent = texto;   // textContent: nunca se interpreta como código
+  return el;
+}
+
+// Todos los botones con "data-cerrar" cierran la ventana en la que están
+for (const boton of document.querySelectorAll('[data-cerrar]')) {
+  boton.addEventListener('click', () => boton.closest('dialog').close());
 }
 
 // ---------------------------------------------------------------------
@@ -137,9 +235,18 @@ async function alEntrar(usuario) {
     return;
   }
 
-  $('usuario-nombre').textContent = ficha.nombre_apellidos;
+  estado.nombre = ficha.nombre_apellidos;
+  pintarUsuario();
   mostrarVista('app');
-  await cargarEquipos();
+  await Promise.all([cargarCatalogo(), cargarEquipos()]);
+}
+
+// Nombre del entrenador en la cabecera
+function pintarUsuario() {
+  const partes = estado.nombre.trim().split(/\s+/);
+  $('saludo').textContent = `Hola, ${partes[0]} 👋`;
+  $('avatar').textContent = (partes[0][0] + (partes[1]?.[0] ?? '')).toUpperCase();
+  $('avatar').title = estado.nombre;
 }
 
 // Crear la ficha del cuerpo técnico (solo la primera vez)
@@ -156,7 +263,7 @@ $('form-perfil').addEventListener('submit', async (e) => {
 });
 
 // ---------------------------------------------------------------------
-// 4. EQUIPOS
+// 4. EQUIPOS Y CABECERA
 // ---------------------------------------------------------------------
 
 // Equipos que lleva el usuario (a través de la tabla "dirige")
@@ -166,12 +273,16 @@ async function cargarEquipos() {
     .select('rol, equipo (id_equipo, nombre, categoria, temporada)')
     .eq('id_usuario', estado.usuario.id);
 
-  if (error) return mensaje('mensaje-equipo', explicarError(error));
+  if (error) {
+    $('datos-equipo').textContent = explicarError(error);
+    return;
+  }
 
   estado.equipos = data
     .map((fila) => ({ ...fila.equipo, rol: fila.rol }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
 
+  // Rellenar el selector pequeño
   const select = $('select-equipo');
   select.innerHTML = '';
   for (const eq of estado.equipos) {
@@ -182,34 +293,47 @@ async function cargarEquipos() {
   }
 
   const hayEquipos = estado.equipos.length > 0;
-  $('selector-equipo').hidden = !hayEquipos;
+  $('selector-equipo').hidden = estado.equipos.length < 2;   // solo si hay a dónde cambiar
+  $('pestanas').hidden = !hayEquipos;
   $('sin-equipos').hidden = hayEquipos;
-  $('form-equipo').hidden = hayEquipos;   // sin equipos, el formulario sale abierto
-  $('seccion-jugadores').hidden = !hayEquipos;
 
-  if (hayEquipos) {
-    // Mantener el equipo que estaba elegido, si sigue existiendo
-    const sigue = estado.equipos.some((eq) => eq.id_equipo === estado.equipoActual);
-    estado.equipoActual = sigue ? estado.equipoActual : estado.equipos[0].id_equipo;
-    select.value = estado.equipoActual;
-    await cargarJugadores();
+  if (!hayEquipos) {
+    $('nombre-equipo').textContent = 'Sin equipo';
+    $('datos-equipo').textContent = 'Crea tu primer equipo para empezar.';
+    $('seccion-inicio').hidden = true;
+    $('seccion-plantilla').hidden = true;
+    return;
   }
+
+  // Mantener el equipo que estaba elegido, si sigue existiendo
+  const sigue = estado.equipos.some((eq) => eq.id_equipo === estado.equipoActual);
+  estado.equipoActual = sigue ? estado.equipoActual : estado.equipos[0].id_equipo;
+  select.value = estado.equipoActual;
+  pintarEquipo();
+  await mostrarPestana(estado.pestana);
+}
+
+// Nombre y datos del equipo elegido en la cabecera
+function pintarEquipo() {
+  const eq = estado.equipos.find((e) => e.id_equipo === estado.equipoActual);
+  $('nombre-equipo').textContent = eq.nombre;
+  $('datos-equipo').textContent =
+    [eq.categoria, eq.temporada, NOMBRES_ROL[eq.rol]].filter(Boolean).join(' · ');
 }
 
 $('select-equipo').addEventListener('change', async (e) => {
   estado.equipoActual = Number(e.target.value);
-  await cargarJugadores();
+  pintarEquipo();
+  await mostrarPestana(estado.pestana);   // recarga la pestaña abierta con el equipo nuevo
 });
 
-$('boton-nuevo-equipo').addEventListener('click', () => {
-  $('form-equipo').hidden = false;
-  mensaje('mensaje-equipo', '');
-});
-
-$('cancelar-equipo').addEventListener('click', () => {
+function abrirNuevoEquipo() {
   $('form-equipo').reset();
-  $('form-equipo').hidden = estado.equipos.length > 0;
-});
+  mensaje('mensaje-equipo', '');
+  $('dialogo-equipo').showModal();
+}
+$('boton-nuevo-equipo').addEventListener('click', abrirNuevoEquipo);
+$('boton-primer-equipo').addEventListener('click', abrirNuevoEquipo);
 
 // Crear equipo (y quedar unido a él con tu rol)
 $('form-equipo').addEventListener('submit', async (e) => {
@@ -227,75 +351,624 @@ $('form-equipo').addEventListener('submit', async (e) => {
   boton.disabled = false;
   if (error) return mensaje('mensaje-equipo', explicarError(error));
 
-  e.target.reset();
+  $('dialogo-equipo').close();
   estado.equipoActual = idEquipo;
   await cargarEquipos();
-  $('form-equipo').hidden = true;
 });
 
 // ---------------------------------------------------------------------
-// 5. JUGADORES
+// 5. PESTAÑAS
+// ---------------------------------------------------------------------
+async function mostrarPestana(nombre) {
+  estado.pestana = nombre;
+  for (const boton of document.querySelectorAll('#pestanas button[data-pestana]')) {
+    boton.classList.toggle('activa', boton.dataset.pestana === nombre);
+  }
+  $('seccion-inicio').hidden = nombre !== 'inicio';
+  $('seccion-plantilla').hidden = nombre !== 'plantilla';
+
+  if (nombre === 'inicio') await cargarSemana();
+  else await cargarPlantilla();
+}
+
+for (const boton of document.querySelectorAll('#pestanas button[data-pestana]')) {
+  boton.addEventListener('click', () => mostrarPestana(boton.dataset.pestana));
+}
+
+// ---------------------------------------------------------------------
+// 6. INICIO: PROGRAMACIÓN DE LOS PRÓXIMOS 7 DÍAS
 // ---------------------------------------------------------------------
 
-async function cargarJugadores() {
-  const equipo = estado.equipos.find((eq) => eq.id_equipo === estado.equipoActual);
-  $('titulo-jugadores').textContent = 'Jugadores · ' + equipo.nombre;
+// Pide cada sesión junto con sus tareas de las 5 tablas incluye_*
+// (Supabase las trae "dentro" de cada sesión gracias a las claves ajenas)
+const CONSULTA_SESION = 'id_sesion, fecha, tipo, objetivo, duracion_min, visible_jugadores, ' +
+  Object.keys(TIPOS_TAREA).map((t) => `incluye_${t} (*)`).join(', ');
+
+// Los 7 días a mostrar: hoy y los 6 siguientes, en formato "AAAA-MM-DD"
+function diasDeLaSemana() {
+  const hoy = new Date();
+  return Array.from({ length: 7 }, (_, i) => fechaISO(sumarDias(hoy, i)));
+}
+
+async function cargarSemana() {
+  const idEquipo = estado.equipoActual;
+  const dias = diasDeLaSemana();
+  mensaje('mensaje-semana', '');
+
+  const inicio = aFecha(dias[0]), fin = aFecha(dias[6]);
+  const mesInicio = inicio.toLocaleDateString('es-ES', { month: 'long' });
+  const mesFin = fin.toLocaleDateString('es-ES', { month: 'long' });
+  $('rango-semana').textContent = mesInicio === mesFin
+    ? `Del ${inicio.getDate()} al ${fin.getDate()} de ${mesFin}`
+    : `Del ${inicio.getDate()} de ${mesInicio} al ${fin.getDate()} de ${mesFin}`;
 
   const { data, error } = await db
+    .from('sesion')
+    .select(CONSULTA_SESION)
+    .eq('id_equipo', idEquipo)
+    .gte('fecha', dias[0])
+    .lte('fecha', dias[6])
+    .order('fecha')
+    .order('id_sesion');
+
+  // Si mientras cargaba se cambió de equipo o de pestaña, no pintamos nada
+  if (estado.equipoActual !== idEquipo || estado.pestana !== 'inicio') return;
+  if (error) return mensaje('mensaje-semana', explicarError(error));
+
+  estado.semana = data;
+  pintarSemana(dias);
+}
+
+// Junta las tareas de las 5 tablas en una sola lista: [{ tipo, nombre_tarea, ... }]
+function tareasDeSesion(sesion) {
+  const lista = [];
+  for (const tipo of Object.keys(TIPOS_TAREA)) {
+    for (const fila of sesion['incluye_' + tipo] ?? []) {
+      const { id_sesion, ...resto } = fila;
+      lista.push({ tipo, ...resto });
+    }
+  }
+  return lista;
+}
+
+// Texto corto de una tarea: "Sentadilla · 4×6", "Rondo · 12′", "Sprint · 6×30 m"
+function resumenTarea(t) {
+  const p = [];
+  if (t.series && t.repeticiones) p.push(`${t.series}×${t.repeticiones}`);
+  else if (t.repeticiones && t.distancia_m) p.push(`${t.repeticiones}×${t.distancia_m} m`);
+  else if (t.repeticiones) p.push(`${t.repeticiones} rep`);
+  if (t.tiempo_min) p.push(`${t.tiempo_min}′`);
+  if (t.carga_kg) p.push(`${t.carga_kg} kg`);
+  return t.nombre_tarea + (p.length ? ' · ' + p.join(' ') : '');
+}
+
+function pintarSemana(dias) {
+  const contenedor = $('semana');
+  contenedor.innerHTML = '';
+  const hoy = dias[0];
+
+  for (const dia of dias) {
+    const fecha = aFecha(dia);
+    const sesiones = estado.semana.filter((s) => s.fecha === dia);
+
+    const tarjeta = crear('button', 'dia');
+    tarjeta.type = 'button';
+    if (dia === hoy) tarjeta.classList.add('hoy');
+    if (!sesiones.length) tarjeta.classList.add('vacio');
+
+    // Columna de la fecha
+    const caja = crear('div', 'dia-fecha');
+    caja.append(
+      crear('span', 'dia-nombre', fecha.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')),
+      crear('span', 'dia-numero', fecha.getDate()),
+      crear('span', 'dia-mes', fecha.toLocaleDateString('es-ES', { month: 'short' }).replace('.', ''))
+    );
+    if (dia === hoy) caja.appendChild(crear('span', 'marca-hoy', 'Hoy'));
+
+    // Contenido: sesiones del día, o "Descanso"
+    const contenido = crear('div', 'dia-contenido');
+    if (!sesiones.length) {
+      const descanso = crear('div', 'descanso');
+      descanso.append(crear('strong', null, 'Descanso'), crear('span', 'anadir', '+ Planificar'));
+      contenido.appendChild(descanso);
+    }
+
+    for (const s of sesiones) {
+      const bloque = crear('div', 'sesion');
+      const cabecera = crear('div', 'sesion-cabecera');
+      cabecera.appendChild(crear('span', 'tipo ' + s.tipo, NOMBRES_TIPO_SESION[s.tipo] ?? s.tipo));
+      if (s.duracion_min) cabecera.appendChild(crear('span', 'sesion-meta', s.duracion_min + ' min'));
+      bloque.appendChild(cabecera);
+      if (s.objetivo) bloque.appendChild(crear('div', 'sesion-objetivo', s.objetivo));
+
+      const tareas = tareasDeSesion(s);
+      if (tareas.length) {
+        const lista = crear('div', 'tareas');
+        for (const t of tareas) {
+          const chip = crear('span', 'tarea');
+          chip.title = TIPOS_TAREA[t.tipo].nombre;
+          chip.append(crear('span', 'punto ' + t.tipo), document.createTextNode(resumenTarea(t)));
+          lista.appendChild(chip);
+        }
+        bloque.appendChild(lista);
+      } else {
+        bloque.appendChild(crear('span', 'sesion-meta', 'Sin tareas todavía'));
+      }
+      contenido.appendChild(bloque);
+    }
+
+    tarjeta.append(caja, contenido);
+    tarjeta.addEventListener('click', () => abrirDia(dia));
+    contenedor.appendChild(tarjeta);
+  }
+}
+
+// ---------------------------------------------------------------------
+// 7. EDITOR DE UN DÍA
+// Al pinchar un día se abre una ventana para crear, cambiar o borrar
+// sus sesiones y las tareas de cada una.
+// ---------------------------------------------------------------------
+
+// Catálogos de tareas (para sugerir nombres al escribir)
+async function cargarCatalogo() {
+  const tipos = Object.keys(TIPOS_TAREA);
+  const respuestas = await Promise.all(
+    tipos.map((t) => db.from('tarea_' + t).select('nombre_tarea').order('nombre_tarea'))
+  );
+  tipos.forEach((t, i) => {
+    estado.catalogo[t] = new Set((respuestas[i].data ?? []).map((f) => f.nombre_tarea));
+  });
+  pintarSugerencias();
+}
+
+// Desplegable de tipos de tarea (se rellena una vez)
+for (const [clave, info] of Object.entries(TIPOS_TAREA)) {
+  const opcion = document.createElement('option');
+  opcion.value = clave;
+  opcion.textContent = info.nombre;
+  $('nueva-tarea-tipo').appendChild(opcion);
+}
+$('nueva-tarea-tipo').addEventListener('change', pintarSugerencias);
+
+// Sugerencias del catálogo para el tipo de tarea elegido
+function pintarSugerencias() {
+  const lista = $('catalogo-tareas');
+  lista.innerHTML = '';
+  for (const nombre of estado.catalogo[$('nueva-tarea-tipo').value] ?? []) {
+    const opcion = document.createElement('option');
+    opcion.value = nombre;
+    lista.appendChild(opcion);
+  }
+}
+
+function abrirDia(dia) {
+  const fecha = aFecha(dia);
+  $('dia-semana-dialogo').textContent = dia === fechaISO(new Date()) ? 'Hoy' :
+    fecha.toLocaleDateString('es-ES', { weekday: 'long' }).replace(/^./, (l) => l.toUpperCase());
+  $('titulo-dialogo-dia').textContent = fecha.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+
+  estado.editor = {
+    fecha: dia,
+    sesiones: estado.semana.filter((s) => s.fecha === dia),
+    actual: null,     // sesión que se está editando (null = nueva)
+    tareas: []        // tareas de esa sesión mientras se editan
+  };
+  elegirSesion(estado.editor.sesiones[0] ?? null);
+  $('dialogo-dia').showModal();
+}
+
+// Botones de arriba para elegir qué sesión del día editar
+function pintarSelectorSesiones() {
+  const caja = $('sesiones-del-dia');
+  caja.innerHTML = '';
+  const { sesiones, actual } = estado.editor;
+  if (!sesiones.length) return;   // día vacío: se crea una sesión nueva directamente
+
+  sesiones.forEach((s, i) => {
+    const b = crear('button', s === actual ? 'activa' : '',
+      `Sesión ${i + 1} · ${NOMBRES_TIPO_SESION[s.tipo] ?? s.tipo}`);
+    b.type = 'button';
+    b.addEventListener('click', () => elegirSesion(s));
+    caja.appendChild(b);
+  });
+  const nueva = crear('button', actual === null ? 'activa' : '', '+ Otra sesión');
+  nueva.type = 'button';
+  nueva.addEventListener('click', () => elegirSesion(null));
+  caja.appendChild(nueva);
+}
+
+// Carga una sesión (o una vacía) en el formulario
+function elegirSesion(sesion) {
+  const ed = estado.editor;
+  ed.actual = sesion;
+  ed.tareas = sesion ? tareasDeSesion(sesion) : [];
+
+  const form = $('form-sesion');
+  form.reset();
+  mensaje('mensaje-sesion', '');
+  $('opcion-individual').hidden = sesion?.tipo !== 'individual';
+  form.elements.tipo.value = sesion?.tipo ?? 'entrenamiento';
+  form.elements.objetivo.value = sesion?.objetivo ?? '';
+  form.elements.duracion_min.value = sesion?.duracion_min ?? '';
+  form.elements.visible_jugadores.checked = sesion?.visible_jugadores ?? false;
+  $('boton-borrar-sesion').hidden = !sesion;
+  $('nueva-tarea-nombre').value = '';
+
+  pintarSelectorSesiones();
+  pintarTareasEditor();
+}
+
+// Lista de tareas en el editor, con sus datos (series, reps…) editables
+function pintarTareasEditor() {
+  const lista = $('lista-tareas');
+  lista.innerHTML = '';
+  const tareas = estado.editor.tareas;
+
+  tareas.forEach((t, i) => {
+    const fila = crear('div', 'fila-tarea');
+
+    const titulo = crear('div', 'fila-tarea-titulo');
+    const quitar = crear('button', 'icono-boton', '✕');
+    quitar.type = 'button';
+    quitar.title = 'Quitar tarea';
+    quitar.addEventListener('click', () => { tareas.splice(i, 1); pintarTareasEditor(); });
+    titulo.append(crear('span', 'punto ' + t.tipo), crear('span', null, t.nombre_tarea),
+      crear('span', 'tipo-tarea', TIPOS_TAREA[t.tipo].nombre), quitar);
+
+    const campos = crear('div', 'fila-tarea-campos');
+    for (const campo of TIPOS_TAREA[t.tipo].campos) {
+      const label = crear('label', null, campo.texto);
+      const input = document.createElement('input');
+      input.type = campo.numero ? 'number' : 'text';
+      if (campo.numero) { input.min = 0; input.step = 'any'; }
+      if (campo.ejemplo) input.placeholder = campo.ejemplo;
+      input.value = t[campo.col] ?? '';
+      input.addEventListener('input', () => { t[campo.col] = input.value; });
+      label.appendChild(input);
+      campos.appendChild(label);
+    }
+
+    fila.append(titulo, campos);
+    lista.appendChild(fila);
+  });
+
+  $('sin-tareas').hidden = tareas.length > 0;
+}
+
+// Añadir una tarea a la sesión que se está editando
+function anadirTarea() {
+  const tipo = $('nueva-tarea-tipo').value;
+  const nombre = $('nueva-tarea-nombre').value.trim();
+  if (!nombre) return mensaje('mensaje-sesion', 'Escribe el nombre de la tarea.');
+  if (estado.editor.tareas.some((t) => t.tipo === tipo && t.nombre_tarea === nombre)) {
+    return mensaje('mensaje-sesion', 'Esa tarea ya está en la sesión.');
+  }
+  estado.editor.tareas.push({ tipo, nombre_tarea: nombre });
+  $('nueva-tarea-nombre').value = '';
+  mensaje('mensaje-sesion', '');
+  pintarTareasEditor();
+}
+$('boton-anadir-tarea').addEventListener('click', anadirTarea);
+$('nueva-tarea-nombre').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); anadirTarea(); }   // Enter añade, no guarda
+});
+
+// Guardar la sesión y sus tareas
+$('form-sesion').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const ed = estado.editor;
+  const boton = $('boton-guardar-sesion');
+  boton.disabled = true;
+
+  const datos = datosFormulario(form);
+  const sesion = {
+    id_equipo: estado.equipoActual,
+    fecha: ed.fecha,
+    tipo: form.elements.tipo.value,
+    objetivo: datos.objetivo,
+    duracion_min: datos.duracion_min,
+    visible_jugadores: form.elements.visible_jugadores.checked
+  };
+
+  try {
+    // 1) La sesión: nueva (insert) o ya existente (update)
+    let idSesion = ed.actual?.id_sesion;
+    if (idSesion) {
+      const { error } = await db.from('sesion').update(sesion).eq('id_sesion', idSesion);
+      if (error) throw error;
+    } else {
+      const { data, error } = await db.from('sesion').insert(sesion).select('id_sesion').single();
+      if (error) throw error;
+      idSesion = data.id_sesion;
+    }
+
+    for (const tipo of Object.keys(TIPOS_TAREA)) {
+      const deEsteTipo = ed.tareas.filter((t) => t.tipo === tipo);
+
+      // 2) Tareas que no estaban en el catálogo: se añaden al catálogo
+      const nuevas = deEsteTipo.filter((t) => !estado.catalogo[tipo]?.has(t.nombre_tarea));
+      if (nuevas.length) {
+        const { error } = await db.from('tarea_' + tipo)
+          .upsert(nuevas.map((t) => ({ nombre_tarea: t.nombre_tarea })),
+            { onConflict: 'nombre_tarea', ignoreDuplicates: true });
+        if (error) throw error;
+        nuevas.forEach((t) => estado.catalogo[tipo]?.add(t.nombre_tarea));
+      }
+
+      // 3) Tareas de la sesión: se borran las de antes y se guardan las de ahora
+      const { error: errorBorrar } = await db.from('incluye_' + tipo).delete().eq('id_sesion', idSesion);
+      if (errorBorrar) throw errorBorrar;
+
+      if (deEsteTipo.length) {
+        const filas = deEsteTipo.map((t) => {
+          const fila = { id_sesion: idSesion, nombre_tarea: t.nombre_tarea };
+          for (const campo of TIPOS_TAREA[tipo].campos) {
+            const valor = t[campo.col];
+            const vacio = valor == null || String(valor).trim() === '';
+            fila[campo.col] = vacio ? null : (campo.numero ? Number(valor) : String(valor).trim());
+          }
+          return fila;
+        });
+        const { error } = await db.from('incluye_' + tipo).insert(filas);
+        if (error) throw error;
+      }
+    }
+
+    $('dialogo-dia').close();
+    pintarSugerencias();
+    await cargarSemana();
+  } catch (error) {
+    mensaje('mensaje-sesion', explicarError(error));
+  } finally {
+    boton.disabled = false;
+  }
+});
+
+// Borrar la sesión elegida (sus tareas se borran solas, en cascada)
+$('boton-borrar-sesion').addEventListener('click', async () => {
+  const s = estado.editor.actual;
+  if (!s || !confirm('¿Eliminar esta sesión y todas sus tareas?')) return;
+  const { error } = await db.from('sesion').delete().eq('id_sesion', s.id_sesion);
+  if (error) return mensaje('mensaje-sesion', explicarError(error));
+  $('dialogo-dia').close();
+  await cargarSemana();
+});
+
+// ---------------------------------------------------------------------
+// 8. PLANTILLA
+// Cifras rápidas, avisos y una tabla con el estado de cada jugador
+// (lesión, wellness de hoy y carga). También altas y bajas de jugadores.
+// ---------------------------------------------------------------------
+
+// Umbrales usados para los colores (se pueden ajustar aquí)
+const UMBRALES = {
+  hooperMedio: 14,   // índice de Hooper (4-28): desde aquí, ámbar
+  hooperAlto: 20,    // desde aquí, rojo
+  itemMalo: 6,       // un ítem de wellness con 6 o 7 (mal / muy mal)
+  acwrMedio: 1.3,    // agudo:crónico: zona segura aprox. 0,8 - 1,3
+  acwrAlto: 1.5,     // por encima de 1,5 aumenta el riesgo de lesión
+  diasHistorial: 21  // días de datos de carga necesarios para calcular agudo:crónico
+};
+
+// Consulta vacía (para no preguntar a Supabase si no hay jugadores)
+const SIN_DATOS = Promise.resolve({ data: [], error: null });
+
+async function cargarPlantilla() {
+  const idEquipo = estado.equipoActual;
+  const hoy = new Date();
+  const hoyISO = fechaISO(hoy);
+  const hace7 = fechaISO(sumarDias(hoy, -6));    // últimos 7 días, hoy incluido
+  const hace28 = fechaISO(sumarDias(hoy, -27));  // últimos 28 días, hoy incluido
+  mensaje('mensaje-plantilla', '');
+
+  $('fecha-hoy').textContent = hoy.toLocaleDateString('es-ES',
+    { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (l) => l.toUpperCase());
+
+  // 1) Jugadores del equipo
+  const { data: jugadores, error } = await db
     .from('jugador')
-    .select('dni, nombre_apellidos, dorsal, posicion, fecha_nacimiento, altura_cm, peso_kg, pierna_dominante')
-    .eq('id_equipo', estado.equipoActual)
+    .select('dni, nombre_apellidos, dorsal, posicion, fecha_nacimiento')
+    .eq('id_equipo', idEquipo)
     .order('dorsal', { nullsFirst: false })
     .order('nombre_apellidos');
 
-  if (error) return mensaje('mensaje-jugador', explicarError(error));
+  if (error) return pintarErrorPlantilla(error);
+  const dnis = jugadores.map((j) => j.dni);
+  const hayJugadores = dnis.length > 0;
 
-  const cuerpo = $('tabla-jugadores').querySelector('tbody');
-  cuerpo.innerHTML = '';
+  // 2) El resto de datos, todos a la vez (Promise.all espera a que lleguen todos)
+  const [lesiones, bienestar, cargas] = await Promise.all([
+    // Lesiones sin fecha de alta = jugador todavía lesionado
+    hayJugadores
+      ? db.from('lesion').select('dni, fecha_lesion, zona_corporal, tipo')
+          .in('dni', dnis).is('fecha_alta', null)
+      : SIN_DATOS,
+    // Wellness rellenado hoy
+    hayJugadores
+      ? db.from('bienestar').select('dni, sueno, fatiga, dolor_muscular, estres')
+          .in('dni', dnis).eq('fecha', hoyISO)
+      : SIN_DATOS,
+    // RPE y minutos de las sesiones del equipo de los últimos 28 días
+    // ("sesion!inner" trae la fecha de la sesión y deja solo las que cumplen el filtro)
+    db.from('realiza').select('dni, rpe, minutos, sesion!inner (fecha, id_equipo)')
+      .eq('sesion.id_equipo', idEquipo)
+      .gte('sesion.fecha', hace28)
+      .lte('sesion.fecha', hoyISO)
+  ]);
 
-  for (const j of data) {
-    const fila = document.createElement('tr');
-    const celdas = [
-      j.dorsal ?? '–',
-      j.nombre_apellidos,
-      j.posicion ?? '–',
-      calcularEdad(j.fecha_nacimiento),
-      j.altura_cm ? j.altura_cm + ' cm' : '–',
-      j.peso_kg ? j.peso_kg + ' kg' : '–',
-      j.pierna_dominante ?? '–'
-    ];
-    for (const valor of celdas) {
-      const td = document.createElement('td');
-      td.textContent = valor;   // textContent: el texto nunca se interpreta como código
-      fila.appendChild(td);
+  // Si mientras cargaba se cambió de equipo o de pestaña, no pintamos nada
+  if (estado.equipoActual !== idEquipo || estado.pestana !== 'plantilla') return;
+
+  const fallo = [lesiones, bienestar, cargas].find((r) => r.error);
+  if (fallo) return pintarErrorPlantilla(fallo.error);
+
+  // 3) Calcular el estado de cada jugador
+  const lesionPorDni = new Map(lesiones.data.map((l) => [l.dni, l]));
+  const wellnessPorDni = new Map(bienestar.data.map((b) => [b.dni, b]));
+
+  // ¿Desde cuándo hay datos de carga? (para saber si el agudo:crónico es fiable)
+  const fechasCarga = cargas.data.map((c) => c.sesion.fecha).sort();
+  const diasDeDatos = fechasCarga.length ? diasEntre(fechasCarga[0], hoyISO) + 1 : 0;
+  const hayHistorial = diasDeDatos >= UMBRALES.diasHistorial;
+
+  const filas = jugadores.map((j) => {
+    const w = wellnessPorDni.get(j.dni);
+    const hooper = w ? w.sueno + w.fatiga + w.dolor_muscular + w.estres : null;
+
+    // Carga = RPE × minutos de cada sesión (las que tienen los dos datos)
+    let carga7 = 0, carga28 = 0;
+    for (const c of cargas.data) {
+      if (c.dni !== j.dni || c.rpe == null || c.minutos == null) continue;
+      const carga = c.rpe * c.minutos;
+      carga28 += carga;
+      if (c.sesion.fecha >= hace7) carga7 += carga;
     }
+    const cronica = carga28 / 4;   // media semanal de las últimas 4 semanas
+    const acwr = hayHistorial && cronica > 0 ? carga7 / cronica : null;
 
-    const tdBorrar = document.createElement('td');
-    const boton = document.createElement('button');
-    boton.textContent = 'Borrar';
-    boton.className = 'peligro';
-    boton.addEventListener('click', () => borrarJugador(j));
-    tdBorrar.appendChild(boton);
-    fila.appendChild(tdBorrar);
+    return { ...j, lesion: lesionPorDni.get(j.dni), wellness: w, hooper, carga7, acwr };
+  });
 
-    cuerpo.appendChild(fila);
-  }
-
-  $('tabla-jugadores').hidden = data.length === 0;
-  $('sin-jugadores').hidden = data.length > 0;
+  pintarCifras(filas);
+  pintarAvisos(filas, hoyISO, hayHistorial, diasDeDatos);
+  pintarTablaEstado(filas);
 }
 
+function pintarCifras(filas) {
+  const total = filas.length;
+  const lesionados = filas.filter((f) => f.lesion).length;
+  const respondidos = filas.filter((f) => f.wellness).length;
+
+  $('cifra-plantilla').textContent = total;
+  $('cifra-disponibles').textContent = total - lesionados;
+  $('nota-disponibles').textContent = total ? `de ${total}` : '';
+  $('cifra-lesionados').textContent = lesionados;
+  $('cifra-wellness').textContent = total ? `${respondidos}/${total}` : '–';
+}
+
+function pintarAvisos(filas, hoyISO, hayHistorial, diasDeDatos) {
+  const lista = $('lista-avisos');
+  lista.innerHTML = '';
+
+  const avisar = (nivel, texto, detalle) => {
+    const li = crear('li', nivel, texto);   // nivel: 'alto' (rojo), 'medio' (ámbar), 'bien' (verde)
+    if (detalle) li.appendChild(crear('span', 'detalle', detalle));
+    lista.appendChild(li);
+  };
+
+  if (filas.length === 0) {
+    avisar('medio', 'Todavía no hay jugadores en este equipo.', 'Pulsa «+ Dar de alta».');
+    return;
+  }
+
+  // Wellness preocupante (rojo)
+  for (const f of filas) {
+    if (!f.wellness) continue;
+    const w = f.wellness;
+    const malos = [
+      ['sueño', w.sueno], ['fatiga', w.fatiga], ['dolor muscular', w.dolor_muscular], ['estrés', w.estres]
+    ].filter(([, valor]) => valor >= UMBRALES.itemMalo).map(([nombre]) => nombre);
+
+    if (f.hooper >= UMBRALES.hooperAlto || malos.length) {
+      avisar('alto', `${f.nombre_apellidos}: wellness bajo hoy (Hooper ${f.hooper}).`,
+        malos.length ? 'Valores altos en ' + malos.join(', ') + '.' : null);
+    }
+  }
+
+  // Carga que sube demasiado deprisa (rojo)
+  for (const f of filas) {
+    if (!f.lesion && f.acwr != null && f.acwr > UMBRALES.acwrAlto) {
+      avisar('alto', `${f.nombre_apellidos}: la carga ha subido mucho esta semana (A:C ${f.acwr.toFixed(2)}).`,
+        'Valora reducir la carga en los próximos días.');
+    }
+  }
+
+  // Lesionados (ámbar)
+  for (const f of filas) {
+    if (!f.lesion) continue;
+    const dias = diasEntre(f.lesion.fecha_lesion, hoyISO);
+    avisar('medio', `${f.nombre_apellidos} sigue lesionado/a (${dias} ${dias === 1 ? 'día' : 'días'}).`,
+      [f.lesion.zona_corporal, f.lesion.tipo].filter(Boolean).join(' · '));
+  }
+
+  // Quién no ha rellenado el wellness hoy (ámbar)
+  const sinWellness = filas.filter((f) => !f.wellness).map((f) => f.nombre_apellidos);
+  if (sinWellness.length) {
+    avisar('medio', `${sinWellness.length} ${sinWellness.length === 1 ? 'jugador no ha' : 'jugadores no han'} rellenado el wellness hoy.`,
+      sinWellness.join(', '));
+  }
+
+  if (!hayHistorial) {
+    const faltan = UMBRALES.diasHistorial - diasDeDatos;
+    avisar('medio', 'El ratio agudo:crónico aún no se puede calcular.',
+      `Hacen falta ${UMBRALES.diasHistorial} días con RPE y minutos apuntados; faltan ${faltan}.`);
+  }
+
+  if (!lista.children.length) avisar('bien', 'Todo en orden: sin avisos para hoy.');
+}
+
+function pintarTablaEstado(filas) {
+  const cuerpo = $('tabla-estado').querySelector('tbody');
+  cuerpo.innerHTML = '';
+
+  for (const f of filas) {
+    const tr = document.createElement('tr');
+    const celda = (contenido, clase) => {
+      const td = crear('td', clase);
+      if (contenido instanceof Node) td.appendChild(contenido);
+      else td.textContent = contenido;
+      tr.appendChild(td);
+    };
+
+    celda(crear('span', 'dorsal', f.dorsal ?? '–'));
+
+    const quien = crear('div');
+    const edad = calcularEdad(f.fecha_nacimiento);
+    quien.append(crear('span', 'jugador-nombre', f.nombre_apellidos),
+      crear('span', 'jugador-datos', [f.posicion, edad != null ? edad + ' años' : null].filter(Boolean).join(' · ') || '—'));
+    celda(quien);
+
+    celda(f.lesion ? etiqueta('Lesionado', 'alto') : etiqueta('Disponible', 'bien'));
+
+    if (f.hooper == null) celda(etiqueta('Sin responder', 'nada'));
+    else celda(etiqueta(String(f.hooper),
+      f.hooper >= UMBRALES.hooperAlto ? 'alto' : f.hooper >= UMBRALES.hooperMedio ? 'medio' : 'bien'));
+
+    celda(f.carga7 ? f.carga7.toLocaleString('es-ES') : '–', 'numero');
+
+    // Si está lesionado no entrena con el grupo: el ratio no tiene sentido
+    if (f.acwr == null || f.lesion) celda('–');
+    else celda(etiqueta(f.acwr.toFixed(2).replace('.', ','),
+      f.acwr > UMBRALES.acwrAlto ? 'alto'
+        : (f.acwr > UMBRALES.acwrMedio || f.acwr < 0.8) ? 'medio' : 'bien'));
+
+    const borrar = crear('button', 'icono-boton', '✕');
+    borrar.type = 'button';
+    borrar.title = 'Borrar jugador';
+    borrar.addEventListener('click', () => borrarJugador(f));
+    celda(borrar);
+
+    cuerpo.appendChild(tr);
+  }
+
+  $('tabla-estado').hidden = filas.length === 0;
+  $('sin-plantilla').hidden = filas.length > 0;
+}
+
+function pintarErrorPlantilla(error) {
+  const lista = $('lista-avisos');
+  lista.innerHTML = '';
+  lista.appendChild(crear('li', 'alto', 'No se han podido cargar los datos. ' + explicarError(error)));
+}
+
+// Alta de jugador (ventana)
 $('boton-nuevo-jugador').addEventListener('click', () => {
-  $('form-jugador').hidden = false;
-  mensaje('mensaje-jugador', '');
-});
-
-$('cancelar-jugador').addEventListener('click', () => {
   $('form-jugador').reset();
-  $('form-jugador').hidden = true;
+  mensaje('mensaje-jugador', '');
+  $('dialogo-jugador').showModal();
 });
 
-// Dar de alta: el jugador se guarda en el equipo seleccionado
 $('form-jugador').addEventListener('submit', async (e) => {
   e.preventDefault();
   const boton = e.target.querySelector('button[type=submit]');
@@ -310,20 +983,19 @@ $('form-jugador').addEventListener('submit', async (e) => {
   boton.disabled = false;
   if (error) return mensaje('mensaje-jugador', explicarError(error));
 
-  e.target.reset();
-  mensaje('mensaje-jugador', 'Jugador guardado.', 'ok');
-  await cargarJugadores();
+  $('dialogo-jugador').close();
+  await cargarPlantilla();
 });
 
 async function borrarJugador(j) {
   if (!confirm(`¿Borrar a ${j.nombre_apellidos}? Se borrarán también sus resultados y su RPE.`)) return;
   const { error } = await db.from('jugador').delete().eq('dni', j.dni);
-  if (error) return mensaje('mensaje-jugador', explicarError(error));
-  await cargarJugadores();
+  if (error) return mensaje('mensaje-plantilla', explicarError(error));
+  await cargarPlantilla();
 }
 
 // ---------------------------------------------------------------------
-// 6. ARRANQUE
+// 9. ARRANQUE
 // Supabase avisa cada vez que cambia la sesión: al abrir la página con
 // la sesión ya iniciada, al entrar y al salir.
 // ---------------------------------------------------------------------
@@ -334,6 +1006,7 @@ db.auth.onAuthStateChange((evento, sesion) => {
       estado.usuario = null;
       estado.equipos = [];
       estado.equipoActual = null;
+      estado.pestana = 'inicio';
       mostrarVista('login');
     } else if (evento === 'INITIAL_SESSION' || evento === 'SIGNED_IN') {
       if (estado.usuario?.id !== sesion.user.id) alEntrar(sesion.user);
