@@ -1,6 +1,6 @@
 -- =====================================================================
 -- 007_permisos_lesion_bienestar.sql · Fut-Test (Grupo 22)
--- PENDIENTE DE APROBACIÓN. NO está aplicada en Supabase.
+-- Aprobada por el grupo y aplicada en Supabase el 02/12/2026.
 --
 -- Qué hace: deja los permisos de "lesion" y "bienestar" igual que los
 -- del resto de tablas (ver 002_seguridad.sql).

@@ -1,0 +1,672 @@
+{
+  "entidades": [
+    {
+      "id": "emweru0odpom",
+      "nombre": "Jugador",
+      "atributos": [
+        "DNI",
+        "ID equipo",
+        "Nombre y apellidos",
+        "Email",
+        "Fecha de nacimiento",
+        "Dorsal",
+        "Altura",
+        "Peso",
+        "Posición",
+        "Pierna dominante"
+      ],
+      "clave": [
+        "DNI"
+      ],
+      "foranea": [
+        "ID equipo"
+      ],
+      "x": 510,
+      "y": 380
+    },
+    {
+      "id": "emwesav61y7e",
+      "nombre": "Lesion",
+      "atributos": [
+        "ID lesión",
+        "DNI",
+        "Fecha lesión",
+        "Fecha alta",
+        "Zona corporal",
+        "Lado",
+        "Tipo",
+        "Mecanismo",
+        "Contexto",
+        "Recaída",
+        "Observaciones"
+      ],
+      "clave": [
+        "ID lesión"
+      ],
+      "foranea": [
+        "DNI"
+      ],
+      "x": 130,
+      "y": 380
+    },
+    {
+      "id": "emwys68cmo3t",
+      "nombre": "Wellness",
+      "atributos": [
+        "DNI",
+        "Fecha",
+        "Sueño",
+        "Fatiga",
+        "Dolor muscular",
+        "Estrés",
+        "Horas de sueño"
+      ],
+      "clave": [
+        "DNI",
+        "Fecha"
+      ],
+      "foranea": [
+        "DNI"
+      ],
+      "x": 130,
+      "y": 720
+    },
+    {
+      "id": "emwysapdmnod",
+      "nombre": "Resultado",
+      "atributos": [
+        "DNI",
+        "Nombre del test",
+        "ID sesión",
+        "Parámetro",
+        "Lado",
+        "Resultado",
+        "Unidad de medida"
+      ],
+      "clave": [
+        "DNI",
+        "Nombre del test",
+        "ID sesión",
+        "Parámetro",
+        "Lado"
+      ],
+      "foranea": [
+        "DNI",
+        "Nombre del test",
+        "ID sesión"
+      ],
+      "x": 510,
+      "y": 720
+    },
+    {
+      "id": "emwysd6h38jr",
+      "nombre": "Test",
+      "atributos": [
+        "Nombre del test",
+        "Categoría",
+        "Objetivo",
+        "Explicación",
+        "Material",
+        "Más es mejor"
+      ],
+      "clave": [
+        "Nombre del test"
+      ],
+      "foranea": [],
+      "x": 130,
+      "y": 960
+    },
+    {
+      "id": "emwysfydx2i4",
+      "nombre": "Sesión",
+      "atributos": [
+        "ID sesión",
+        "ID equipo",
+        "Fecha",
+        "Duración",
+        "Objetivo",
+        "Tipo",
+        "Visible para jugadores"
+      ],
+      "clave": [
+        "ID sesión"
+      ],
+      "foranea": [
+        "ID equipo"
+      ],
+      "x": 890,
+      "y": 720
+    },
+    {
+      "id": "emwysq28y9w5",
+      "nombre": "Tareas de resistencia",
+      "atributos": [
+        "Nombre de la tarea",
+        "Explicación",
+        "Material"
+      ],
+      "clave": [
+        "Nombre de la tarea"
+      ],
+      "foranea": [],
+      "x": 890,
+      "y": 1000
+    },
+    {
+      "id": "emwysv087f4u",
+      "nombre": "Tareas de fuerza",
+      "atributos": [
+        "Nombre de la tarea",
+        "Explicación",
+        "Material",
+        "Vídeo"
+      ],
+      "clave": [
+        "Nombre de la tarea"
+      ],
+      "foranea": [],
+      "x": 1270,
+      "y": 1000
+    },
+    {
+      "id": "emx5ynkiduiw",
+      "nombre": "Tareas de salto",
+      "atributos": [
+        "Nombre de la tarea",
+        "Material",
+        "Explicación"
+      ],
+      "clave": [
+        "Nombre de la tarea"
+      ],
+      "foranea": [],
+      "x": 1650,
+      "y": 480
+    },
+    {
+      "id": "emx5yse85mmy",
+      "nombre": "Tareas de cambio de dirección",
+      "atributos": [
+        "Nombre de la tarea",
+        "Explicación",
+        "Material"
+      ],
+      "clave": [
+        "Nombre de la tarea"
+      ],
+      "foranea": [],
+      "x": 1650,
+      "y": 740
+    },
+    {
+      "id": "emx5yvf2pov8",
+      "nombre": "Tareas de sprint",
+      "atributos": [
+        "Nombre de la tarea",
+        "Explicación",
+        "Material"
+      ],
+      "clave": [
+        "Nombre de la tarea"
+      ],
+      "foranea": [],
+      "x": 1650,
+      "y": 1000
+    },
+    {
+      "id": "emxeq0ipo001",
+      "nombre": "Equipo",
+      "atributos": [
+        "ID equipo",
+        "Nombre",
+        "Categoría",
+        "Temporada"
+      ],
+      "clave": [
+        "ID equipo"
+      ],
+      "foranea": [],
+      "x": 890,
+      "y": 100
+    },
+    {
+      "id": "emxcu3rp0tec",
+      "nombre": "Cuerpo técnico",
+      "atributos": [
+        "ID usuario",
+        "Nombre y apellidos",
+        "Email"
+      ],
+      "clave": [
+        "ID usuario"
+      ],
+      "foranea": [],
+      "x": 1650,
+      "y": 100
+    },
+    {
+      "id": "emxre4dapt01",
+      "nombre": "Tareas de readaptación",
+      "atributos": [
+        "Nombre de la tarea",
+        "Explicación",
+        "Material",
+        "Vídeo"
+      ],
+      "clave": [
+        "Nombre de la tarea"
+      ],
+      "foranea": [],
+      "x": 130,
+      "y": 100
+    }
+  ],
+  "correspondencias": [
+    {
+      "id": "rmwesb9kpz3x",
+      "nombre": "Sufre",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 320,
+      "y": 380,
+      "conexiones": [
+        {
+          "entidad": "emweru0odpom",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwesav61y7e",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmwys61fewrx",
+      "nombre": "Rellena",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 320,
+      "y": 560,
+      "conexiones": [
+        {
+          "entidad": "emweru0odpom",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwys68cmo3t",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmwysalz1w9j",
+      "nombre": "Registra",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 510,
+      "y": 620,
+      "conexiones": [
+        {
+          "entidad": "emweru0odpom",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwysapdmnod",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmwysd20rx0e",
+      "nombre": "Corresponde",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 320,
+      "y": 960,
+      "conexiones": [
+        {
+          "entidad": "emwysapdmnod",
+          "cardinalidad": "N",
+          "obligatoria": true
+        },
+        {
+          "entidad": "emwysd6h38jr",
+          "cardinalidad": "1",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmwysfmod9ha",
+      "nombre": "Realiza",
+      "atributos": [
+        "ID sesión",
+        "DNI",
+        "RPE",
+        "Minutos"
+      ],
+      "clave": [
+        "ID sesión",
+        "DNI"
+      ],
+      "foranea": [
+        "ID sesión",
+        "DNI"
+      ],
+      "x": 700,
+      "y": 540,
+      "conexiones": [
+        {
+          "entidad": "emweru0odpom",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwysfydx2i4",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmwysj818iem",
+      "nombre": "Pertenece",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 700,
+      "y": 720,
+      "conexiones": [
+        {
+          "entidad": "emwysapdmnod",
+          "cardinalidad": "N",
+          "obligatoria": true
+        },
+        {
+          "entidad": "emwysfydx2i4",
+          "cardinalidad": "1",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmwyspr3hzrn",
+      "nombre": "Incluye",
+      "atributos": [
+        "Nombre de la tarea",
+        "ID sesión",
+        "Tiempo",
+        "Prescripción intensidad"
+      ],
+      "clave": [
+        "Nombre de la tarea",
+        "ID sesión"
+      ],
+      "foranea": [
+        "Nombre de la tarea",
+        "ID sesión"
+      ],
+      "x": 700,
+      "y": 900,
+      "conexiones": [
+        {
+          "entidad": "emwysfydx2i4",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwysq28y9w5",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmwysu0lqpr3",
+      "nombre": "Incluye",
+      "atributos": [
+        "ID sesión",
+        "Nombre de la tarea",
+        "Series",
+        "Repeticiones",
+        "Prescripcion intensidad"
+      ],
+      "clave": [
+        "ID sesión",
+        "Nombre de la tarea"
+      ],
+      "foranea": [
+        "ID sesión",
+        "Nombre de la tarea"
+      ],
+      "x": 1080,
+      "y": 900,
+      "conexiones": [
+        {
+          "entidad": "emwysfydx2i4",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwysv087f4u",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmx5yofq8u3m",
+      "nombre": "Incluye",
+      "atributos": [
+        "Nombre de la tarea",
+        "ID sesión",
+        "Series",
+        "Repeticiones"
+      ],
+      "clave": [
+        "Nombre de la tarea",
+        "ID sesión"
+      ],
+      "foranea": [
+        "Nombre de la tarea",
+        "ID sesión"
+      ],
+      "x": 1270,
+      "y": 560,
+      "conexiones": [
+        {
+          "entidad": "emwysfydx2i4",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emx5ynkiduiw",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmx5yt582mny",
+      "nombre": "Incluye",
+      "atributos": [
+        "Nombre de la tarea",
+        "ID sesión",
+        "Repeticiones",
+        "Descanso"
+      ],
+      "clave": [
+        "Nombre de la tarea",
+        "ID sesión"
+      ],
+      "foranea": [
+        "Nombre de la tarea",
+        "ID sesión"
+      ],
+      "x": 1270,
+      "y": 740,
+      "conexiones": [
+        {
+          "entidad": "emwysfydx2i4",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emx5yse85mmy",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmx5yw2z44f5",
+      "nombre": "Incluye",
+      "atributos": [
+        "Nombre de la tarea",
+        "ID sesión",
+        "Repeticiones",
+        "Carga",
+        "Distancia",
+        "Descanso"
+      ],
+      "clave": [
+        "Nombre de la tarea",
+        "ID sesión"
+      ],
+      "foranea": [
+        "Nombre de la tarea",
+        "ID sesión"
+      ],
+      "x": 1460,
+      "y": 900,
+      "conexiones": [
+        {
+          "entidad": "emwysfydx2i4",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emx5yvf2pov8",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmxjueg4en01",
+      "nombre": "Juega en",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 510,
+      "y": 100,
+      "conexiones": [
+        {
+          "entidad": "emxeq0ipo001",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emweru0odpom",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmxdir1ge001",
+      "nombre": "Dirige",
+      "atributos": [
+        "ID usuario",
+        "ID equipo",
+        "Rol"
+      ],
+      "clave": [
+        "ID usuario",
+        "ID equipo"
+      ],
+      "foranea": [
+        "ID usuario",
+        "ID equipo"
+      ],
+      "x": 1270,
+      "y": 100,
+      "conexiones": [
+        {
+          "entidad": "emxcu3rp0tec",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emxeq0ipo001",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmxpr0grama1",
+      "nombre": "Entrena",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 890,
+      "y": 300,
+      "conexiones": [
+        {
+          "entidad": "emxeq0ipo001",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwysfydx2i4",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "rmxpre5crib1",
+      "nombre": "Se prescribe",
+      "atributos": [
+        "ID lesión",
+        "Nombre de la tarea",
+        "Series",
+        "Repeticiones",
+        "Visible para el jugador"
+      ],
+      "clave": [
+        "ID lesión",
+        "Nombre de la tarea"
+      ],
+      "foranea": [
+        "ID lesión",
+        "Nombre de la tarea"
+      ],
+      "x": 320,
+      "y": 220,
+      "conexiones": [
+        {
+          "entidad": "emwesav61y7e",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emxre4dapt01",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    }
+  ]
+}
