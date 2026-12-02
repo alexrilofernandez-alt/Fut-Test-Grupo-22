@@ -250,7 +250,9 @@ async function alEntrar(usuario) {
 // Nombre del entrenador en la cabecera
 function pintarUsuario() {
   const partes = estado.nombre.trim().split(/\s+/);
-  $('saludo').textContent = `Hola, ${partes[0]} 👋`;
+  const hora = new Date().getHours();
+  const saludo = hora < 6 ? 'Buenas noches' : hora < 14 ? 'Buenos días' : hora < 21 ? 'Buenas tardes' : 'Buenas noches';
+  $('saludo').textContent = `${saludo}, ${partes[0]}`;
   $('avatar').textContent = (partes[0][0] + (partes[1]?.[0] ?? '')).toUpperCase();
   $('avatar').title = estado.nombre;
 }
@@ -383,8 +385,9 @@ async function mostrarPestana(nombre) {
   $('seccion-plantilla').hidden = nombre !== 'plantilla';
   // La pestaña «Sesión» solo aparece cuando se ha pinchado algún día
   $('pestana-sesion').hidden = !estado.diaSesion;
+  moverIndicador();
 
-  if (nombre === 'inicio') await Promise.all([cargarInicio(), cargarEstadoHoy()]);
+  if (nombre === 'inicio') await cargarInicio();
   else if (nombre === 'sesion') await cargarDia();
   else await cargarPlantilla();
 }
@@ -410,90 +413,61 @@ const CONSULTA_SESION = 'id_sesion, fecha, tipo, objetivo, duracion_min, visible
 
 // Cuántas sesiones se enseñan en Inicio: la próxima (en grande) y 4 más
 const SESIONES_EN_INICIO = 5;
+const DIAS_BAJA_LARGA = 28;   // lesionados con más días de baja: revisar si pueden volver
 
-// Las próximas sesiones del equipo, desde hoy, en orden de fecha
+// Lunes de la semana de una fecha (las semanas van de lunes a domingo)
+function lunesDe(fecha) {
+  return sumarDias(fecha, -((fecha.getDay() + 6) % 7));
+}
+
+// Carga todo lo de Inicio de una vez (varias consultas a la vez)
 async function cargarInicio() {
   const idEquipo = estado.equipoActual;
   mensaje('mensaje-semana', '');
+  const hoy = new Date();
+  const hoyISO = fechaISO(hoy);
 
-  const { data, error } = await db
-    .from('sesion')
-    .select(CONSULTA_SESION)
-    .eq('id_equipo', idEquipo)
-    .gte('fecha', fechaISO(new Date()))
-    .order('fecha')
-    .order('id_sesion')
-    .limit(SESIONES_EN_INICIO);
+  const [proximas, rango, equipo] = await Promise.all([
+    // Las próximas sesiones, con sus tareas
+    db.from('sesion').select(CONSULTA_SESION)
+      .eq('id_equipo', idEquipo).gte('fecha', hoyISO)
+      .order('fecha').order('id_sesion').limit(SESIONES_EN_INICIO),
+    // Sesiones de las 5 semanas de antes y de después (sin tareas): para la tira
+    // de la semana, los minutos, el próximo partido, la pretemporada y el RPE
+    db.from('sesion').select('id_sesion, fecha, tipo, objetivo, duracion_min')
+      .eq('id_equipo', idEquipo)
+      .gte('fecha', fechaISO(sumarDias(hoy, -35))).lte('fecha', fechaISO(sumarDias(hoy, 35)))
+      .order('fecha').order('id_sesion'),
+    // Estado de cada jugador (lesión, wellness, carga)
+    calcularEstadoEquipo(idEquipo)
+  ]);
 
   // Si mientras cargaba se cambió de equipo o de pestaña, no pintamos nada
   if (estado.equipoActual !== idEquipo || estado.pestana !== 'inicio') return;
-  if (error) return mensaje('mensaje-semana', explicarError(error));
+  const fallo = [proximas, rango, equipo].find((r) => r.error);
+  if (fallo) return mensaje('mensaje-semana', explicarError(fallo.error));
 
-  estado.proximas = data;
-  pintarProximaSesion(data[0]);
-  pintarSiguientes(data.slice(1));
-}
+  estado.proximas = proximas.data;
+  estado.filasEquipo = equipo.filas;
 
-// Panel «Avisos de hoy» (debajo de las próximas sesiones)
-async function cargarEstadoHoy() {
-  const idEquipo = estado.equipoActual;
-  const datos = await calcularEstadoEquipo(idEquipo);
+  // RPE de la última sesión ya hecha (antes de hoy): quién lo ha marcado
+  const ultima = [...rango.data].reverse().find((s) => s.fecha < hoyISO && s.tipo !== 'individual');
+  let rpe = null;
+  if (ultima) {
+    const { data, error } = await db.from('realiza').select('dni, rpe').eq('id_sesion', ultima.id_sesion);
+    if (!error) rpe = { sesion: ultima, filas: data };
+  }
   if (estado.equipoActual !== idEquipo || estado.pestana !== 'inicio') return;
 
-  const caja = $('estado-hoy');
-  caja.innerHTML = '';
-  if (datos.error) {
-    caja.appendChild(crear('p', 'mensaje error', explicarError(datos.error)));
-    return;
-  }
-
-  const filas = datos.filas;
-  if (!filas.length) {
-    const lista = crear('ul', 'mini-avisos');
-    lista.appendChild(crear('li', 'medio', 'Todavía no hay jugadores en este equipo. Dalos de alta en Plantilla.'));
-    caja.appendChild(lista);
-    return;
-  }
-
-  // Avisos, primero lo más importante (rojo) y después el resto (ámbar).
-  // Cada aviso lleva a la pestaña Plantilla, donde está el detalle.
-  const avisos = [];
-  for (const f of filas) {
-    if (f.hooper != null && f.hooper >= UMBRALES.hooperAlto) {
-      avisos.push(['alto', f.nombre_apellidos, `Wellness bajo hoy (Hooper ${f.hooper})`]);
-    }
-  }
-  for (const f of filas) {
-    if (!f.lesion && f.acwr != null && f.acwr > UMBRALES.acwrAlto) {
-      avisos.push(['alto', f.nombre_apellidos, `La carga ha subido mucho (A:C ${f.acwr.toFixed(2).replace('.', ',')})`]);
-    }
-  }
-  for (const f of filas) {
-    if (f.lesion) {
-      avisos.push(['medio', f.nombre_apellidos,
-        ['Lesionado/a', f.lesion.zona_corporal].filter(Boolean).join(' · ')]);
-    }
-  }
-  const sinWellness = filas.filter((f) => !f.wellness && !f.lesion);
-  if (sinWellness.length) {
-    avisos.push(['medio', `${sinWellness.length} sin rellenar el wellness`,
-      sinWellness.map((f) => f.nombre_apellidos).join(', ')]);
-  }
-
-  const lista = crear('ul', 'mini-avisos');
-  for (const [nivel, titulo, detalle] of avisos) {
-    const li = crear('li', nivel);
-    const boton = crear('button');
-    boton.type = 'button';
-    boton.append(crear('strong', null, titulo), crear('span', null, detalle));
-    boton.addEventListener('click', () => mostrarPestana('plantilla'));
-    li.appendChild(boton);
-    lista.appendChild(li);
-  }
-  if (!avisos.length) lista.appendChild(crear('li', 'bien', 'Todo en orden: sin avisos para hoy'));
-  caja.appendChild(lista);
+  pintarProximaSesion(proximas.data[0]);
+  pintarSiguientes(proximas.data.slice(1));
+  pintarSemanaActual(rango.data);
+  pintarPretemporada(rango.data);
+  const partido = rango.data.find((s) => s.tipo === 'partido' && s.fecha >= hoyISO);
+  pintarProximoPartido(partido);
+  pintarAvisosInicio(equipo.filas, rpe, partido);
+  animarEntrada();
 }
-
 
 // "Hoy", "Mañana" o "En 5 días"
 function cuandoEs(dia) {
@@ -526,43 +500,102 @@ function resumenTarea(t) {
   return t.nombre_tarea + (p.length ? ' · ' + p.join(' ') : '');
 }
 
-// Las tareas de una sesión, agrupadas por tipo (se usa en Inicio y en Sesión)
-function tareasAgrupadas(sesion) {
+// Las tareas de una sesión, agrupadas por tipo.
+// plegable = true: cada grupo se abre y se cierra al tocarlo (Inicio).
+function tareasAgrupadas(sesion, plegable = false) {
   const caja = document.createDocumentFragment();
   const tareas = tareasDeSesion(sesion);
+  const abierto = window.matchMedia('(min-width: 900px)').matches;   // en el móvil empiezan cerrados
   for (const [tipo, info] of Object.entries(TIPOS_TAREA)) {
     const deEsteTipo = tareas.filter((t) => t.tipo === tipo);
     if (!deEsteTipo.length) continue;
-    const grupo = crear('section', 'grupo-tareas');
-    const titulo = crear('h4');
-    titulo.append(crear('span', 'punto ' + tipo), document.createTextNode(info.nombre));
-    grupo.appendChild(titulo);
+
     const lista = crear('ul', 'lista-detalle');
     for (const t of deEsteTipo) {
       const fila = crear('li');
       fila.append(crear('strong', null, t.nombre_tarea), crear('span', null, detalleTarea(t) || '—'));
       lista.appendChild(fila);
     }
-    grupo.appendChild(lista);
-    caja.appendChild(grupo);
+
+    if (plegable) {
+      const grupo = crear('details', 'grupo-tareas plegable');
+      grupo.open = abierto;
+      const resumen = crear('summary');
+      resumen.append(crear('span', 'punto ' + tipo), crear('span', 'grupo-nombre', info.nombre),
+        crear('span', 'grupo-cuenta', `${deEsteTipo.length} ${deEsteTipo.length === 1 ? 'tarea' : 'tareas'}`),
+        crear('span', 'grupo-flecha', '⌄'));
+      const dentro = crear('div', 'grupo-dentro');
+      dentro.appendChild(lista);
+      grupo.append(resumen, dentro);
+      caja.appendChild(grupo);
+    } else {
+      const grupo = crear('section', 'grupo-tareas');
+      const titulo = crear('h4');
+      titulo.append(crear('span', 'punto ' + tipo), document.createTextNode(info.nombre));
+      grupo.append(titulo, lista);
+      caja.appendChild(grupo);
+    }
   }
   return caja;
 }
 
+// Barra de colores con el reparto de tareas por tipo
+function barraReparto(tareas) {
+  const barra = crear('div', 'reparto');
+  barra.setAttribute('role', 'img');
+  const partes = [];
+  for (const [tipo, info] of Object.entries(TIPOS_TAREA)) {
+    const n = tareas.filter((t) => t.tipo === tipo).length;
+    if (!n) continue;
+    const trozo = crear('span', 'reparto-trozo ' + tipo);
+    trozo.style.setProperty('--peso', n);
+    trozo.style.setProperty('--i', barra.children.length);
+    trozo.title = `${info.nombre}: ${n}`;
+    barra.appendChild(trozo);
+    partes.push(`${info.nombre} ${n}`);
+  }
+  barra.setAttribute('aria-label', 'Reparto de tareas: ' + partes.join(', '));
+  const leyenda = crear('div', 'reparto-leyenda');
+  for (const [tipo, info] of Object.entries(TIPOS_TAREA)) {
+    const n = tareas.filter((t) => t.tipo === tipo).length;
+    if (!n) continue;
+    const item = crear('span');
+    item.append(crear('span', 'punto ' + tipo), document.createTextNode(`${info.nombre} ${n}`));
+    leyenda.appendChild(item);
+  }
+  const caja = crear('div', 'reparto-caja');
+  caja.append(barra, leyenda);
+  return caja;
+}
+
+// Líneas de un campo de fútbol (se dibujan al cargar, detrás de la próxima sesión)
+const LINEAS_CAMPO = `
+<svg class="campo" viewBox="0 0 600 380" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <rect x="20" y="20" width="560" height="340" rx="4"/>
+  <line x1="300" y1="20" x2="300" y2="360"/>
+  <circle cx="300" cy="190" r="56"/>
+  <circle cx="300" cy="190" r="3" class="punto-campo"/>
+  <rect x="20" y="95" width="88" height="190"/>
+  <rect x="20" y="145" width="32" height="90"/>
+  <path d="M108 150 A 52 52 0 0 1 108 230"/>
+  <rect x="492" y="95" width="88" height="190"/>
+  <rect x="548" y="145" width="32" height="90"/>
+  <path d="M492 150 A 52 52 0 0 0 492 230"/>
+</svg>`;
+
 // La próxima sesión, en grande
 function pintarProximaSesion(s) {
   const caja = $('proxima-sesion');
-  caja.innerHTML = '';
+  caja.innerHTML = LINEAS_CAMPO;
   caja.classList.toggle('vacia', !s);
 
   if (!s) {
     caja.append(
-      crear('p', 'antetitulo', 'Próxima sesión'),
-      crear('h3', 'proxima-titulo', 'No hay sesiones planificadas'),
-      crear('p', 'suave', 'Crea una pretemporada de serie o elige un día para planificar la primera sesión.')
+      crear('h3', 'proxima-titulo', 'Sin sesiones planificadas'),
+      crear('p', 'suave', 'Carga una pretemporada de serie o planifica hoy la primera sesión.')
     );
     const acciones = crear('div', 'proxima-acciones');
-    const pre = crear('button', 'boton', 'Pretemporada de serie');
+    const pre = crear('button', 'boton', 'Cargar pretemporada');
     pre.type = 'button';
     pre.addEventListener('click', abrirPretemporada);
     const hoy = crear('button', 'boton secundario', 'Planificar hoy');
@@ -574,30 +607,48 @@ function pintarProximaSesion(s) {
   }
 
   const fecha = aFecha(s.fecha);
+  const tareas = tareasDeSesion(s);
 
-  // Cabecera: cuándo es (grande) y la fecha
+  // Cuándo es (grande) y la fecha
   const cabecera = crear('div', 'proxima-cabecera');
   const cuando = crear('div', 'proxima-cuando');
   cuando.append(
     crear('span', 'proxima-cuenta', cuandoEs(s.fecha)),
     crear('span', 'proxima-fecha',
       fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
-        .replace(/^./, (l) => l.toUpperCase()))   // "Miércoles, 2 de diciembre"
+        .replace(/^./, (l) => l.toUpperCase()))
   );
   const etiquetas = crear('div', 'sesion-cabecera');
   etiquetas.appendChild(crear('span', 'tipo ' + s.tipo, NOMBRES_TIPO_SESION[s.tipo] ?? s.tipo));
   if (s.duracion_min) etiquetas.appendChild(crear('span', 'pastilla-dato', `${s.duracion_min} min`));
-  const tareas = tareasDeSesion(s);
   etiquetas.appendChild(crear('span', 'pastilla-dato', `${tareas.length} ${tareas.length === 1 ? 'tarea' : 'tareas'}`));
-  etiquetas.appendChild(crear('span', 'pastilla-dato',
-    s.visible_jugadores ? 'La ven los jugadores' : 'Solo cuerpo técnico'));
   cabecera.append(cuando, etiquetas);
 
   const titulo = crear('h3', 'proxima-titulo', s.objetivo || 'Sesión sin título');
 
-  // Tareas
+  // Interruptor: ¿la ven los jugadores? (se guarda al momento)
+  const visible = crear('label', 'interruptor interruptor-proxima');
+  const casilla = document.createElement('input');
+  casilla.type = 'checkbox';
+  casilla.checked = s.visible_jugadores;
+  const textoVisible = crear('span', null, s.visible_jugadores ? 'La ven los jugadores' : 'Solo la ve el cuerpo técnico');
+  visible.append(casilla, crear('span', 'pista-interruptor'), textoVisible);
+  casilla.addEventListener('change', async () => {
+    casilla.disabled = true;
+    const { error } = await db.from('sesion').update({ visible_jugadores: casilla.checked }).eq('id_sesion', s.id_sesion);
+    casilla.disabled = false;
+    if (error) {
+      casilla.checked = !casilla.checked;
+      return avisoFlotante(explicarError(error), 'error');
+    }
+    s.visible_jugadores = casilla.checked;
+    textoVisible.textContent = casilla.checked ? 'La ven los jugadores' : 'Solo la ve el cuerpo técnico';
+    avisoFlotante(casilla.checked ? 'Ahora los jugadores ven la sesión' : 'Sesión oculta para los jugadores');
+  });
+
+  // Tareas: reparto y grupos plegables
   const cuerpo = crear('div', 'proxima-tareas');
-  if (tareas.length) cuerpo.appendChild(tareasAgrupadas(s));
+  if (tareas.length) cuerpo.append(barraReparto(tareas), tareasAgrupadas(s, true));
   else cuerpo.appendChild(crear('p', 'ayuda', 'Esta sesión todavía no tiene tareas. Pulsa «Editar» para añadirlas.'));
 
   // Botones
@@ -608,15 +659,17 @@ function pintarProximaSesion(s) {
   const editar = crear('button', 'boton secundario', 'Editar');
   editar.type = 'button';
   editar.addEventListener('click', () => {
-    const delDia = estado.proximas.filter((x) => x.fecha === s.fecha);
-    abrirEditor(s.fecha, delDia, s);
+    abrirEditor(s.fecha, estado.proximas.filter((x) => x.fecha === s.fecha), s);
   });
-  acciones.append(abrir, editar);
+  const duplicar = crear('button', 'boton secundario', 'Duplicar');
+  duplicar.type = 'button';
+  duplicar.addEventListener('click', () => abrirDuplicar(s));
+  acciones.append(abrir, editar, duplicar);
 
-  caja.append(cabecera, titulo, cuerpo, acciones);
+  caja.append(cabecera, titulo, visible, cuerpo, acciones);
 }
 
-// Las 4 siguientes, en pequeño
+// Las 4 siguientes, en pequeño (fecha y título)
 function pintarSiguientes(sesiones) {
   const lista = $('siguientes-sesiones');
   lista.innerHTML = '';
@@ -626,20 +679,343 @@ function pintarSiguientes(sesiones) {
     const fecha = aFecha(s.fecha);
     const fila = crear('button', 'siguiente ' + s.tipo);
     fila.type = 'button';
-
     const dia = crear('span', 'siguiente-fecha');
     dia.append(
       crear('span', 'dia-nombre', fecha.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')),
       crear('span', 'dia-numero', fecha.getDate()),
       crear('span', 'dia-mes', fecha.toLocaleDateString('es-ES', { month: 'short' }).replace('.', ''))
     );
-
-    // Solo el título de la sesión (el detalle está al abrir el día)
     fila.append(dia, crear('span', 'sesion-titulo', s.objetivo || 'Sin título'), crear('span', 'flecha', '›'));
     fila.addEventListener('click', () => abrirSesionDia(s.fecha));
     lista.appendChild(fila);
   }
 }
+
+// Tira de lunes a domingo de esta semana y minutos planificados
+function pintarSemanaActual(sesiones) {
+  const hoy = new Date();
+  const hoyISO = fechaISO(hoy);
+  const lunes = lunesDe(hoy);
+  const dias = Array.from({ length: 7 }, (_, i) => fechaISO(sumarDias(lunes, i)));
+
+  const tira = $('tira-dias');
+  tira.innerHTML = '';
+  for (const dia of dias) {
+    const fecha = aFecha(dia);
+    const delDia = sesiones.filter((s) => s.fecha === dia);
+    const b = crear('button', 'tira-dia');
+    b.type = 'button';
+    if (dia === hoyISO) b.classList.add('hoy');
+    if (dia < hoyISO) b.classList.add('pasado');
+    b.title = delDia.length ? delDia.map((s) => s.objetivo || NOMBRES_TIPO_SESION[s.tipo]).join(' · ') : 'Sin sesión';
+    const puntos = crear('span', 'tira-puntos');
+    for (const s of delDia) puntos.appendChild(crear('span', 'tira-punto ' + s.tipo));
+    b.append(
+      crear('span', 'tira-letra', fecha.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '').slice(0, 2)),
+      crear('span', 'tira-numero', fecha.getDate()),
+      puntos
+    );
+    b.style.setProperty('--i', tira.children.length);   // para que entren uno detrás de otro
+    b.addEventListener('click', () => abrirSesionDia(dia));
+    tira.appendChild(b);
+  }
+
+  // Minutos de esta semana y de la anterior
+  const minutos = (desde, hasta) => sesiones
+    .filter((s) => s.fecha >= desde && s.fecha <= hasta)
+    .reduce((total, s) => total + (s.duracion_min ?? 0), 0);
+  const esta = minutos(dias[0], dias[6]);
+  const anterior = minutos(fechaISO(sumarDias(lunes, -7)), fechaISO(sumarDias(lunes, -1)));
+
+  const caja = $('carga-semana');
+  caja.innerHTML = '';
+  const cifra = crear('span', 'cifra-grande');
+  cifra.dataset.contar = esta;
+  cifra.textContent = esta;
+  caja.append(cifra, crear('span', 'cifra-unidad', 'min esta semana'));
+  if (anterior > 0) {
+    const cambio = Math.round((esta - anterior) / anterior * 100);
+    const flecha = cambio > 0 ? '▲' : cambio < 0 ? '▼' : '=';
+    const comparacion = crear('span', 'comparacion ' + (cambio > 10 ? 'sube' : cambio < -10 ? 'baja' : 'igual'),
+      `${flecha} ${Math.abs(cambio)} % que la anterior`);
+    comparacion.title = `Semana anterior: ${anterior} min`;
+    caja.appendChild(comparacion);
+  } else {
+    caja.appendChild(crear('span', 'comparacion igual', 'Sin sesiones la semana pasada'));
+  }
+}
+
+// Progreso de la pretemporada de serie (se reconoce por sus test iniciales y finales)
+function pintarPretemporada(sesiones) {
+  const caja = $('progreso-pretemporada');
+  const hoyISO = fechaISO(new Date());
+  const inicio = [...sesiones].reverse().find((s) => (s.objetivo ?? '').startsWith('Test iniciales'));
+  const finales = inicio
+    ? sesiones.filter((s) => s.fecha > inicio.fecha && (s.objetivo ?? '').startsWith('Test final'))
+    : [];
+  const fin = finales.at(-1);
+  if (!inicio || !fin || fin.fecha < hoyISO) { caja.hidden = true; return; }
+
+  const dentro = sesiones.filter((s) => s.fecha >= inicio.fecha && s.fecha <= fin.fecha);
+  const hechas = dentro.filter((s) => s.fecha < hoyISO).length;
+  const semana = Math.min(4, Math.max(1, Math.floor(diasEntre(inicio.fecha, hoyISO) / 7) + 1));
+  const empieza = inicio.fecha > hoyISO;
+  const primerTestFinal = finales[0];
+
+  caja.innerHTML = '';
+  caja.hidden = false;
+  const titulo = crear('span', 'pretemporada-titulo',
+    empieza ? `La pretemporada empieza ${cuandoEs(inicio.fecha).toLowerCase()}` : `Pretemporada, semana ${semana} de 4`);
+  const barra = crear('span', 'barra-progreso');
+  const relleno = crear('span', 'barra-relleno');
+  relleno.style.setProperty('--progreso', `${Math.round(hechas / dentro.length * 100)}%`);
+  barra.appendChild(relleno);
+  const detalle = crear('span', 'pretemporada-detalle',
+    `${hechas} de ${dentro.length} sesiones hechas. Test finales el ` +
+    aFecha(primerTestFinal.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) + '.');
+  caja.append(titulo, barra, detalle);
+}
+
+// Próximo partido, debajo de la fecha de la cabecera
+function pintarProximoPartido(partido) {
+  const caja = $('proximo-partido');
+  if (!partido) { caja.hidden = true; return; }
+  caja.hidden = false;
+  caja.innerHTML = '';
+  caja.append(crear('strong', null, partido.fecha === fechaISO(new Date()) ? 'Hoy hay partido' : `Partido ${cuandoEs(partido.fecha).toLowerCase()}`));
+  if (partido.objetivo) caja.appendChild(crear('span', null, partido.objetivo));
+}
+
+// Avisos de hoy: RPE de la última sesión, wellness, carga, lesiones y partidos
+function pintarAvisosInicio(filas, rpe, partido) {
+  const caja = $('estado-hoy');
+  caja.innerHTML = '';
+  const hoyISO = fechaISO(new Date());
+  const avisos = [];   // [nivel, título, detalle, acción opcional]
+
+  if (!filas.length) {
+    avisos.push(['medio', 'Este equipo no tiene jugadores', 'Dalos de alta con «+ Jugador».']);
+  }
+
+  // Partido cerca: cuidar la carga
+  if (partido) {
+    const faltan = diasEntre(hoyISO, partido.fecha);
+    if (faltan === 1) avisos.push(['medio', 'Partido mañana', 'Hoy toca sesión de activación: poco volumen y nada de fuerza pesada.']);
+    else if (faltan === 2) avisos.push(['medio', `Partido el ${aFecha(partido.fecha).toLocaleDateString('es-ES', { weekday: 'long' })}`, 'Evita carga alta mañana.']);
+  }
+
+  // Wellness muy malo y carga que sube demasiado (rojo)
+  for (const f of filas) {
+    if (f.hooper != null && f.hooper >= UMBRALES.hooperAlto) {
+      avisos.push(['alto', f.nombre_apellidos, `Wellness bajo hoy (Hooper ${f.hooper})`]);
+    }
+    if (!f.lesion && f.acwr != null && f.acwr > UMBRALES.acwrAlto) {
+      avisos.push(['alto', f.nombre_apellidos, `La carga ha subido mucho (A:C ${f.acwr.toFixed(2).replace('.', ',')})`]);
+    }
+  }
+
+  // Lesionados (los de baja larga, con un recordatorio)
+  for (const f of filas) {
+    if (!f.lesion) continue;
+    const dias = diasEntre(f.lesion.fecha_lesion, hoyISO);
+    avisos.push(['medio', f.nombre_apellidos, dias > DIAS_BAJA_LARGA
+      ? `${dias} días de baja (${f.lesion.zona_corporal}). Revisa si ya puede volver.`
+      : `Lesionado/a: ${f.lesion.zona_corporal}, ${dias} ${dias === 1 ? 'día' : 'días'}`]);
+  }
+
+  // RPE de la última sesión: quién falta por marcarlo
+  if (rpe && filas.length) {
+    const marcados = new Set(rpe.filas.filter((r) => r.rpe != null).map((r) => r.dni));
+    const disponibles = filas.filter((f) => !f.lesion);
+    const faltan = disponibles.filter((f) => !marcados.has(f.dni));
+    if (faltan.length) {
+      const cuando = aFecha(rpe.sesion.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' });
+      avisos.push(['medio', `RPE del ${cuando}: ${disponibles.length - faltan.length} de ${disponibles.length}`,
+        'Faltan: ' + faltan.map((f) => f.nombre_apellidos).join(', ')]);
+    }
+  }
+
+  // Sin wellness hoy, con botón para mandar un recordatorio por WhatsApp
+  const sinWellness = filas.filter((f) => !f.wellness && !f.lesion);
+  if (sinWellness.length) {
+    const texto = `Buenos días. Recordad rellenar hoy el wellness en Fut-Test. Faltan: ${sinWellness.map((f) => f.nombre_apellidos).join(', ')}.`;
+    avisos.push(['medio', `${sinWellness.length} sin rellenar el wellness`,
+      sinWellness.map((f) => f.nombre_apellidos).join(', '), ['Recordar por WhatsApp', texto]]);
+  }
+
+  // Primero los rojos
+  avisos.sort((a, b) => (a[0] === 'alto' ? 0 : 1) - (b[0] === 'alto' ? 0 : 1));
+
+  const contador = $('contador-avisos');
+  contador.hidden = !avisos.length;
+  contador.textContent = avisos.length;
+  contador.classList.toggle('grave', avisos.some((a) => a[0] === 'alto'));
+
+  const lista = crear('ul', 'mini-avisos');
+  for (const [nivel, titulo, detalle, accion] of avisos) {
+    const li = crear('li', nivel);
+    const boton = crear('button');
+    boton.type = 'button';
+    boton.append(crear('strong', null, titulo), crear('span', null, detalle));
+    boton.addEventListener('click', () => mostrarPestana('plantilla'));
+    li.appendChild(boton);
+    if (accion) {
+      const enlace = crear('a', 'accion-aviso', accion[0]);
+      enlace.href = 'https://wa.me/?text=' + encodeURIComponent(accion[1]);
+      enlace.target = '_blank';
+      enlace.rel = 'noopener';
+      li.appendChild(enlace);
+    }
+    lista.appendChild(li);
+  }
+  if (!avisos.length) lista.appendChild(crear('li', 'bien', 'Todo en orden: sin avisos para hoy'));
+  caja.appendChild(lista);
+}
+
+// ---------------------------------------------------------------------
+// ANIMACIONES
+// Una sola secuencia al abrir la app (foco, marcador y líneas del campo) y
+// después solo animaciones que responden a lo que se toca. Si el móvil o el
+// ordenador tiene activado «reducir movimiento», no se anima nada.
+// ---------------------------------------------------------------------
+const sinMovimiento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function animarEntrada() {
+  // Las cifras cuentan desde 0 cada vez que se pinta Inicio
+  for (const el of document.querySelectorAll('[data-contar]')) contarHasta(el, Number(el.dataset.contar));
+  // La secuencia grande, solo la primera vez
+  if (estado.yaAnimado) { document.body.classList.remove('entrada'); return; }
+  estado.yaAnimado = true;
+  if (sinMovimiento()) return;
+  document.body.classList.add('entrada');
+  setTimeout(() => document.body.classList.remove('entrada'), 2600);
+}
+
+function contarHasta(el, final) {
+  if (sinMovimiento() || !final) { el.textContent = final.toLocaleString('es-ES'); return; }
+  const inicio = performance.now();
+  const duracion = 900;
+  const paso = (ahora) => {
+    const t = Math.min(1, (ahora - inicio) / duracion);
+    const suave = 1 - Math.pow(1 - t, 3);
+    el.textContent = Math.round(final * suave).toLocaleString('es-ES');
+    if (t < 1) requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
+}
+
+// Indicador que se desliza por debajo de la pestaña activa
+function moverIndicador() {
+  const activa = document.querySelector('#pestanas button.activa');
+  const indicador = $('indicador-pestana');
+  if (!activa || !indicador) return;
+  indicador.style.width = activa.offsetWidth + 'px';
+  indicador.style.height = activa.offsetHeight + 'px';
+  indicador.style.transform = `translate(${activa.offsetLeft}px, ${activa.offsetTop}px)`;
+  indicador.classList.add('listo');
+}
+window.addEventListener('resize', moverIndicador);
+document.fonts?.ready.then(moverIndicador);   // al cargar la tipografía cambian los anchos
+
+// Aviso breve abajo ("Sesión duplicada", "Lesión registrada"…)
+function avisoFlotante(texto, tipo = 'ok') {
+  const el = $('aviso-flotante');
+  el.textContent = texto;
+  el.className = 'aviso-flotante visible ' + tipo;
+  clearTimeout(el.temporizador);
+  el.temporizador = setTimeout(() => el.classList.remove('visible'), 2800);
+}
+
+// ---------------------------------------------------------------------
+// ATAJOS: + Sesión hoy, + Jugador, + Lesión, y Duplicar sesión
+// ---------------------------------------------------------------------
+$('atajo-sesion').addEventListener('click', async () => {
+  const hoy = fechaISO(new Date());
+  await abrirSesionDia(hoy);
+  abrirEditor(hoy, estado.sesionesDia ?? []);   // sesión nueva para hoy
+});
+$('atajo-jugador').addEventListener('click', () => $('boton-nuevo-jugador').click());
+
+$('atajo-lesion').addEventListener('click', () => {
+  const form = $('form-lesion');
+  form.reset();
+  mensaje('mensaje-lesion', '');
+  $('lesion-fecha').value = fechaISO(new Date());
+  const select = $('lesion-jugador');
+  select.innerHTML = '';
+  const disponibles = (estado.filasEquipo ?? []).filter((f) => !f.lesion);
+  if (!disponibles.length) {
+    return avisoFlotante('No hay jugadores disponibles en este equipo', 'error');
+  }
+  for (const f of disponibles) {
+    const o = document.createElement('option');
+    o.value = f.dni;
+    o.textContent = (f.dorsal ? f.dorsal + ' · ' : '') + f.nombre_apellidos;
+    select.appendChild(o);
+  }
+  $('dialogo-lesion').showModal();
+});
+
+$('form-lesion').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const boton = form.querySelector('button[type=submit]');
+  boton.disabled = true;
+  const datos = datosFormulario(form);
+  const { error } = await db.from('lesion').insert({
+    dni: datos.dni,
+    fecha_lesion: datos.fecha_lesion,
+    zona_corporal: datos.zona_corporal,
+    lado: datos.lado,
+    tipo: datos.tipo,
+    mecanismo: datos.mecanismo,
+    contexto: datos.contexto,
+    recaida: form.elements.recaida.checked,
+    observaciones: datos.observaciones
+  });
+  boton.disabled = false;
+  if (error) return mensaje('mensaje-lesion', explicarError(error));
+  $('dialogo-lesion').close();
+  avisoFlotante('Lesión registrada');
+  await refrescar();
+});
+
+function abrirDuplicar(s) {
+  estado.duplicando = s;
+  mensaje('mensaje-duplicar', '');
+  $('duplicar-origen').textContent = (s.objetivo || 'Sesión') + ', ' +
+    aFecha(s.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('duplicar-fecha').value = fechaISO(sumarDias(aFecha(s.fecha), 7));   // por defecto, una semana después
+  $('dialogo-duplicar').showModal();
+}
+
+$('form-duplicar').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const s = estado.duplicando;
+  const fecha = $('duplicar-fecha').value;
+  const boton = e.target.querySelector('button[type=submit]');
+  boton.disabled = true;
+  try {
+    const { data, error } = await db.from('sesion').insert({
+      id_equipo: estado.equipoActual, fecha, tipo: s.tipo, objetivo: s.objetivo,
+      duracion_min: s.duracion_min, visible_jugadores: s.visible_jugadores
+    }).select('id_sesion').single();
+    if (error) throw error;
+    const peticiones = Object.keys(TIPOS_TAREA)
+      .filter((tipo) => (s['incluye_' + tipo] ?? []).length)
+      .map((tipo) => db.from('incluye_' + tipo).insert(
+        s['incluye_' + tipo].map(({ id_sesion, ...resto }) => ({ ...resto, id_sesion: data.id_sesion }))));
+    const fallo = (await Promise.all(peticiones)).find((r) => r.error);
+    if (fallo) throw fallo.error;
+    $('dialogo-duplicar').close();
+    avisoFlotante('Sesión duplicada el ' + aFecha(fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }));
+    await refrescar();
+  } catch (error) {
+    mensaje('mensaje-duplicar', explicarError(error));
+  } finally {
+    boton.disabled = false;
+  }
+});
 
 // «Ir a un día»: abre la pestaña Sesión de esa fecha (para ver o planificar)
 $('ir-a-dia').addEventListener('change', (e) => {
@@ -655,7 +1031,7 @@ $('ir-a-dia').addEventListener('change', (e) => {
 
 function abrirSesionDia(dia) {
   estado.diaSesion = dia;
-  mostrarPestana('sesion');
+  return mostrarPestana('sesion');
 }
 
 async function cargarDia() {
