@@ -6,7 +6,7 @@
   <title>Fut-Test · Grupo 22</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="estilos.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -59,6 +59,8 @@
 
     <!-- Cabecera: nombre del entrenador, equipo y pestañas -->
     <header class="cabecera">
+      <!-- Foco de estadio que barre la cabecera al abrir la app -->
+      <div class="foco" aria-hidden="true"></div>
       <div class="cabecera-dentro">
         <div class="barra-superior">
           <div class="marca"><span class="logo">FT</span> Fut-Test</div>
@@ -88,10 +90,12 @@
             <span class="portada-dia-semana" id="hoy-dia-semana"></span>
             <span class="portada-dia" id="hoy-dia"></span>
             <span class="portada-mes" id="hoy-mes"></span>
+            <span class="portada-partido" id="proximo-partido" hidden></span>
           </div>
         </div>
 
         <nav id="pestanas" class="pestanas" hidden>
+          <span class="indicador-pestana" id="indicador-pestana" aria-hidden="true"></span>
           <!-- En el móvil estas pestañas se convierten en una barra fija abajo, con iconos -->
           <button type="button" data-pestana="inicio" class="activa"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></button>
           <button type="button" data-pestana="sesion" id="pestana-sesion" hidden><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Sesión<span class="fecha-pestana" id="pestana-sesion-fecha"></span></span></button>
@@ -110,10 +114,15 @@
         <button type="button" class="boton" id="boton-primer-equipo">+ Crear equipo</button>
       </section>
 
-      <!-- ============ PESTAÑA INICIO: la próxima sesión y las 4 siguientes ============ -->
+      <!-- ============ PESTAÑA INICIO ============ -->
       <section id="seccion-inicio" hidden>
-        <div class="titulo-seccion">
-          <h2 class="solo-ordenador">Tu programación</h2>
+        <!-- Atajos y acciones -->
+        <div class="barra-inicio">
+          <div class="atajos">
+            <button type="button" class="atajo" id="atajo-sesion"><span class="atajo-mas">+</span>Sesión hoy</button>
+            <button type="button" class="atajo" id="atajo-jugador"><span class="atajo-mas">+</span>Jugador</button>
+            <button type="button" class="atajo" id="atajo-lesion"><span class="atajo-mas">+</span>Lesión</button>
+          </div>
           <div class="acciones-seccion">
             <label class="ir-a-dia" title="Abre cualquier día para verlo o planificarlo">
               <span>Ir a un día</span>
@@ -122,6 +131,16 @@
             <button id="boton-pretemporada" class="boton secundario" type="button">Pretemporada<span class="solo-ordenador">&nbsp;de serie</span></button>
           </div>
         </div>
+
+        <!-- Esta semana: tira de 7 días, minutos planificados y progreso de la pretemporada -->
+        <div class="franja-semana">
+          <div class="tira-dias" id="tira-dias"></div>
+          <div class="franja-datos">
+            <div class="dato-semana" id="carga-semana"></div>
+            <div class="dato-pretemporada" id="progreso-pretemporada" hidden></div>
+          </div>
+        </div>
+
         <div class="inicio-rejilla">
           <!-- La próxima sesión, en grande -->
           <article id="proxima-sesion" class="tarjeta proxima"></article>
@@ -132,9 +151,9 @@
               <div id="siguientes-sesiones" class="lista-siguientes"></div>
               <p id="sin-siguientes" class="ayuda" hidden>No hay más sesiones planificadas.</p>
             </aside>
-            <!-- Avisos de hoy (wellness, carga, lesiones) -->
+            <!-- Avisos de hoy (RPE, wellness, carga, lesiones, partidos) -->
             <aside class="tarjeta panel-estado">
-              <h3>Avisos de hoy</h3>
+              <h3>Avisos de hoy <span class="contador-avisos" id="contador-avisos" hidden></span></h3>
               <div id="estado-hoy"></div>
             </aside>
           </div>
@@ -341,6 +360,106 @@
       </div>
     </form>
   </dialog>
+
+  <!-- Duplicar una sesión en otro día -->
+  <dialog id="dialogo-duplicar" class="dialogo">
+    <form id="form-duplicar" method="dialog">
+      <div class="dialogo-cabecera">
+        <div>
+          <p class="suave" id="duplicar-origen"></p>
+          <h2>Duplicar sesión</h2>
+        </div>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <p class="ayuda">Se crea una copia con el mismo objetivo, duración y tareas. Después la puedes cambiar sin tocar la original.</p>
+      <label>Día de la copia
+        <input type="date" name="fecha" id="duplicar-fecha" required>
+      </label>
+      <p class="mensaje" id="mensaje-duplicar"></p>
+      <div class="dialogo-acciones">
+        <span class="hueco"></span>
+        <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton">Duplicar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Registrar una lesión -->
+  <dialog id="dialogo-lesion" class="dialogo ancho">
+    <form id="form-lesion" method="dialog">
+      <div class="dialogo-cabecera">
+        <h2>Registrar lesión</h2>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <div class="rejilla-2">
+        <label>Jugador *
+          <select name="dni" id="lesion-jugador" required></select>
+        </label>
+        <label>Fecha de la lesión *
+          <input type="date" name="fecha_lesion" id="lesion-fecha" required>
+        </label>
+        <label>Zona *
+          <input type="text" name="zona_corporal" list="zonas-lesion" required placeholder="Isquiotibiales">
+          <datalist id="zonas-lesion">
+            <option>Isquiotibiales</option><option>Cuádriceps</option><option>Aductores</option>
+            <option>Gemelo</option><option>Tobillo</option><option>Rodilla</option><option>Cadera</option>
+            <option>Ingle</option><option>Espalda</option><option>Hombro</option><option>Pie</option>
+          </datalist>
+        </label>
+        <label>Lado
+          <select name="lado">
+            <option value="derecha">Derecha</option>
+            <option value="izquierda">Izquierda</option>
+            <option value="bilateral">Los dos / no aplica</option>
+          </select>
+        </label>
+        <label>Tipo
+          <select name="tipo">
+            <option value="">—</option>
+            <option value="muscular">Muscular</option>
+            <option value="tendinosa">Tendinosa</option>
+            <option value="ligamentosa">Ligamentosa</option>
+            <option value="articular">Articular</option>
+            <option value="osea">Ósea</option>
+            <option value="contusion">Contusión</option>
+            <option value="otra">Otra</option>
+          </select>
+        </label>
+        <label>Cómo fue
+          <select name="mecanismo">
+            <option value="">—</option>
+            <option value="sin_contacto">Sin contacto</option>
+            <option value="contacto">Con contacto</option>
+          </select>
+        </label>
+        <label>Dónde fue
+          <select name="contexto">
+            <option value="">—</option>
+            <option value="entrenamiento">Entrenamiento</option>
+            <option value="partido">Partido</option>
+            <option value="otro">Otro</option>
+          </select>
+        </label>
+      </div>
+      <label class="interruptor">
+        <input type="checkbox" name="recaida">
+        <span class="pista-interruptor"></span>
+        Es una recaída (ya se había lesionado ahí)
+      </label>
+      <label>Observaciones
+        <input type="text" name="observaciones" placeholder="Opcional">
+      </label>
+      <p class="mensaje" id="mensaje-lesion"></p>
+      <div class="dialogo-acciones">
+        <span class="hueco"></span>
+        <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton">Registrar lesión</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Aviso breve que aparece abajo al guardar algo -->
+  <div class="aviso-flotante" id="aviso-flotante" role="status" aria-live="polite"></div>
 
   <!-- Nuevo equipo -->
   <dialog id="dialogo-equipo" class="dialogo">

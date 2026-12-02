@@ -35,6 +35,7 @@
   --medio: #fbbf24;  --medio-fondo: rgba(251, 191, 36, .12);
   --alto: #f87171;   --alto-fondo: rgba(248, 113, 113, .13);
 
+  --display: "Big Shoulders Display", "Plus Jakarta Sans", system-ui, sans-serif;
   --radio: 20px;
   --sombra: 0 18px 40px -22px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(160, 200, 255, .06);
   --brillo: 0 0 0 1px rgba(96, 165, 250, .35), 0 16px 40px -18px rgba(59, 130, 246, .65);
@@ -97,7 +98,8 @@ h3 { font-size: 1.1rem; margin-bottom: .75rem; }
 .tarjeta.acceso form { text-align: left; margin-top: 1.5rem; }
 
 /* ---------- Cabecera de la app ---------- */
-.cabecera { padding: 1rem 1.25rem 0; }
+.cabecera { padding: 1rem 1.25rem 0; position: relative; overflow: hidden; }
+.cabecera-dentro { position: relative; z-index: 1; }
 .cabecera-dentro { max-width: 1280px; margin: 0 auto; }
 
 .barra-superior { display: flex; justify-content: space-between; align-items: center; }
@@ -242,7 +244,7 @@ main > section { display: grid; gap: 1.25rem; min-width: 0; }
   border-radius: 999px; padding: .2rem .6rem;
 }
 .proxima-tareas { display: grid; gap: .9rem; }
-.proxima .grupo-tareas h4 { color: #bfdbfe; }
+
 .proxima .lista-detalle li { background: rgba(4, 11, 28, .32); border-color: rgba(147, 197, 253, .16); }
 .proxima .lista-detalle span { color: #bfdbfe; }
 .proxima-acciones { display: flex; gap: .6rem; flex-wrap: wrap; }
@@ -260,7 +262,7 @@ main > section { display: grid; gap: 1.25rem; min-width: 0; }
 
 /* Estado del equipo hoy */
 .panel-estado { display: flex; flex-direction: column; gap: .8rem; padding: 1.2rem; }
-.panel-estado h3 { margin: 0; font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; color: var(--texto-suave); }
+.panel-estado h3 { margin: 0; display: flex; align-items: center; gap: .5rem; }
 #estado-hoy { flex: 1; }
 .mini-avisos { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
 .mini-avisos li {
@@ -282,7 +284,7 @@ main > section { display: grid; gap: 1.25rem; min-width: 0; }
 /* Las siguientes: lista compacta (solo fecha y título) */
 .siguientes { display: grid; gap: .3rem; padding: 1.2rem; }
 .siguiente .sesion-titulo { font-size: .88rem; }
-.siguientes h3 { margin-bottom: .4rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; color: var(--texto-suave); }
+.siguientes h3 { margin-bottom: .4rem; }
 .lista-siguientes { display: grid; gap: .55rem; }
 .siguiente {
   font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%;
@@ -361,7 +363,7 @@ main > section { display: grid; gap: 1.25rem; min-width: 0; }
 .grupo-tareas { display: grid; gap: .5rem; }
 .grupo-tareas h4 {
   display: flex; align-items: center; gap: .5rem;
-  font-size: .76rem; text-transform: uppercase; letter-spacing: .08em; color: var(--texto-suave);
+  font-size: .9rem; font-weight: 700; color: var(--texto-suave);
 }
 .lista-detalle { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
 .lista-detalle li {
@@ -760,4 +762,231 @@ footer { text-align: center; padding: 1rem 1rem 2rem; color: var(--texto-tenue);
   .dialogo form { padding: 1.1rem; }
 
   footer { padding-bottom: 1rem; }
+}
+
+/* =====================================================================
+   IDENTIDAD: un campo de fútbol de noche, bajo los focos
+   Tipografía de marcador de estadio (Big Shoulders Display) para nombres
+   y cifras; líneas de campo detrás de la próxima sesión; un foco que
+   barre la cabecera al abrir la app.
+   ===================================================================== */
+.nombre-equipo, .proxima-cuenta, .portada-dia, .dia-numero, .tira-numero, .cifra-grande,
+.cifra-valor, .mini-valor, h2, .siguientes h3, .panel-estado h3 {
+  font-family: var(--display);
+}
+.nombre-equipo { font-weight: 900; letter-spacing: -.01em; text-transform: none; line-height: .9; }
+h2 { font-weight: 800; font-size: 1.9rem; letter-spacing: 0; }
+.siguientes h3, .panel-estado h3 { font-size: 1.45rem; font-weight: 800; color: var(--texto-fuerte); letter-spacing: .01em; }
+.proxima-cuenta { font-weight: 900; font-size: clamp(3rem, 6vw, 4.4rem); letter-spacing: -.01em; }
+.portada-dia { font-weight: 900; font-size: clamp(4rem, 7vw, 5.6rem); }
+.dia-numero { font-weight: 800; }
+
+/* Foco de estadio: un haz de luz fijo arriba a la derecha y, al abrir, un barrido */
+.foco {
+  position: absolute; inset: -40% -10% auto auto; width: 70%; height: 180%; pointer-events: none;
+  background: conic-gradient(from 200deg at 85% 0%, transparent 0deg, rgba(125, 211, 252, .16) 18deg, transparent 40deg);
+  filter: blur(18px);
+}
+.entrada .foco { animation: barrido 1.6s cubic-bezier(.3, .7, .2, 1) both; }
+@keyframes barrido {
+  from { transform: translateX(-90%) rotate(-12deg); opacity: 0; }
+  40% { opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+
+.entrada .nombre-equipo { animation: nombre-entra .9s .25s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes nombre-entra { from { clip-path: inset(0 100% 0 0); transform: translateX(-12px); } to { clip-path: inset(0 0 0 0); } }
+
+/* La fecha gira como un marcador de estadio */
+.portada-fecha { perspective: 600px; }
+.entrada .portada-dia { animation: marcador .7s .45s cubic-bezier(.3, 1.3, .5, 1) both; transform-origin: 50% 60%; }
+@keyframes marcador { from { transform: rotateX(-95deg); opacity: 0; } }
+.portada-partido {
+  display: grid; justify-items: center; margin-top: .6rem; padding-top: .55rem; width: 100%;
+  border-top: 1px solid rgba(147, 197, 253, .25); text-align: center; gap: .05rem;
+}
+.portada-partido strong { color: var(--texto-fuerte); font-size: .88rem; }
+.portada-partido span { color: var(--texto-suave); font-size: .78rem; max-width: 170px; }
+
+/* Pestañas: una píldora que se desliza hasta la activa */
+.pestanas { position: relative; }
+.pestanas button { position: relative; z-index: 1; }
+.indicador-pestana {
+  position: absolute; top: 0; left: 0; z-index: 0; border-radius: 13px; pointer-events: none;
+  background: var(--degradado); box-shadow: 0 8px 20px -10px rgba(56, 189, 248, .9);
+  opacity: 0; transition: transform .45s cubic-bezier(.3, 1.25, .45, 1), width .45s, height .45s, opacity .2s;
+}
+.indicador-pestana.listo { opacity: 1; }
+.pestanas:has(.indicador-pestana.listo) button.activa { background: transparent; box-shadow: none; }
+
+/* ---------- Inicio: atajos y acciones ---------- */
+.barra-inicio { display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.atajos { display: flex; gap: .5rem; flex-wrap: wrap; }
+.atajo {
+  font: inherit; font-weight: 700; font-size: .9rem; cursor: pointer;
+  display: inline-flex; align-items: center; gap: .55rem;
+  padding: .45rem 1rem .45rem .45rem; border-radius: 999px;
+  color: var(--texto-fuerte); background: var(--marino-2); border: 1px solid var(--borde-fuerte);
+  transition: background .15s, border-color .15s, transform .15s;
+}
+.atajo:hover { background: var(--marino-3); border-color: var(--azul-vivo); }
+.atajo:active { transform: scale(.96); }
+.atajo-mas {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--degradado); color: var(--abismo); font-size: 1.15rem; font-weight: 800; line-height: 1;
+  transition: transform .3s cubic-bezier(.3, 1.4, .5, 1);
+}
+.atajo:hover .atajo-mas { transform: rotate(90deg); }
+
+/* ---------- Inicio: esta semana ---------- */
+.franja-semana {
+  display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1.2rem; align-items: stretch;
+  padding: 1rem 1.2rem; border-radius: var(--radio);
+  background: linear-gradient(160deg, rgba(23, 52, 112, .45), rgba(11, 29, 68, .6));
+  border: 1px solid var(--borde);
+}
+.tira-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: .4rem; }
+.tira-dia {
+  font: inherit; color: inherit; cursor: pointer;
+  display: grid; justify-items: center; gap: .15rem; padding: .55rem .2rem .5rem;
+  border-radius: 14px; background: rgba(4, 11, 28, .3); border: 1px solid transparent;
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.tira-dia:hover { border-color: rgba(96, 165, 250, .5); transform: translateY(-2px); }
+.tira-dia:focus-visible { outline: 2px solid var(--celeste); outline-offset: 2px; }
+.tira-letra { font-size: .78rem; font-weight: 700; color: var(--texto-suave); text-transform: capitalize; }
+.tira-numero { font-size: 1.7rem; font-weight: 800; line-height: 1; color: var(--texto-fuerte); }
+.tira-puntos { display: flex; gap: 3px; height: 7px; }
+.tira-punto { width: 7px; height: 7px; border-radius: 50%; background: var(--azul-vivo); }
+.tira-punto.partido { background: #a5b4fc; box-shadow: 0 0 0 2px rgba(165, 180, 252, .25); }
+.tira-punto.individual { background: var(--cian); }
+.tira-dia.pasado { opacity: .5; }
+.tira-dia.hoy { background: var(--degradado); }
+.tira-dia.hoy .tira-letra, .tira-dia.hoy .tira-numero { color: var(--abismo); }
+.tira-dia.hoy .tira-punto { background: var(--abismo); }
+.entrada .tira-dia { animation: sube .5s calc(.55s + var(--i, 0) * 55ms) cubic-bezier(.2, .9, .3, 1.2) both; }
+@keyframes sube { from { transform: translateY(14px); opacity: 0; } }
+
+.franja-datos { display: grid; gap: .8rem; align-content: center; border-left: 1px solid var(--borde); padding-left: 1.2rem; }
+.dato-semana { display: flex; align-items: baseline; gap: .45rem; flex-wrap: wrap; }
+.cifra-grande { font-size: 2.6rem; font-weight: 900; line-height: 1; color: var(--texto-fuerte); font-variant-numeric: tabular-nums; }
+.cifra-unidad { color: var(--texto-suave); font-weight: 600; }
+.comparacion { font-size: .8rem; font-weight: 700; padding: .15rem .55rem; border-radius: 999px; background: rgba(59, 130, 246, .15); color: var(--azul-vivo); }
+.comparacion.sube { background: var(--medio-fondo); color: var(--medio); }
+.comparacion.baja { background: rgba(147, 197, 253, .12); color: #bfdbfe; }
+.dato-pretemporada { display: grid; gap: .35rem; }
+.pretemporada-titulo { font-weight: 700; color: var(--texto-fuerte); }
+.barra-progreso { height: 8px; border-radius: 999px; background: rgba(4, 11, 28, .5); overflow: hidden; }
+.barra-relleno { display: block; height: 100%; width: var(--progreso); border-radius: inherit; background: var(--degradado); }
+.entrada .barra-relleno { animation: llena 1.2s .9s cubic-bezier(.3, .8, .2, 1) both; }
+@keyframes llena { from { width: 0; } }
+.pretemporada-detalle { font-size: .8rem; color: var(--texto-suave); }
+
+/* ---------- Próxima sesión: líneas del campo detrás ---------- */
+.proxima { position: relative; overflow: hidden; isolation: isolate; }
+.proxima > :not(.campo) { position: relative; z-index: 1; }
+.campo {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
+  fill: none; stroke: rgba(191, 219, 254, .13); stroke-width: 1.6;
+}
+.campo .punto-campo { fill: rgba(191, 219, 254, .25); }
+.entrada .campo * { stroke-dasharray: 1600; animation: traza 1.8s .5s cubic-bezier(.4, .1, .2, 1) both; }
+@keyframes traza { from { stroke-dashoffset: 1600; } to { stroke-dashoffset: 0; } }
+
+/* Reparto de tareas */
+.reparto-caja { display: grid; gap: .45rem; }
+.reparto { display: flex; gap: 3px; height: 10px; border-radius: 999px; overflow: hidden; }
+.reparto-trozo { flex: var(--peso); }
+.reparto-trozo.fuerza { background: #818cf8; }
+.reparto-trozo.resistencia { background: #38bdf8; }
+.reparto-trozo.salto { background: #22d3ee; }
+.reparto-trozo.cambio_direccion { background: #60a5fa; }
+.reparto-trozo.sprint { background: #93c5fd; }
+.entrada .reparto-trozo { animation: crece .7s calc(1.1s + var(--i, 0) * 80ms) cubic-bezier(.3, 1.2, .5, 1) both; transform-origin: left; }
+@keyframes crece { from { transform: scaleX(0); } }
+.reparto-leyenda { display: flex; gap: .3rem .9rem; flex-wrap: wrap; font-size: .78rem; color: #bfdbfe; }
+.reparto-leyenda > span { display: inline-flex; align-items: center; gap: .35rem; }
+
+/* Grupos de tareas plegables */
+.grupo-tareas.plegable { border-radius: 14px; background: rgba(4, 11, 28, .22); border: 1px solid rgba(147, 197, 253, .14); }
+.grupo-tareas.plegable summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: .55rem;
+  padding: .65rem .85rem; font-weight: 700; color: var(--texto-fuerte); border-radius: 14px;
+}
+.grupo-tareas.plegable summary::-webkit-details-marker { display: none; }
+.grupo-tareas.plegable summary:hover { background: rgba(59, 130, 246, .12); }
+.grupo-cuenta { color: #bfdbfe; font-weight: 500; font-size: .82rem; }
+.grupo-flecha { margin-left: auto; transition: transform .3s cubic-bezier(.3, 1.3, .5, 1); color: #bfdbfe; }
+.grupo-tareas.plegable[open] .grupo-flecha { transform: rotate(180deg); }
+.grupo-dentro { padding: 0 .55rem .55rem; }
+.grupo-tareas.plegable[open] .grupo-dentro { animation: despliega .35s cubic-bezier(.2, .8, .2, 1); }
+@keyframes despliega { from { opacity: 0; transform: translateY(-6px); } }
+
+.interruptor-proxima { font-size: .88rem; color: #dbeafe; justify-self: start; }
+
+/* ---------- Avisos ---------- */
+.contador-avisos {
+  font-family: "Plus Jakarta Sans", sans-serif; font-size: .78rem; font-weight: 800;
+  min-width: 24px; height: 24px; padding: 0 .45rem; border-radius: 999px;
+  display: inline-grid; place-items: center; background: var(--marino-3); color: var(--texto-fuerte);
+}
+.contador-avisos.grave { background: var(--alto); color: var(--abismo); animation: late 2.4s ease-in-out 3; }
+@keyframes late { 0%, 100% { box-shadow: 0 0 0 0 rgba(248, 113, 113, .5); } 50% { box-shadow: 0 0 0 7px rgba(248, 113, 113, 0); } }
+.accion-aviso {
+  display: inline-block; margin: 0 .8rem .6rem; padding: .3rem .7rem; border-radius: 999px;
+  font-size: .78rem; font-weight: 700; text-decoration: none;
+  color: var(--abismo); background: var(--medio);
+}
+.accion-aviso:hover { filter: brightness(1.08); }
+
+/* ---------- Aviso flotante ---------- */
+.aviso-flotante {
+  position: fixed; left: 50%; bottom: 1.5rem; z-index: 100; pointer-events: none;
+  transform: translate(-50%, 140%); opacity: 0;
+  padding: .75rem 1.1rem; border-radius: 14px; font-weight: 700; font-size: .9rem;
+  background: var(--marino-2); color: var(--texto-fuerte); border: 1px solid var(--borde-fuerte);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, .8);
+  transition: transform .45s cubic-bezier(.3, 1.3, .5, 1), opacity .25s;
+}
+.aviso-flotante.visible { transform: translate(-50%, 0); opacity: 1; }
+.aviso-flotante.ok { border-color: rgba(34, 211, 238, .45); }
+.aviso-flotante.error { border-color: rgba(248, 113, 113, .5); color: #fecaca; }
+
+/* Entrada del resto de bloques de Inicio (solo al abrir la app) */
+.entrada .franja-semana { animation: aparece .6s .5s both; }
+.entrada .proxima { animation: aparece .7s .35s both; }
+.entrada .columna-lateral { animation: aparece .7s .7s both; }
+@keyframes aparece { from { opacity: 0; transform: translateY(10px); } }
+
+/* Respeta «reducir movimiento» */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Móvil ---------- */
+@media (max-width: 600px) {
+  .barra-inicio { display: grid; gap: .6rem; }
+  .atajos { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -.85rem; padding: 0 .85rem; }
+  .atajos::-webkit-scrollbar { display: none; }
+  .atajo { flex: none; font-size: .85rem; }
+  .franja-semana { grid-template-columns: 1fr; padding: .8rem; gap: .8rem; }
+  .franja-datos { border-left: none; padding-left: 0; border-top: 1px solid var(--borde); padding-top: .8rem; }
+  .tira-dias { gap: .25rem; }
+  .tira-dia { padding: .45rem 0 .4rem; border-radius: 12px; }
+  .tira-numero { font-size: 1.35rem; }
+  .cifra-grande { font-size: 2.1rem; }
+  .proxima-cuenta { font-size: 2.4rem; }
+  h2 { font-size: 1.5rem; }
+  .siguientes h3, .panel-estado h3 { font-size: 1.25rem; }
+  .pestanas { position: fixed; }   /* la barra de abajo sigue fija (la regla general la pone en relative) */
+  .indicador-pestana { border-radius: 16px; }
+  .proxima-acciones { grid-template-columns: 1.2fr 1fr 1fr; }
+  .proxima-acciones .boton { padding: .6rem .4rem; font-size: .85rem; }
+  .aviso-flotante { bottom: calc(6.2rem + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 2rem); }
+  /* En el móvil el bloque de la fecha está oculto: el próximo partido va con los datos del equipo */
+  .portada-fecha:has(.portada-partido:not([hidden])) {
+    display: flex; margin-top: .8rem; padding: .5rem .8rem; border-radius: 14px; justify-self: start; min-width: 0;
+  }
+  .portada-fecha:has(.portada-partido:not([hidden])) > :not(.portada-partido) { display: none; }
+  .portada-partido { margin: 0; padding: 0; border: none; justify-items: start; text-align: left; }
 }
