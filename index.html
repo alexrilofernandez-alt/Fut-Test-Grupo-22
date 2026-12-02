@@ -92,11 +92,12 @@
         </div>
 
         <nav id="pestanas" class="pestanas" hidden>
-          <button type="button" data-pestana="inicio" class="activa">Inicio</button>
-          <button type="button" data-pestana="sesion" id="pestana-sesion" hidden>Sesión</button>
-          <button type="button" data-pestana="plantilla">Plantilla</button>
-          <button type="button" disabled title="Próximamente">Test</button>
-          <button type="button" disabled title="Próximamente">Lesiones</button>
+          <!-- En el móvil estas pestañas se convierten en una barra fija abajo, con iconos -->
+          <button type="button" data-pestana="inicio" class="activa"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></button>
+          <button type="button" data-pestana="sesion" id="pestana-sesion" hidden><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Sesión<span class="fecha-pestana" id="pestana-sesion-fecha"></span></span></button>
+          <button type="button" data-pestana="plantilla"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.4 2 5 5.4"/></svg><span>Plantilla</span></button>
+          <button type="button" disabled title="Próximamente"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Test</span></button>
+          <button type="button" disabled title="Próximamente"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg><span>Lesiones</span></button>
         </nav>
       </div>
     </header>
@@ -112,13 +113,13 @@
       <!-- ============ PESTAÑA INICIO: la próxima sesión y las 4 siguientes ============ -->
       <section id="seccion-inicio" hidden>
         <div class="titulo-seccion">
-          <h2>Tu programación</h2>
+          <h2 class="solo-ordenador">Tu programación</h2>
           <div class="acciones-seccion">
             <label class="ir-a-dia" title="Abre cualquier día para verlo o planificarlo">
               <span>Ir a un día</span>
               <input type="date" id="ir-a-dia">
             </label>
-            <button id="boton-pretemporada" class="boton secundario" type="button">Pretemporada de serie</button>
+            <button id="boton-pretemporada" class="boton secundario" type="button">Pretemporada<span class="solo-ordenador">&nbsp;de serie</span></button>
           </div>
         </div>
         <div class="inicio-rejilla">

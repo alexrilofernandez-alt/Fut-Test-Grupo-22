@@ -686,7 +686,7 @@ function pintarCabeceraDia() {
   const diaSemana = fecha.toLocaleDateString('es-ES', { weekday: 'long' });
   $('dia-sesion-semana').textContent = estado.diaSesion === hoy ? 'Hoy · ' + diaSemana : diaSemana;
   $('dia-sesion-titulo').textContent = fecha.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
-  $('pestana-sesion').textContent = 'Sesión · ' +
+  $('pestana-sesion-fecha').textContent = ' · ' +
     fecha.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
 }
 
@@ -1183,8 +1183,11 @@ function pintarTablaEstado(filas) {
 
   for (const f of filas) {
     const tr = document.createElement('tr');
+    // En el móvil cada fila se ve como una tarjeta: "data-etiqueta" pone el nombre del dato
+    const etiquetas = ['#', 'Jugador', 'Estado', 'Wellness', 'Carga 7 días', 'A:C', ''];
     const celda = (contenido, clase) => {
       const td = crear('td', clase);
+      td.dataset.etiqueta = etiquetas[tr.children.length];
       if (contenido instanceof Node) td.appendChild(contenido);
       else td.textContent = contenido;
       tr.appendChild(td);

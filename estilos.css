@@ -137,14 +137,6 @@ h3 { font-size: 1.1rem; margin-bottom: .75rem; }
   background: linear-gradient(160deg, #eef4ff, #7dd3fc); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .portada-mes { font-size: .95rem; color: var(--texto-suave); font-weight: 600; }
-@media (max-width: 600px) {
-  .portada { grid-template-columns: 1fr; margin-top: 1.4rem; }
-  .portada-fecha {
-    grid-auto-flow: column; justify-content: start; align-items: baseline; gap: .6rem;
-    min-width: 0; padding: .6rem 1rem; border-radius: 14px; justify-self: start;
-  }
-  .portada-dia { font-size: 1.8rem; }
-}
 
 .cambiar-equipo { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.2rem; }
 
@@ -184,6 +176,8 @@ h3 { font-size: 1.1rem; margin-bottom: .75rem; }
   padding: .85rem 1.1rem; border-radius: 13px; white-space: nowrap;
   transition: color .15s, background .15s;
 }
+.pestanas button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
+.icono-pestana { display: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pestanas button:hover:not(:disabled):not(.activa) { color: var(--texto-fuerte); background: rgba(59, 130, 246, .12); }
 .pestanas button.activa { background: var(--degradado); color: var(--abismo); box-shadow: 0 8px 20px -10px rgba(56, 189, 248, .9); }
 .pestanas button:disabled { opacity: .4; cursor: not-allowed; }
@@ -623,4 +617,147 @@ footer { text-align: center; padding: 1rem 1rem 2rem; color: var(--texto-tenue);
 @media (max-width: 560px) {
   .sesion-pretemporada { grid-template-columns: auto 1fr; }
   .sesion-pretemporada-texto { grid-column: 1 / -1; }
+}
+
+/* =====================================================================
+   MÓVIL (pantallas de hasta 600 px)
+   Diseño propio para el móvil: cabecera compacta, pestañas en una barra
+   fija abajo (como en una app), las próximas sesiones en tarjetas que se
+   deslizan de lado y todo más apretado para no hacer tanto scroll.
+   ===================================================================== */
+@media (max-width: 600px) {
+  .solo-ordenador { display: none !important; }
+  body { padding-bottom: 92px; }   /* hueco para la barra de abajo */
+
+  /* Cabecera compacta */
+  .cabecera { padding: .8rem 1rem 0; }
+  .logo { width: 30px; height: 30px; border-radius: 9px; font-size: .75rem; }
+  .marca { font-size: .95rem; }
+  .avatar { width: 32px; height: 32px; font-size: .75rem; }
+  .boton.fantasma { padding: .35rem .75rem; font-size: .8rem; }
+  .portada { grid-template-columns: 1fr; margin-top: 1.1rem; gap: 0; }
+  .portada-fecha { display: none; }   /* la fecha ya sale en la tarjeta de la próxima sesión */
+  .saludo { font-size: .9rem; margin-bottom: .15rem; }
+  .nombre-equipo { font-size: 2.35rem; line-height: 1.02; }
+  .datos-equipo { font-size: .88rem; margin-top: .35rem; }
+  .cambiar-equipo { margin-top: .7rem; }
+
+  /* Pestañas: barra fija abajo con iconos */
+  .pestanas {
+    position: fixed; left: .6rem; right: .6rem; bottom: calc(.6rem + env(safe-area-inset-bottom));
+    z-index: 50; margin: 0; width: auto; gap: .15rem; padding: .35rem; border-radius: 22px;
+    background: rgba(7, 20, 48, .9); border: 1px solid var(--borde-fuerte);
+    box-shadow: 0 18px 40px -10px rgba(0, 0, 0, .9); backdrop-filter: blur(16px);
+    overflow: hidden;
+  }
+  .pestanas button {
+    flex: 1; min-width: 0; flex-direction: column; gap: .2rem;
+    padding: .45rem .1rem; font-size: .66rem; font-weight: 700; border-radius: 16px;
+  }
+  .pestanas button > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .icono-pestana { display: block; }
+  .fecha-pestana { display: none; }
+  .pestanas button.activa { box-shadow: 0 6px 16px -8px rgba(56, 189, 248, .9); }
+  .pestanas button:disabled { opacity: .3; }
+
+  /* Contenido */
+  main { padding: 1.1rem .85rem 1.5rem; }
+  main > section { gap: .9rem; }
+  h2 { font-size: 1.2rem; }
+  .tarjeta { padding: 1rem; border-radius: 18px; }
+
+  /* Inicio: «Ir a un día» y «Pretemporada» en una sola fila */
+  #seccion-inicio .titulo-seccion { display: block; }
+  #seccion-inicio .acciones-seccion { display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
+  .ir-a-dia { padding: .2rem .25rem .2rem .7rem; min-width: 0; }
+  .ir-a-dia span { white-space: nowrap; font-size: .76rem; }
+  .ir-a-dia input { flex: 1; min-width: 0; padding: .4rem .45rem; font-size: .8rem; }
+  #boton-pretemporada { padding: .55rem .85rem; font-size: .85rem; }
+
+  /* La próxima sesión, más compacta */
+  .proxima { padding: 1.1rem; gap: .8rem; min-height: 0; border-radius: 20px; }
+  .proxima-cabecera { gap: .6rem; }
+  .proxima-cuando { display: flex; align-items: baseline; gap: .55rem; flex-wrap: wrap; }
+  .proxima-cuenta { font-size: 1.9rem; }
+  .proxima-fecha { margin: 0; font-size: .85rem; }
+  .proxima-titulo { font-size: 1.25rem; }
+  .pastilla-dato { font-size: .68rem; padding: .15rem .5rem; }
+  .tipo { font-size: .6rem; }
+  .proxima-tareas { gap: .6rem; }
+  .grupo-tareas { gap: .35rem; }
+  .grupo-tareas h4 { font-size: .68rem; }
+  .lista-detalle { gap: .3rem; }
+  .lista-detalle li { grid-template-columns: 1fr; gap: 0; padding: .45rem .65rem; border-radius: 10px; }
+  .lista-detalle strong { font-size: .86rem; }
+  .lista-detalle span { font-size: .76rem; }
+  .proxima-acciones { display: grid; grid-template-columns: 1fr 1fr; }
+  .proxima-acciones .boton { padding: .6rem; }
+
+  /* «Después»: tarjetas pequeñas que se deslizan de lado */
+  .siguientes { padding: .9rem 0 .9rem .9rem; overflow: hidden; }
+  .siguientes h3 { margin-bottom: .2rem; }
+  .lista-siguientes {
+    display: flex; gap: .55rem; overflow-x: auto; padding: .1rem .9rem .3rem 0;
+    scroll-snap-type: x mandatory; scrollbar-width: none;
+  }
+  .lista-siguientes::-webkit-scrollbar { display: none; }
+  .siguiente {
+    flex: 0 0 72%; scroll-snap-align: start;
+    grid-template-columns: 44px 1fr; gap: .6rem; padding: .55rem .6rem;
+  }
+  .siguiente .flecha { display: none; }
+  .siguiente-fecha .dia-numero { font-size: 1.1rem; }
+  .siguiente .sesion-titulo { font-size: .82rem; }
+  .siguiente:hover { transform: none; }
+
+  /* Avisos */
+  .panel-estado { padding: .9rem; gap: .5rem; }
+  .mini-avisos button { padding: .5rem .7rem; }
+  .mini-avisos li { font-size: .82rem; }
+
+  /* Pestaña Sesión: botones en una fila */
+  #seccion-sesion .titulo-seccion { align-items: center; }
+  #seccion-sesion .acciones-seccion { width: 100%; display: grid; grid-template-columns: auto 1fr 1fr; gap: .4rem; }
+  #seccion-sesion .acciones-seccion .boton { padding: .55rem .5rem; font-size: .82rem; }
+  .icono-redondo { width: 36px; height: 36px; }
+  .tarjeta-sesion-cabecera h3 { font-size: 1.15rem; }
+
+  /* Plantilla: cada jugador es una tarjeta en vez de una fila de tabla */
+  #tabla-estado thead { display: none; }
+  #tabla-estado, #tabla-estado tbody { display: block; }
+  #tabla-estado tr {
+    display: grid; grid-template-columns: 32px 1fr 1fr auto auto; gap: .5rem .6rem; align-items: center;
+    grid-template-areas: "d n n e x" "w w c a a";
+    padding: .75rem .75rem; margin-bottom: .5rem; border-radius: 14px;
+    background: rgba(4, 11, 28, .3); border: 1px solid var(--borde);
+  }
+  #tabla-estado td { border: none; padding: 0; }
+  #tabla-estado td:nth-child(1) { grid-area: d; }
+  #tabla-estado td:nth-child(2) { grid-area: n; min-width: 0; }
+  #tabla-estado td:nth-child(3) { grid-area: e; }
+  #tabla-estado td:nth-child(7) { grid-area: x; }
+  #tabla-estado td:nth-child(4) { grid-area: w; }
+  #tabla-estado td:nth-child(5) { grid-area: c; }
+  #tabla-estado td:nth-child(6) { grid-area: a; }
+  #tabla-estado td:nth-child(4), #tabla-estado td:nth-child(5), #tabla-estado td:nth-child(6) {
+    display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; font-size: .85rem;
+    padding-top: .45rem; border-top: 1px solid var(--borde);
+  }
+  #tabla-estado td[data-etiqueta]::before {
+    content: attr(data-etiqueta); font-size: .62rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--texto-tenue);
+  }
+  #tabla-estado td:nth-child(1)::before, #tabla-estado td:nth-child(2)::before,
+  #tabla-estado td:nth-child(3)::before, #tabla-estado td:nth-child(7)::before { content: none; }
+  #tabla-estado tbody tr:hover { background: rgba(4, 11, 28, .3); }
+
+  .cifras { grid-template-columns: 1fr 1fr; gap: .6rem; }
+  .cifra { padding: .8rem .9rem; }
+  .cifra-valor { font-size: 1.7rem; }
+
+  /* Ventanas: ocupan toda la pantalla, como una hoja */
+  .dialogo, .dialogo.ancho { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; margin: 0; border-radius: 0; border: none; }
+  .dialogo form { padding: 1.1rem; }
+
+  footer { padding-bottom: 1rem; }
 }
