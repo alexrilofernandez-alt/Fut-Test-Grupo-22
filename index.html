@@ -68,17 +68,27 @@
           </div>
         </div>
 
-        <p class="saludo" id="saludo"></p>
-        <h1 class="nombre-equipo" id="nombre-equipo">Sin equipo</h1>
-        <p class="datos-equipo" id="datos-equipo"></p>
+        <!-- Portada: equipo a la izquierda (grande) y la fecha de hoy a la derecha -->
+        <div class="portada">
+          <div class="portada-equipo">
+            <p class="saludo" id="saludo"></p>
+            <h1 class="nombre-equipo" id="nombre-equipo">Sin equipo</h1>
+            <p class="datos-equipo" id="datos-equipo"></p>
 
-        <!-- Cambiar de equipo (pequeño) -->
-        <div class="cambiar-equipo">
-          <label class="selector-mini" id="selector-equipo" hidden>
-            <span>Cambiar equipo</span>
-            <select id="select-equipo" aria-label="Cambiar de equipo"></select>
-          </label>
-          <button id="boton-nuevo-equipo" class="chip-boton" type="button">+ Nuevo equipo</button>
+            <!-- Cambiar de equipo (pequeño) -->
+            <div class="cambiar-equipo">
+              <label class="selector-mini" id="selector-equipo" hidden>
+                <span>Cambiar equipo</span>
+                <select id="select-equipo" aria-label="Cambiar de equipo"></select>
+              </label>
+              <button id="boton-nuevo-equipo" class="chip-boton" type="button">+ Nuevo equipo</button>
+            </div>
+          </div>
+          <div class="portada-fecha" aria-label="Fecha de hoy">
+            <span class="portada-dia-semana" id="hoy-dia-semana"></span>
+            <span class="portada-dia" id="hoy-dia"></span>
+            <span class="portada-mes" id="hoy-mes"></span>
+          </div>
         </div>
 
         <nav id="pestanas" class="pestanas" hidden>
@@ -121,9 +131,9 @@
               <div id="siguientes-sesiones" class="lista-siguientes"></div>
               <p id="sin-siguientes" class="ayuda" hidden>No hay más sesiones planificadas.</p>
             </aside>
-            <!-- Estado del equipo hoy: disponibles, wellness y avisos -->
+            <!-- Avisos de hoy (wellness, carga, lesiones) -->
             <aside class="tarjeta panel-estado">
-              <h3>Estado del equipo hoy</h3>
+              <h3>Avisos de hoy</h3>
               <div id="estado-hoy"></div>
             </aside>
           </div>

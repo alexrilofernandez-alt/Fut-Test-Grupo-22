@@ -98,7 +98,7 @@ h3 { font-size: 1.1rem; margin-bottom: .75rem; }
 
 /* ---------- Cabecera de la app ---------- */
 .cabecera { padding: 1rem 1.25rem 0; }
-.cabecera-dentro { max-width: 1100px; margin: 0 auto; }
+.cabecera-dentro { max-width: 1280px; margin: 0 auto; }
 
 .barra-superior { display: flex; justify-content: space-between; align-items: center; }
 .marca { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.05rem; color: var(--texto-fuerte); }
@@ -110,15 +110,43 @@ h3 { font-size: 1.1rem; margin-bottom: .75rem; }
   font-weight: 700; font-size: .82rem; color: var(--azul-vivo);
 }
 
-.saludo { margin: 2.2rem 0 .3rem; color: var(--texto-suave); font-weight: 500; }
+.saludo { margin: 0 0 .4rem; color: var(--texto-suave); font-weight: 500; font-size: clamp(1rem, 1.6vw, 1.25rem); }
 .nombre-equipo {
-  font-size: clamp(2.2rem, 5.5vw, 3.2rem); font-weight: 800; line-height: 1.05;
+  font-size: clamp(2.8rem, 8vw, 5.6rem); font-weight: 800; line-height: .98; letter-spacing: -.04em;
   background: linear-gradient(120deg, #eef4ff 10%, #93c5fd 55%, #38bdf8 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.datos-equipo { margin: .55rem 0 0; color: var(--texto-suave); font-size: .95rem; }
+.datos-equipo { margin: .7rem 0 0; color: var(--texto-suave); font-size: clamp(1rem, 1.6vw, 1.2rem); }
 
-.cambiar-equipo { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+/* Portada de la cabecera: equipo (izquierda) y fecha de hoy (derecha) */
+.portada {
+  display: grid; grid-template-columns: 1fr auto; gap: 1.5rem; align-items: end;
+  margin-top: 2rem;
+}
+.portada-equipo { min-width: 0; }
+.portada-fecha {
+  display: grid; justify-items: center; align-content: center;
+  min-width: 190px; padding: 1.2rem 1.6rem; border-radius: 24px;
+  background: linear-gradient(160deg, rgba(29, 78, 216, .55), rgba(11, 29, 68, .6));
+  border: 1px solid rgba(147, 197, 253, .3);
+  box-shadow: var(--brillo); backdrop-filter: blur(12px);
+}
+.portada-dia-semana { font-size: .85rem; font-weight: 800; text-transform: uppercase; letter-spacing: .14em; color: var(--celeste); }
+.portada-dia {
+  font-size: clamp(3.2rem, 6vw, 4.6rem); font-weight: 800; line-height: 1; letter-spacing: -.04em;
+  background: linear-gradient(160deg, #eef4ff, #7dd3fc); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.portada-mes { font-size: .95rem; color: var(--texto-suave); font-weight: 600; }
+@media (max-width: 600px) {
+  .portada { grid-template-columns: 1fr; margin-top: 1.4rem; }
+  .portada-fecha {
+    grid-auto-flow: column; justify-content: start; align-items: baseline; gap: .6rem;
+    min-width: 0; padding: .6rem 1rem; border-radius: 14px; justify-self: start;
+  }
+  .portada-dia { font-size: 1.8rem; }
+}
+
+.cambiar-equipo { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.2rem; }
 
 /* Selector pequeño, con forma de "pastilla" */
 .selector-mini {
@@ -145,15 +173,15 @@ h3 { font-size: 1.1rem; margin-bottom: .75rem; }
 
 /* Pestañas: una barra de cristal con la activa en azul */
 .pestanas {
-  display: inline-flex; gap: .25rem; margin-top: 1.6rem; overflow-x: auto; max-width: 100%;
-  padding: .3rem; border-radius: 16px;
+  display: flex; gap: .3rem; margin-top: 1.8rem; overflow-x: auto; width: 100%;
+  padding: .35rem; border-radius: 18px;
   background: var(--cristal); border: 1px solid var(--borde);
   backdrop-filter: blur(12px);
 }
 .pestanas button {
-  font: inherit; font-weight: 600; font-size: .92rem;
+  flex: 1; font: inherit; font-weight: 700; font-size: clamp(.92rem, 1.4vw, 1.05rem);
   color: var(--texto-suave); background: transparent; border: none; cursor: pointer;
-  padding: .6rem 1.05rem; border-radius: 12px; white-space: nowrap;
+  padding: .85rem 1.1rem; border-radius: 13px; white-space: nowrap;
   transition: color .15s, background .15s;
 }
 .pestanas button:hover:not(:disabled):not(.activa) { color: var(--texto-fuerte); background: rgba(59, 130, 246, .12); }
@@ -161,7 +189,7 @@ h3 { font-size: 1.1rem; margin-bottom: .75rem; }
 .pestanas button:disabled { opacity: .4; cursor: not-allowed; }
 
 /* ---------- Contenido ---------- */
-main { max-width: 1100px; margin: 0 auto; padding: 1.75rem 1.25rem 2rem; }
+main { max-width: 1280px; margin: 0 auto; padding: 1.75rem 1.25rem 2rem; }
 main > section { display: grid; gap: 1.25rem; min-width: 0; }
 
 .titulo-seccion { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
@@ -181,7 +209,7 @@ main > section { display: grid; gap: 1.25rem; min-width: 0; }
 .tarjeta.vacio .boton { margin-top: 1rem; }
 
 /* ---------- Inicio: la próxima sesión y las siguientes ---------- */
-.inicio-rejilla { display: grid; gap: 1.1rem; grid-template-columns: 1fr; align-items: start; }
+.inicio-rejilla { display: grid; gap: 1.1rem; grid-template-columns: 1fr; align-items: stretch; }
 @media (min-width: 900px) {
   .inicio-rejilla { grid-template-columns: minmax(0, 2.1fr) minmax(280px, 1fr); }
 }
@@ -228,35 +256,34 @@ main > section { display: grid; gap: 1.25rem; min-width: 0; }
 .proxima .antetitulo { color: var(--celeste); }
 
 /* Columna derecha: siguientes sesiones + estado del equipo */
-.columna-lateral { display: grid; gap: 1.1rem; align-content: start; }
+.columna-lateral { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; }
+/* En pantallas anchas, «Avisos de hoy» llega hasta abajo, igual que la tarjeta grande.
+   "contain: size" hace que los avisos no estiren la fila: si no caben, se desplazan. */
+@media (min-width: 900px) {
+  .panel-estado { flex: 1; min-height: 220px; }
+  #estado-hoy { contain: size; overflow-y: auto; padding-right: .2rem; }
+}
 
 /* Estado del equipo hoy */
-.panel-estado { display: grid; gap: .8rem; padding: 1.2rem; }
+.panel-estado { display: flex; flex-direction: column; gap: .8rem; padding: 1.2rem; }
 .panel-estado h3 { margin: 0; font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; color: var(--texto-suave); }
-#estado-hoy { display: grid; gap: .8rem; }
-.mini-cifras { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
-.mini-cifra {
-  display: grid; padding: .7rem .8rem; border-radius: 14px;
-  background: rgba(59, 130, 246, .12); border: 1px solid var(--borde);
-}
-.mini-cifra:first-child { background: linear-gradient(150deg, rgba(29, 78, 216, .7), rgba(12, 42, 107, .7)); border-color: rgba(147, 197, 253, .35); }
-.mini-valor { font-size: 1.7rem; font-weight: 800; color: var(--texto-fuerte); line-height: 1.1; font-variant-numeric: tabular-nums; }
-.mini-valor small { font-size: .9rem; font-weight: 600; color: var(--texto-suave); margin-left: .1rem; }
-.mini-texto { font-size: .75rem; color: var(--texto-suave); font-weight: 600; }
+#estado-hoy { flex: 1; }
 .mini-avisos { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
 .mini-avisos li {
-  font-size: .84rem; padding: .5rem .7rem; border-radius: 10px; border-left: 3px solid;
+  font-size: .86rem; border-radius: 12px; border-left: 3px solid;
   background: rgba(4, 11, 28, .3); color: var(--texto);
 }
+.mini-avisos li.bien { padding: .65rem .8rem; }
+.mini-avisos button {
+  font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%;
+  display: grid; gap: .1rem; padding: .6rem .8rem; background: none; border: none; border-radius: 12px;
+}
+.mini-avisos button:hover { background: rgba(59, 130, 246, .1); }
+.mini-avisos strong { color: var(--texto-fuerte); }
+.mini-avisos span { font-size: .8rem; color: var(--texto-suave); }
 .mini-avisos li.alto { border-color: var(--alto); background: var(--alto-fondo); }
 .mini-avisos li.medio { border-color: var(--medio); background: var(--medio-fondo); }
 .mini-avisos li.bien { border-color: var(--bien); background: var(--bien-fondo); }
-.mini-avisos li.mas { border-color: var(--borde-fuerte); color: var(--texto-suave); }
-.enlace-boton {
-  font: inherit; font-size: .85rem; font-weight: 700; justify-self: start;
-  color: var(--azul-vivo); background: none; border: none; padding: 0; cursor: pointer;
-}
-.enlace-boton:hover { color: var(--celeste); }
 
 /* Las siguientes: lista compacta (solo fecha y título) */
 .siguientes { display: grid; gap: .3rem; padding: 1.2rem; }

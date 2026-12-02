@@ -322,6 +322,12 @@ async function cargarEquipos() {
 
 // Nombre y datos del equipo elegido en la cabecera
 function pintarEquipo() {
+  // Fecha de hoy, en grande a la derecha de la cabecera
+  const hoy = new Date();
+  $('hoy-dia-semana').textContent = hoy.toLocaleDateString('es-ES', { weekday: 'long' });
+  $('hoy-dia').textContent = hoy.getDate();
+  $('hoy-mes').textContent = hoy.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+
   const eq = estado.equipos.find((e) => e.id_equipo === estado.equipoActual);
   $('nombre-equipo').textContent = eq.nombre;
   $('datos-equipo').textContent =
@@ -428,7 +434,7 @@ async function cargarInicio() {
   pintarSiguientes(data.slice(1));
 }
 
-// Panel «Estado del equipo hoy» (debajo de las próximas sesiones)
+// Panel «Avisos de hoy» (debajo de las próximas sesiones)
 async function cargarEstadoHoy() {
   const idEquipo = estado.equipoActual;
   const datos = await calcularEstadoEquipo(idEquipo);
@@ -442,58 +448,52 @@ async function cargarEstadoHoy() {
   }
 
   const filas = datos.filas;
-  const total = filas.length;
-  if (!total) {
-    caja.appendChild(crear('p', 'ayuda', 'Todavía no hay jugadores en este equipo.'));
-    caja.appendChild(botonPlantilla('Dar de alta jugadores →'));
+  if (!filas.length) {
+    const lista = crear('ul', 'mini-avisos');
+    lista.appendChild(crear('li', 'medio', 'Todavía no hay jugadores en este equipo. Dalos de alta en Plantilla.'));
+    caja.appendChild(lista);
     return;
   }
 
-  // Dos cifras: disponibles y wellness respondido
-  const lesionados = filas.filter((f) => f.lesion);
-  const respondidos = filas.filter((f) => f.wellness).length;
-  const cifras = crear('div', 'mini-cifras');
-  const cifra = (valor, de, texto) => {
-    const c = crear('div', 'mini-cifra');
-    const v = crear('span', 'mini-valor', valor);
-    v.appendChild(crear('small', null, '/' + de));
-    c.append(v, crear('span', 'mini-texto', texto));
-    return c;
-  };
-  cifras.append(cifra(total - lesionados.length, total, 'disponibles'), cifra(respondidos, total, 'wellness hoy'));
-  caja.appendChild(cifras);
-
-  // Avisos, primero lo más importante (rojo), como mucho 5
+  // Avisos, primero lo más importante (rojo) y después el resto (ámbar).
+  // Cada aviso lleva a la pestaña Plantilla, donde está el detalle.
   const avisos = [];
   for (const f of filas) {
-    if (f.hooper != null && f.hooper >= UMBRALES.hooperAlto) avisos.push(['alto', `${f.nombre_apellidos} · wellness bajo (Hooper ${f.hooper})`]);
+    if (f.hooper != null && f.hooper >= UMBRALES.hooperAlto) {
+      avisos.push(['alto', f.nombre_apellidos, `Wellness bajo hoy (Hooper ${f.hooper})`]);
+    }
   }
   for (const f of filas) {
     if (!f.lesion && f.acwr != null && f.acwr > UMBRALES.acwrAlto) {
-      avisos.push(['alto', `${f.nombre_apellidos} · A:C ${f.acwr.toFixed(2).replace('.', ',')} (riesgo)`]);
+      avisos.push(['alto', f.nombre_apellidos, `La carga ha subido mucho (A:C ${f.acwr.toFixed(2).replace('.', ',')})`]);
     }
   }
-  if (lesionados.length) {
-    avisos.push(['medio', lesionados.length === 1
-      ? `${lesionados[0].nombre_apellidos} sigue lesionado/a`
-      : `${lesionados.length} jugadores lesionados`]);
+  for (const f of filas) {
+    if (f.lesion) {
+      avisos.push(['medio', f.nombre_apellidos,
+        ['Lesionado/a', f.lesion.zona_corporal].filter(Boolean).join(' · ')]);
+    }
   }
-  const sinWellness = total - respondidos;
-  if (sinWellness) avisos.push(['medio', `${sinWellness} sin rellenar el wellness hoy`]);
+  const sinWellness = filas.filter((f) => !f.wellness && !f.lesion);
+  if (sinWellness.length) {
+    avisos.push(['medio', `${sinWellness.length} sin rellenar el wellness`,
+      sinWellness.map((f) => f.nombre_apellidos).join(', ')]);
+  }
 
   const lista = crear('ul', 'mini-avisos');
-  for (const [nivel, texto] of avisos.slice(0, 5)) lista.appendChild(crear('li', nivel, texto));
-  if (avisos.length > 5) lista.appendChild(crear('li', 'mas', `y ${avisos.length - 5} avisos más`));
+  for (const [nivel, titulo, detalle] of avisos) {
+    const li = crear('li', nivel);
+    const boton = crear('button');
+    boton.type = 'button';
+    boton.append(crear('strong', null, titulo), crear('span', null, detalle));
+    boton.addEventListener('click', () => mostrarPestana('plantilla'));
+    li.appendChild(boton);
+    lista.appendChild(li);
+  }
   if (!avisos.length) lista.appendChild(crear('li', 'bien', 'Todo en orden: sin avisos para hoy'));
-  caja.append(lista, botonPlantilla('Ver plantilla →'));
+  caja.appendChild(lista);
 }
 
-function botonPlantilla(texto) {
-  const b = crear('button', 'enlace-boton', texto);
-  b.type = 'button';
-  b.addEventListener('click', () => mostrarPestana('plantilla'));
-  return b;
-}
 
 // "Hoy", "Mañana" o "En 5 días"
 function cuandoEs(dia) {
