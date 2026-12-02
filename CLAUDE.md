@@ -42,17 +42,19 @@ const supabase = window.supabase.createClient(
 La **secret key** NO se apunta aquí ni en ningún otro sitio del repositorio.
 - Las migraciones SQL están en `supabase/migraciones/` y se numeran en orden
   (`000_...`, `001_...`, `002_...`). Una migración ya aplicada no se edita: los
-  cambios van en una migración nueva. Aplicadas en Supabase el 16/11/2026: 000, 001, 002, 003 y 004.
-  Aplicadas el 18/11/2026 **sin aprobación previa** (pendientes de revisión del grupo): 005 y 006.
-  Pendiente de aprobación y **sin aplicar**: 007.
-  Aplicada el 17/11/2026 sin archivo ni aprobación (el archivo se añadió después): 008.
-  Pendiente de aprobación y **sin aplicar**: 009 (modelo con equipos, cuerpo técnico y readaptación).
+  cambios van en una migración nueva.
+  Estado (todas aplicadas en Supabase):
+  - 000 a 004: aplicadas el 16/11/2026 con aprobación del grupo.
+  - 008 (fecha de nacimiento): aplicada el 17/11/2026 sin aprobación previa; el archivo se añadió después.
+  - 005 y 006 (lesion, bienestar): aplicadas el 18/11/2026 sin aprobación previa; aprobadas por el grupo el 02/12/2026.
+  - 007 (permisos de lesion y bienestar) y 009 (equipos, cuerpo técnico y readaptación):
+    aprobadas por el grupo y aplicadas el 02/12/2026.
 
 ## Modelo de datos (resumen)
 
 El modelo E-R está en `docs/modelo-er.json` (se abre con el Editor E-R del grupo).
 `docs/modelo-er.png` es el diagrama antiguo. Este resumen describe la base de datos
-**después de aplicar la migración 009**. Todos los nombres van en español, en
+tal y como está en Supabase (hasta la migración 009). Todos los nombres van en español, en
 minúsculas y sin tildes.
 
 | Tabla | Clave primaria | Qué guarda |

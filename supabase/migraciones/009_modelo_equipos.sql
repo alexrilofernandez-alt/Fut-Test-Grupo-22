@@ -1,6 +1,6 @@
 -- =====================================================================
 -- 009_modelo_equipos.sql · Fut-Test (Grupo 22)
--- PENDIENTE DE APROBACIÓN. NO está aplicada en Supabase.
+-- Aprobada por el grupo y aplicada en Supabase el 02/12/2026.
 --
 -- Deja la base de datos igual que el modelo E-R nuevo (docs/modelo-er.json).
 -- Todas las tablas están vacías, así que no se pierde ningún dato.
