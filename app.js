@@ -10,7 +10,8 @@
 //   6. INICIO: programación de los próximos 7 días
 //   7. Editor de un día (se abre al pinchar un día)
 //   8. PLANTILLA: estado de los jugadores y altas
-//   9. Arranque
+//   9. PRETEMPORADA DE SERIE: 4 semanas × 4 días (plantilla en pretemporada.js)
+//  10. Arranque
 // =====================================================================
 
 // ---------------------------------------------------------------------
@@ -31,7 +32,8 @@ const estado = {
   pestana: 'inicio',    // 'inicio' o 'plantilla'
   semana: [],           // sesiones de los próximos 7 días
   catalogo: {},         // nombres de tareas de cada catálogo: { fuerza: Set, ... }
-  editor: null          // lo que se está editando en la ventana de un día
+  editor: null,         // lo que se está editando en la ventana de un día
+  pretemporada: null    // qué sesiones de la pretemporada de serie se van a crear
 };
 
 // Los 5 tipos de tarea. "campos" son las columnas de su tabla incluye_*.
@@ -995,7 +997,212 @@ async function borrarJugador(j) {
 }
 
 // ---------------------------------------------------------------------
-// 9. ARRANQUE
+// 9. PRETEMPORADA DE SERIE
+// Copia la plantilla de pretemporada.js (4 semanas × 4 días) en la
+// programación del equipo. Las sesiones creadas son normales: se cambian
+// o se borran pinchando su día.
+// ---------------------------------------------------------------------
+
+// Días de la semana en el orden de aquí (lunes primero). "js" es el número
+// que da Date.getDay() (0 = domingo).
+const DIAS_SEMANA = [
+  { js: 1, corto: 'L' }, { js: 2, corto: 'M' }, { js: 3, corto: 'X' }, { js: 4, corto: 'J' },
+  { js: 5, corto: 'V' }, { js: 6, corto: 'S' }, { js: 0, corto: 'D' }
+];
+const DIAS_POR_DEFECTO = [1, 2, 4, 5];   // lunes, martes, jueves y viernes
+
+// Botones L M X J V S D (se crean una vez)
+for (const d of DIAS_SEMANA) {
+  const label = crear('label');
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.value = d.js;
+  input.addEventListener('change', pintarVistaPretemporada);
+  label.append(input, crear('span', null, d.corto));
+  $('pretemporada-dias').appendChild(label);
+}
+$('pretemporada-inicio').addEventListener('change', pintarVistaPretemporada);
+
+// Próximo lunes (o hoy, si hoy es lunes)
+function proximoLunes() {
+  const hoy = new Date();
+  return fechaISO(sumarDias(hoy, (8 - hoy.getDay()) % 7));
+}
+
+function abrirPretemporada() {
+  $('form-pretemporada').reset();
+  $('pretemporada-inicio').value = proximoLunes();
+  for (const input of $('pretemporada-dias').querySelectorAll('input')) {
+    input.checked = DIAS_POR_DEFECTO.includes(Number(input.value));
+  }
+  // Todas las sesiones de la plantilla marcadas para crearse
+  estado.pretemporada = PRETEMPORADA_DE_SERIE.map((s) => s.dias.map(() => true));
+  mensaje('mensaje-pretemporada', '');
+  pintarVistaPretemporada();
+  $('dialogo-pretemporada').showModal();
+}
+$('boton-pretemporada').addEventListener('click', abrirPretemporada);
+
+// Fecha de cada sesión: semana s, día d -> "AAAA-MM-DD".
+// Devuelve null si no hay fecha de inicio o no se han elegido 4 días.
+function fechasPretemporada() {
+  const inicio = $('pretemporada-inicio').value;
+  const elegidos = [...$('pretemporada-dias').querySelectorAll('input:checked')].map((i) => Number(i.value));
+  if (!inicio || elegidos.length !== 4) return null;
+
+  // Las fechas que caen en los días elegidos, desde el primer día, en orden
+  const fechas = [];
+  let dia = aFecha(inicio);
+  while (fechas.length < PRETEMPORADA_DE_SERIE.length * 4) {
+    if (elegidos.includes(dia.getDay())) fechas.push(fechaISO(dia));
+    dia = sumarDias(dia, 1);
+  }
+  return PRETEMPORADA_DE_SERIE.map((_, s) => fechas.slice(s * 4, s * 4 + 4));
+}
+
+function pintarVistaPretemporada() {
+  const caja = $('vista-pretemporada');
+  caja.innerHTML = '';
+  $('aviso-pretemporada').hidden = true;
+  const fechas = fechasPretemporada();
+  if (!fechas) {
+    caja.appendChild(crear('p', 'ayuda', 'Elige la fecha de inicio y 4 días de entrenamiento para ver el calendario.'));
+    return;
+  }
+
+  PRETEMPORADA_DE_SERIE.forEach((semana, s) => {
+    const bloque = crear('div', 'semana-pretemporada');
+    const titulo = crear('div', 'semana-pretemporada-titulo');
+    titulo.append(crear('strong', null, `Semana ${semana.semana}`), crear('span', 'suave', semana.nombre));
+    bloque.appendChild(titulo);
+
+    semana.dias.forEach((d, i) => {
+      const fecha = aFecha(fechas[s][i]);
+      const fila = crear('label', 'sesion-pretemporada');
+      const marcar = document.createElement('input');
+      marcar.type = 'checkbox';
+      marcar.checked = estado.pretemporada[s][i];
+      marcar.addEventListener('change', () => {
+        estado.pretemporada[s][i] = marcar.checked;
+        fila.classList.toggle('quitada', !marcar.checked);
+      });
+      fila.classList.toggle('quitada', !marcar.checked);
+
+      const cuando = crear('span', 'sesion-pretemporada-fecha',
+        fecha.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, ''));
+
+      const texto = crear('span', 'sesion-pretemporada-texto');
+      const linea = crear('span');
+      linea.append(crear('strong', null, d.objetivo), crear('span', 'sesion-meta', ` · ${d.duracion_min} min`));
+      texto.appendChild(linea);
+      const chips = crear('span', 'tareas');
+      for (const [tipo, nombre, datos] of d.tareas) {
+        const chip = crear('span', 'tarea');
+        chip.append(crear('span', 'punto ' + tipo), document.createTextNode(resumenTarea({ nombre_tarea: nombre, ...datos })));
+        chips.appendChild(chip);
+      }
+      texto.appendChild(chips);
+
+      fila.append(marcar, cuando, texto);
+      bloque.appendChild(fila);
+    });
+    caja.appendChild(bloque);
+  });
+
+  avisarSesionesExistentes(fechas.flat());
+}
+
+// Si ya hay sesiones en esas fechas, se avisa (no se borran)
+async function avisarSesionesExistentes(dias) {
+  const desde = dias[0], hasta = dias[dias.length - 1];
+  const { count, error } = await db.from('sesion')
+    .select('id_sesion', { count: 'exact', head: true })
+    .eq('id_equipo', estado.equipoActual)
+    .gte('fecha', desde)
+    .lte('fecha', hasta);
+  // Si mientras tanto se cambiaron las fechas, este aviso ya no vale
+  const actuales = fechasPretemporada()?.flat();
+  if (error || !count || actuales?.[0] !== desde || actuales?.at(-1) !== hasta) return;
+  const aviso = $('aviso-pretemporada');
+  aviso.textContent = `Ya hay ${count} ${count === 1 ? 'sesión' : 'sesiones'} entre esas fechas. ` +
+    'No se borrarán: las de la pretemporada se añaden aparte.';
+  aviso.hidden = false;
+}
+
+$('form-pretemporada').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fechas = fechasPretemporada();
+  if (!fechas) return mensaje('mensaje-pretemporada', 'Elige la fecha de inicio y exactamente 4 días.');
+
+  // Sesiones marcadas, con su fecha
+  const aCrear = [];
+  PRETEMPORADA_DE_SERIE.forEach((semana, s) => semana.dias.forEach((d, i) => {
+    if (estado.pretemporada[s][i]) aCrear.push({ ...d, fecha: fechas[s][i] });
+  }));
+  if (!aCrear.length) return mensaje('mensaje-pretemporada', 'No hay ninguna sesión marcada.');
+
+  const boton = $('boton-crear-pretemporada');
+  boton.disabled = true;
+  const visible = $('pretemporada-visible').checked;
+  let creadas = 0;
+
+  try {
+    // 1) Tareas que no están en los catálogos: se añaden (todas a la vez)
+    const altas = Object.keys(TIPOS_TAREA).map((tipo) => {
+      const nombres = new Set(aCrear.flatMap((d) => d.tareas.filter((t) => t[0] === tipo).map((t) => t[1])));
+      const nuevas = [...nombres].filter((n) => !estado.catalogo[tipo]?.has(n));
+      if (!nuevas.length) return null;
+      return db.from('tarea_' + tipo)
+        .upsert(nuevas.map((n) => ({ nombre_tarea: n })), { onConflict: 'nombre_tarea', ignoreDuplicates: true })
+        .then((r) => { if (!r.error) nuevas.forEach((n) => estado.catalogo[tipo]?.add(n)); return r; });
+    }).filter(Boolean);
+    const falloCatalogo = (await Promise.all(altas)).find((r) => r.error);
+    if (falloCatalogo) throw falloCatalogo.error;
+
+    // 2) Todas las sesiones de una vez (una sola petición)
+    mensaje('mensaje-pretemporada', `Creando ${aCrear.length} sesiones…`, 'info');
+    const { data: sesiones, error } = await db.from('sesion').insert(aCrear.map((d) => ({
+      id_equipo: estado.equipoActual,
+      fecha: d.fecha,
+      tipo: 'entrenamiento',
+      objetivo: d.objetivo,
+      duracion_min: d.duracion_min,
+      visible_jugadores: visible
+    }))).select('id_sesion, fecha');
+    if (error) throw error;
+    creadas = sesiones.length;
+
+    // Cada fecha tiene una sola sesión de la pretemporada: así se sabe qué id le tocó
+    const idPorFecha = new Map(sesiones.map((s) => [s.fecha, s.id_sesion]));
+
+    // 3) Las tareas: una petición por tipo de tarea (5 como mucho), todas a la vez
+    const peticiones = Object.keys(TIPOS_TAREA).map((tipo) => {
+      const filas = aCrear.flatMap((d) => d.tareas.filter((t) => t[0] === tipo)
+        .map(([, nombre, datos]) => ({ id_sesion: idPorFecha.get(d.fecha), nombre_tarea: nombre, ...datos })));
+      return filas.length ? db.from('incluye_' + tipo).insert(filas) : null;
+    }).filter(Boolean);
+    const fallo = (await Promise.all(peticiones)).find((r) => r.error);
+    if (fallo) throw fallo.error;
+
+    $('dialogo-pretemporada').close();
+    pintarSugerencias();
+    await cargarSemana();
+    const primera = aFecha(aCrear[0].fecha), ultima = aFecha(aCrear.at(-1).fecha);
+    const formato = { day: 'numeric', month: 'long' };
+    mensaje('mensaje-semana',
+      `Pretemporada creada: ${creadas} sesiones, del ${primera.toLocaleDateString('es-ES', formato)} ` +
+      `al ${ultima.toLocaleDateString('es-ES', formato)}.`, 'ok');
+  } catch (error) {
+    const hechas = creadas ? ` Las ${creadas} sesiones se crearon, pero puede que falten tareas: revísalas desde su día.` : '';
+    mensaje('mensaje-pretemporada', explicarError(error) + hechas);
+    if (creadas) cargarSemana();
+  } finally {
+    boton.disabled = false;
+  }
+});
+
+// ---------------------------------------------------------------------
+// 10. ARRANQUE
 // Supabase avisa cada vez que cambia la sesión: al abrir la página con
 // la sesión ya iniciada, al entrar y al salir.
 // ---------------------------------------------------------------------
