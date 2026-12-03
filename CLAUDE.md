@@ -38,9 +38,8 @@ jugador en cada sesión.
 - `tema-jugador.css`: la misma app en verde oscuro para los jugadores. Es un archivo
   GENERADO: no se edita a mano; se rehace con
   `python3 herramientas/generar_tema_jugador.py` cada vez que cambia un color de `estilos.css`.
-- Partes que dependen de la migración 011 (pendiente de aprobación): calendario con los
-  días ocultos, RPE sin fila previa en `realiza` y el permiso "jugadores ven sus test".
-  Sin ella, la app del jugador funciona con avisos.
+- La migración 011 (aplicada) activa en la app del jugador: calendario con los días
+  ocultos, RPE sin fila previa en `realiza` y el permiso "jugadores ven sus test".
 - Diseño: tema oscuro, todo en tonos de azul (sin blanco); los colores están como
   variables al principio de `estilos.css`.
 
@@ -71,17 +70,19 @@ La **secret key** NO se apunta aquí ni en ningún otro sitio del repositorio.
   - 007 (permisos de lesion y bienestar) y 009 (equipos, cuerpo técnico y readaptación):
     aprobadas por el grupo y aplicadas el 02/12/2026.
   - 010 (seguridad por equipos): aprobada por el grupo y aplicada el 02/12/2026.
+  - 011 (acceso de jugadores: `equipo.jugadores_ven_test`, función `calendario_jugador()`
+    y política "jugador apunta su rpe" en `realiza`): aprobada por el grupo y aplicada el 03/12/2026.
 
 ## Modelo de datos (resumen)
 
 El modelo E-R está en `docs/modelo-er.json` (se abre con el Editor E-R del grupo).
 `docs/modelo-er.png` es el diagrama antiguo. Este resumen describe la base de datos
-tal y como está en Supabase (hasta la migración 009). Todos los nombres van en español, en
+tal y como está en Supabase (hasta la migración 011). Todos los nombres van en español, en
 minúsculas y sin tildes.
 
 | Tabla | Clave primaria | Qué guarda |
 |---|---|---|
-| `equipo` | `id_equipo` | Equipos: nombre, categoría y temporada ("2026/27") |
+| `equipo` | `id_equipo` | Equipos: nombre, categoría, temporada ("2026/27") y si los jugadores ven sus test |
 | `cuerpo_tecnico` | `id_usuario` | Personas del cuerpo técnico con cuenta (mismo id que en Supabase Auth): nombre y email |
 | `dirige` | `id_usuario` + `id_equipo` | Qué personas llevan cada equipo y con qué rol (entrenador, preparador_fisico, fisioterapeuta, otro) (N:M) |
 | `jugador` | `dni` | Datos del jugador: equipo, nombre, email, fecha de nacimiento, dorsal, altura, peso, posición, pierna dominante |
