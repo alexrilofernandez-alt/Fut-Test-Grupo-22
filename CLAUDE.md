@@ -38,6 +38,9 @@ jugador en cada sesión.
 - `tema-jugador.css`: la misma app en verde oscuro para los jugadores. Es un archivo
   GENERADO: no se edita a mano; se rehace con
   `python3 herramientas/generar_tema_jugador.py` cada vez que cambia un color de `estilos.css`.
+- Ficha del jugador: el entrenador solo pone DNI, nombre y email; el jugador rellena el
+  resto desde "Mi ficha" (función `actualizar_mi_ficha()`, migración 012, PROPUESTA
+  pendiente de aprobación; sin ella, la app avisa al guardar).
 - La migración 011 (aplicada) activa en la app del jugador: calendario con los días
   ocultos, RPE sin fila previa en `realiza` y el permiso "jugadores ven sus test".
 - Diseño: tema oscuro, todo en tonos de azul (sin blanco); los colores están como

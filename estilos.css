@@ -1281,3 +1281,6 @@ button.cuestionario:hover { background: rgba(59, 130, 246, .1); }
 
 /* Interruptor del entrenador sin la migración aplicada */
 .interruptor.desactivado { opacity: .5; cursor: not-allowed; }
+
+/* Campo que ocupa las dos columnas de un formulario */
+.rejilla-2 .ocupa-2 { grid-column: 1 / -1; }
