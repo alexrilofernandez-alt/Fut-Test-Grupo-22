@@ -30,6 +30,8 @@ jugador en cada sesión.
   `app.js` (lógica y conexión a Supabase) y `pretemporada.js` (plantillas de las
   pretemporadas de serie: 4 semanas con 3, 4 o 5 días de entreno; se cambian editando
   ese archivo). La justificación de las plantillas está en `docs/pretemporadas.pdf`.
+- `test.js`: pestaña Test (batería de test de serie, apuntar resultados, análisis y
+  gráficas). La batería se añade sola al catálogo `test` si falta algún test.
 - Diseño: tema oscuro, todo en tonos de azul (sin blanco); los colores están como
   variables al principio de `estilos.css`.
 
