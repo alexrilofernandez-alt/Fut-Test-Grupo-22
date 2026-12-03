@@ -116,42 +116,41 @@
 
       <!-- ============ PESTAÑA INICIO ============ -->
       <section id="seccion-inicio" hidden>
-        <!-- Atajos y acciones -->
+        <!-- Atajos -->
         <div class="barra-inicio">
           <div class="atajos">
             <button type="button" class="atajo" id="atajo-sesion"><span class="atajo-mas">+</span>Sesión hoy</button>
             <button type="button" class="atajo" id="atajo-jugador"><span class="atajo-mas">+</span>Jugador</button>
             <button type="button" class="atajo" id="atajo-lesion"><span class="atajo-mas">+</span>Lesión</button>
           </div>
-          <div class="acciones-seccion">
-            <label class="ir-a-dia" title="Abre cualquier día para verlo o planificarlo">
-              <span>Ir a un día</span>
-              <input type="date" id="ir-a-dia">
-            </label>
-            <button id="boton-pretemporada" class="boton secundario" type="button">Pretemporada<span class="solo-ordenador">&nbsp;de serie</span></button>
-          </div>
-        </div>
-
-        <!-- Esta semana: tira de 7 días, minutos planificados y progreso de la pretemporada -->
-        <div class="franja-semana">
-          <div class="tira-dias" id="tira-dias"></div>
-          <div class="franja-datos">
-            <div class="dato-semana" id="carga-semana"></div>
-            <div class="dato-pretemporada" id="progreso-pretemporada" hidden></div>
-          </div>
+          <button id="boton-pretemporada" class="boton secundario" type="button">Pretemporada<span class="solo-ordenador">&nbsp;de serie</span></button>
         </div>
 
         <div class="inicio-rejilla">
-          <!-- La próxima sesión, en grande -->
+          <!-- La sesión de hoy (o la próxima), en grande -->
           <article id="proxima-sesion" class="tarjeta proxima"></article>
+
           <div class="columna-lateral">
-            <!-- Las 4 siguientes, en pequeño (solo el título) -->
-            <aside class="tarjeta siguientes">
-              <h3>Después</h3>
-              <div id="siguientes-sesiones" class="lista-siguientes"></div>
-              <p id="sin-siguientes" class="ayuda" hidden>No hay más sesiones planificadas.</p>
+            <!-- Calendario del mes: cada día con el color de lo que toca -->
+            <aside class="tarjeta calendario-mes">
+              <div class="cal-cabecera">
+                <button type="button" class="icono-redondo" id="cal-anterior" aria-label="Mes anterior">‹</button>
+                <h3 id="cal-titulo"></h3>
+                <button type="button" class="icono-redondo" id="cal-siguiente" aria-label="Mes siguiente">›</button>
+              </div>
+              <div class="cal-semana" aria-hidden="true">
+                <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+              </div>
+              <div class="cal-rejilla" id="cal-rejilla"></div>
+              <div class="cal-leyenda">
+                <span><i class="cal-color entreno"></i>Entreno</span>
+                <span><i class="cal-color test"></i>Test</span>
+                <span><i class="cal-color partido"></i>Partido</span>
+                <span><i class="cal-color descanso"></i>Descanso</span>
+              </div>
             </aside>
-            <!-- Avisos de hoy (RPE, wellness, carga, lesiones, partidos) -->
+
+            <!-- Avisos de hoy (los 3 más importantes) -->
             <aside class="tarjeta panel-estado">
               <h3>Avisos de hoy <span class="contador-avisos" id="contador-avisos" hidden></span></h3>
               <div id="estado-hoy"></div>
