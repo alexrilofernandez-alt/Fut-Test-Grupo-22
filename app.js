@@ -225,6 +225,9 @@ $('form-login').addEventListener('submit', async (e) => {
     boton.disabled = true;
     const { data, error } = await db.auth.signUp({ email, password });
     boton.disabled = false;
+    if (error?.code === 'signup_disabled') {
+      return mensaje('mensaje-login', 'Ahora mismo no se pueden crear cuentas desde la app. Pide a tu entrenador que te cree la cuenta con el email de tu ficha; después entra aquí con ese email y la contraseña que te dé.');
+    }
     if (error) return mensaje('mensaje-login', explicarError(error));
     if (!data.session) {
       creandoCuenta = false;
