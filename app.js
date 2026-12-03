@@ -430,7 +430,7 @@ async function cargarInicio() {
   const hoy = new Date();
   const hoyISO = fechaISO(hoy);
 
-  const [proximas, rango, equipo] = await Promise.all([
+  const [proximas, rango, equipo, resultadosRango] = await Promise.all([
     // Las próximas sesiones, con sus tareas
     db.from('sesion').select(CONSULTA_SESION)
       .eq('id_equipo', idEquipo).gte('fecha', hoyISO)
@@ -442,7 +442,11 @@ async function cargarInicio() {
       .gte('fecha', fechaISO(sumarDias(hoy, -35))).lte('fecha', fechaISO(sumarDias(hoy, 35)))
       .order('fecha').order('id_sesion'),
     // Estado de cada jugador (lesión, wellness, carga)
-    calcularEstadoEquipo(idEquipo)
+    calcularEstadoEquipo(idEquipo),
+    // Resultados de test del mismo rango: para marcar los días de test
+    db.from('resultado').select('id_sesion, nombre_test, dni, sesion!inner(id_equipo, fecha)')
+      .eq('sesion.id_equipo', idEquipo)
+      .gte('sesion.fecha', fechaISO(sumarDias(hoy, -35))).lte('sesion.fecha', fechaISO(sumarDias(hoy, 35)))
   ]);
 
   // Si mientras cargaba se cambió de equipo o de pestaña, no pintamos nada
@@ -452,6 +456,7 @@ async function cargarInicio() {
 
   estado.proximas = proximas.data;
   estado.filasEquipo = equipo.filas;
+  if (!resultadosRango.error) guardarTestsPorSesion(resultadosRango.data);   // está en test.js
 
   // RPE de la última sesión ya hecha (antes de hoy): quién lo ha marcado
   const ultima = [...rango.data].reverse().find((s) => s.fecha < hoyISO && s.tipo !== 'individual');
@@ -623,11 +628,13 @@ function pintarProximaSesion(s) {
   );
   const etiquetas = crear('div', 'sesion-cabecera');
   etiquetas.appendChild(crear('span', 'tipo ' + s.tipo, NOMBRES_TIPO_SESION[s.tipo] ?? s.tipo));
+  if (esSesionDeTest(s)) etiquetas.appendChild(crear('span', 'tipo test', 'Día de test'));
   if (s.duracion_min) etiquetas.appendChild(crear('span', 'pastilla-dato', `${s.duracion_min} min`));
   etiquetas.appendChild(crear('span', 'pastilla-dato', `${tareas.length} ${tareas.length === 1 ? 'tarea' : 'tareas'}`));
   cabecera.append(cuando, etiquetas);
 
   const titulo = crear('h3', 'proxima-titulo', s.objetivo || 'Sesión sin título');
+  const bloqueTest = bloqueTestsSesion(s);
 
   // Interruptor: ¿la ven los jugadores? (se guarda al momento)
   const visible = crear('label', 'interruptor interruptor-proxima');
@@ -669,7 +676,36 @@ function pintarProximaSesion(s) {
   duplicar.addEventListener('click', () => abrirDuplicar(s));
   acciones.append(abrir, editar, duplicar);
 
-  caja.append(cabecera, titulo, visible, cuerpo, acciones);
+  caja.append(cabecera, titulo);
+  if (bloqueTest) caja.appendChild(bloqueTest);
+  caja.append(visible, cuerpo, acciones);
+}
+
+// Recuadro «Test de esta sesión»: qué test tiene, cuántos jugadores están
+// apuntados y botón para apuntar resultados (null si no es día de test)
+function bloqueTestsSesion(s) {
+  const tests = testsDeSesion(s);
+  if (!tests.length) return null;
+  const caja = crear('div', 'bloque-test');
+  const cab = crear('div', 'bloque-test-cabecera');
+  cab.appendChild(crear('strong', null, tests.length === 1 ? 'Test de esta sesión' : `${tests.length} test en esta sesión`));
+  if (s.fecha <= fechaISO(new Date())) {
+    const pendiente = tests.find((t) => !t.jugadores) ?? tests[0];
+    const apuntar = crear('button', 'boton', 'Apuntar resultados');
+    apuntar.type = 'button';
+    apuntar.addEventListener('click', () => abrirApuntar(pendiente.nombre, s.id_sesion));
+    cab.appendChild(apuntar);
+  }
+  caja.appendChild(cab);
+  const lista = crear('div', 'lista-test-sesion');
+  for (const t of tests) {
+    const item = crear('span', 'test-sesion ' + (t.jugadores ? 'hecho' : 'pendiente'));
+    item.append(crear('strong', null, t.nombre),
+      crear('span', null, t.jugadores ? `${t.jugadores} ${t.jugadores === 1 ? 'jugador' : 'jugadores'}` : 'sin resultados'));
+    lista.appendChild(item);
+  }
+  caja.appendChild(lista);
+  return caja;
 }
 
 // Las 4 siguientes, en pequeño (fecha y título)
@@ -688,7 +724,11 @@ function pintarSiguientes(sesiones) {
       crear('span', 'dia-numero', fecha.getDate()),
       crear('span', 'dia-mes', fecha.toLocaleDateString('es-ES', { month: 'short' }).replace('.', ''))
     );
-    fila.append(dia, crear('span', 'sesion-titulo', s.objetivo || 'Sin título'), crear('span', 'flecha', '›'));
+    const titulo = crear('span', 'siguiente-titulo');
+    if (esSesionDeTest(s)) titulo.appendChild(crear('span', 'marca-test', 'Test'));
+    titulo.appendChild(crear('span', 'sesion-titulo', s.objetivo || 'Sin título'));
+    if (esSesionDeTest(s)) fila.classList.add('con-test');
+    fila.append(dia, titulo, crear('span', 'flecha', '›'));
     fila.addEventListener('click', () => abrirSesionDia(s.fecha));
     lista.appendChild(fila);
   }
@@ -712,7 +752,12 @@ function pintarSemanaActual(sesiones) {
     if (dia < hoyISO) b.classList.add('pasado');
     b.title = delDia.length ? delDia.map((s) => s.objetivo || NOMBRES_TIPO_SESION[s.tipo]).join(' · ') : 'Sin sesión';
     const puntos = crear('span', 'tira-puntos');
-    for (const s of delDia) puntos.appendChild(crear('span', 'tira-punto ' + s.tipo));
+    for (const s of delDia) puntos.appendChild(crear('span', 'tira-punto ' + (esSesionDeTest(s) ? 'test' : s.tipo)));
+    if (delDia.some(esSesionDeTest)) {
+      b.classList.add('con-test');
+      b.appendChild(crear('span', 'tira-marca-test', 'Test'));
+      b.title = 'Día de test · ' + b.title;
+    }
     b.append(
       crear('span', 'tira-letra', fecha.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '').slice(0, 2)),
       crear('span', 'tira-numero', fecha.getDate()),
@@ -721,6 +766,18 @@ function pintarSemanaActual(sesiones) {
     b.style.setProperty('--i', tira.children.length);   // para que entren uno detrás de otro
     b.addEventListener('click', () => abrirSesionDia(dia));
     tira.appendChild(b);
+  }
+
+  // Leyenda de los puntos
+  if (!$('leyenda-tira')) {
+    const leyenda = crear('div', 'leyenda-tira');
+    leyenda.id = 'leyenda-tira';
+    for (const [clase, nombre] of [['entrenamiento', 'Entrenamiento'], ['test', 'Test'], ['partido', 'Partido']]) {
+      const item = crear('span');
+      item.append(crear('span', 'tira-punto ' + clase), document.createTextNode(nombre));
+      leyenda.appendChild(item);
+    }
+    tira.after(leyenda);
   }
 
   // Minutos de esta semana y de la anterior
@@ -1055,6 +1112,13 @@ async function cargarDia() {
   if (error) return mensaje('mensaje-dia', explicarError(error));
 
   estado.sesionesDia = data;
+  // Resultados de test de las sesiones de ese día (para marcarlas como día de test)
+  if (data.length) {
+    const { data: res, error: errRes } = await db.from('resultado').select('id_sesion, nombre_test, dni')
+      .in('id_sesion', data.map((s) => s.id_sesion));
+    if (!errRes) guardarTestsPorSesion(res);
+    if (estado.diaSesion !== dia || estado.pestana !== 'sesion') return;
+  }
   pintarDia();
 }
 
@@ -1109,6 +1173,7 @@ function pintarDia() {
     const titulos = crear('div');
     const etiquetas = crear('div', 'sesion-cabecera');
     etiquetas.appendChild(crear('span', 'tipo ' + s.tipo, NOMBRES_TIPO_SESION[s.tipo] ?? s.tipo));
+    if (esSesionDeTest(s)) etiquetas.appendChild(crear('span', 'tipo test', 'Día de test'));
     if (sesiones.length > 1) etiquetas.appendChild(crear('span', 'sesion-meta', `Sesión ${n + 1} de ${sesiones.length}`));
     titulos.append(etiquetas, crear('h3', null, s.objetivo || 'Sesión sin título'));
     const datos = [];
@@ -1121,6 +1186,8 @@ function pintarDia() {
     editar.addEventListener('click', () => abrirEditor(estado.diaSesion, sesiones, s));
     cabecera.append(titulos, editar);
     tarjeta.appendChild(cabecera);
+    const bloqueTest = bloqueTestsSesion(s);
+    if (bloqueTest) tarjeta.appendChild(bloqueTest);
 
     // Tareas agrupadas por tipo
     const tareas = tareasDeSesion(s);

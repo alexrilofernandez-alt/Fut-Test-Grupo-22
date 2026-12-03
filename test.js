@@ -102,6 +102,16 @@ function mejoraPct(a, b, def) {
 async function cargarTest() {
   const idEquipo = estado.equipoActual;
   mensaje('mensaje-test', '');
+  const error = await prepararTest(idEquipo);
+  if (estado.equipoActual !== idEquipo || estado.pestana !== 'test') return;
+  if (error) return mensaje('mensaje-test', explicarError(error));
+  pintarVistaTest();
+}
+
+// Carga los datos de la pestaña Test sin pintarlos (también se usa para
+// apuntar resultados desde Inicio o desde la pestaña Sesión).
+// Devuelve el error si algo falla.
+async function prepararTest(idEquipo = estado.equipoActual) {
 
   // Asegura que la batería de serie está en el catálogo (solo añade las que falten)
   if (!estado.bateriaRevisada) {
@@ -123,9 +133,9 @@ async function cargarTest() {
       .order('fecha', { ascending: false })
   ]);
 
-  if (estado.equipoActual !== idEquipo || estado.pestana !== 'test') return;
+  if (estado.equipoActual !== idEquipo) return null;
   const fallo = [catalogo, jugadores, resultados, sesiones].find((r) => r.error);
-  if (fallo) return mensaje('mensaje-test', explicarError(fallo.error));
+  if (fallo) return fallo.error;
 
   estado.test = {
     ...(estado.test ?? {}),
@@ -135,8 +145,9 @@ async function cargarTest() {
     sesiones: sesiones.data
   };
   estado.test.tomas = agruparTomas(resultados.data);
+  estado.test.idEquipo = idEquipo;
   if (!estado.test.elegido) estado.test.elegido = 'CMJ';
-  pintarVistaTest();
+  return null;
 }
 
 // Agrupa los resultados en "tomas": un jugador, un test, una sesión.
@@ -221,8 +232,59 @@ function selectorTests(alElegir) {
 // ---------------------------------------------------------------------
 $('boton-apuntar').addEventListener('click', () => abrirApuntar());
 
-function abrirApuntar(nombreTest = estado.test?.elegido ?? 'CMJ') {
-  if (!estado.test) return;
+// ---------------------------------------------------------------------
+// DÍAS DE TEST EN EL CALENDARIO
+// Una sesión es «de test» si ya tiene resultados apuntados o si su objetivo
+// nombra algún test (p. ej. «Test iniciales: CMJ, sprint 10 y 30 m y 505»).
+// estado.testsPorSesion: id_sesion -> Map(nombre del test -> nº de jugadores)
+// ---------------------------------------------------------------------
+function guardarTestsPorSesion(filas) {
+  if (!estado.testsPorSesion) estado.testsPorSesion = new Map();
+  const nuevos = new Map();
+  for (const r of filas) {
+    if (!nuevos.has(r.id_sesion)) nuevos.set(r.id_sesion, new Map());
+    const porTest = nuevos.get(r.id_sesion);
+    if (!porTest.has(r.nombre_test)) porTest.set(r.nombre_test, new Set());
+    porTest.get(r.nombre_test).add(r.dni);
+  }
+  for (const [id, porTest] of nuevos) {
+    estado.testsPorSesion.set(id, new Map([...porTest].map(([t, dnis]) => [t, dnis.size])));
+  }
+}
+
+// Test que nombra el objetivo de una sesión
+function testsEnObjetivo(objetivo) {
+  const txt = (objetivo ?? '').toLowerCase();
+  if (!/test|cmj|\bsj\b|505|yo-?yo|abalakov|rsa|1rm|n[oó]rdico|sprint \d/.test(txt)) return [];
+  const lista = [];
+  if (/\bcmj\b/.test(txt)) lista.push('CMJ');
+  if (/\bsj\b/.test(txt)) lista.push('SJ');
+  if (/abalakov/.test(txt)) lista.push('Abalakov');
+  if (/salto horizontal/.test(txt)) lista.push('Salto horizontal');
+  if (/sprint[^.]*\b10\b/.test(txt)) lista.push('Sprint 10 m');
+  if (/sprint[^.]*\b30 m/.test(txt)) lista.push('Sprint 30 m');
+  if (/505/.test(txt)) lista.push('505');
+  if (/yo-?yo/.test(txt)) lista.push('Yo-Yo IR1');
+  if (/\brsa\b/.test(txt) && /test/.test(txt)) lista.push('RSA 6×30 m');
+  if (/1rm/.test(txt)) lista.push('1RM sentadilla');
+  if (/test[^.]*n[oó]rdico/.test(txt)) lista.push('Nórdico');
+  return lista;
+}
+
+// Test de una sesión: { nombre, jugadores } (jugadores = 0 si aún no hay resultados)
+function testsDeSesion(s) {
+  const apuntados = estado.testsPorSesion?.get(s.id_sesion) ?? new Map();
+  const nombres = [...new Set([...testsEnObjetivo(s.objetivo), ...apuntados.keys()])];
+  return nombres.map((n) => ({ nombre: n, jugadores: apuntados.get(n) ?? 0 }));
+}
+const esSesionDeTest = (s) => testsDeSesion(s).length > 0 || /^test\b/i.test(s.objetivo ?? '');
+
+// idSesion: sesión que sale elegida (por ejemplo, al apuntar desde un día de test)
+async function abrirApuntar(nombreTest = estado.test?.elegido ?? 'CMJ', idSesion = null) {
+  if (!estado.test || estado.test.idEquipo !== estado.equipoActual) {
+    const error = await prepararTest();
+    if (error) return avisoFlotante(explicarError(error), 'error');
+  }
   mensaje('mensaje-apuntar', '');
 
   // Test
@@ -243,6 +305,7 @@ function abrirApuntar(nombreTest = estado.test?.elegido ?? 'CMJ') {
   }
   const deHoy = estado.test.sesiones.find((s) => s.fecha === hoy);
   selSesion.value = deHoy ? String(deHoy.id_sesion) : 'nueva';
+  if (idSesion && estado.test.sesiones.some((s) => s.id_sesion === idSesion)) selSesion.value = String(idSesion);
 
   pintarTablaApuntar();
   $('dialogo-apuntar').showModal();
@@ -353,7 +416,9 @@ $('form-apuntar').addEventListener('submit', async (e) => {
     estado.test.elegido = def.nombre;
     const jugadores = new Set(guardar.map((g) => g.dni)).size;
     avisoFlotante(`${def.nombre}: resultados de ${jugadores} ${jugadores === 1 ? 'jugador' : 'jugadores'} guardados`);
-    await cargarTest();
+    // Vuelve a cargar lo que se esté viendo (Test, Inicio o el día)
+    if (estado.pestana === 'test') await cargarTest();
+    else { await prepararTest(); await refrescar(); }
   } catch (error) {
     mensaje('mensaje-apuntar', error.message && !error.code ? error.message : explicarError(error));
   } finally {
