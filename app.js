@@ -325,12 +325,6 @@ async function cargarEquipos() {
 
 // Nombre y datos del equipo elegido en la cabecera
 function pintarEquipo() {
-  // Fecha de hoy, en grande a la derecha de la cabecera
-  const hoy = new Date();
-  $('hoy-dia-semana').textContent = hoy.toLocaleDateString('es-ES', { weekday: 'long' });
-  $('hoy-dia').textContent = hoy.getDate();
-  $('hoy-mes').textContent = hoy.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-
   const eq = estado.equipos.find((e) => e.id_equipo === estado.equipoActual);
   $('nombre-equipo').textContent = eq.nombre;
   $('datos-equipo').textContent =
@@ -719,7 +713,7 @@ $('cal-siguiente').addEventListener('click', () => {
   cargarCalendario();
 });
 
-// Próximo partido, debajo de la fecha de la cabecera
+// Próximo partido: pastilla pequeña debajo del nombre del equipo
 function pintarProximoPartido(partido) {
   const caja = $('proximo-partido');
   if (!partido) { caja.hidden = true; return; }
