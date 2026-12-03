@@ -1058,11 +1058,81 @@ h2 { font-weight: 800; font-size: 1.9rem; letter-spacing: 0; }
 .tabla-apuntar .dorsal { width: 26px; height: 26px; font-size: .75rem; }
 
 @media (max-width: 600px) {
-  .subpestanas span { padding: .5rem .3rem; font-size: .8rem; }
+  .subpestanas span { padding: .5rem .2rem; font-size: .74rem; white-space: nowrap; }
   .chips-test { flex-wrap: nowrap; overflow-x: auto; margin: 0 -.85rem; padding: 0 .85rem .2rem; scrollbar-width: none; }
   .chips-test::-webkit-scrollbar { display: none; }
   .chip-test { flex: none; }
   .tabla-apuntar input { width: 5rem; }
   .tabla-test th, .tabla-test td { padding: .55rem .35rem; font-size: .85rem; }
   .apuntar-tabla { max-height: none; }
+}
+
+/* ---------- Test: antes / después, por jugador y equipo ---------- */
+.barra-ficha { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.barra-ficha select { width: auto; min-width: 220px; font-weight: 700; }
+.ficha-jugador { display: grid; gap: 1.1rem; }
+.ficha-jugador h3 { font-family: var(--display); font-size: 1.4rem; margin: 0 0 .5rem; }
+.ficha-jugador h4 { margin: .6rem 0 .35rem; font-size: .9rem; color: var(--texto-suave); }
+.radar { max-width: 420px; margin: 0 auto; }
+.radar .eje-texto { font-size: 12.5px; }
+
+.lista-fd { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.lista-fd li { display: grid; gap: .1rem; padding: .55rem .75rem; border-radius: 12px; border-left: 3px solid; background: rgba(4, 11, 28, .3); }
+.lista-fd li.fuerte { border-color: var(--bien); }
+.lista-fd li.debil { border-color: var(--medio); }
+.lista-fd li.nada { border-color: var(--borde-fuerte); color: var(--texto-suave); }
+.lista-fd strong { color: var(--texto-fuerte); }
+.lista-fd span { font-size: .82rem; color: var(--texto-suave); }
+
+.rejilla-indicadores { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.indicador { display: grid; gap: .15rem; padding: .8rem .9rem; border-radius: 14px; background: rgba(4, 11, 28, .3); border: 1px solid var(--borde); border-top: 3px solid var(--borde-fuerte); }
+.indicador.bien { border-top-color: var(--bien); }
+.indicador.medio { border-top-color: var(--medio); }
+.indicador.alto { border-top-color: var(--alto); }
+.indicador-nombre { font-size: .8rem; font-weight: 700; color: var(--texto-suave); }
+.indicador-valor { font-family: var(--display); font-size: 1.7rem; font-weight: 800; color: var(--texto-fuerte); line-height: 1.1; }
+.indicador-texto { font-size: .8rem; color: var(--texto-suave); line-height: 1.45; }
+
+.recomendacion { display: grid; gap: .4rem; padding: .7rem 0; border-top: 1px solid var(--borde); }
+.recomendacion:first-of-type { border-top: none; padding-top: 0; }
+.recomendacion strong { color: var(--texto-fuerte); }
+
+.tabla-cruces .valor-cruce { font-weight: 700; padding: .15rem .45rem; border-radius: 8px; cursor: help; white-space: nowrap; }
+.valor-cruce.medio { background: var(--medio-fondo); color: var(--medio); }
+.valor-cruce.alto { background: var(--alto-fondo); color: var(--alto); }
+.valor-cruce.bien, .valor-cruce.neutro { color: var(--texto-fuerte); }
+.enlace-jugador { cursor: pointer; text-decoration: underline; text-decoration-color: var(--borde-fuerte); text-underline-offset: 3px; }
+.tabla-posiciones td, .tabla-cruces td { white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .barra-ficha select { flex: 1; min-width: 0; }
+  .rejilla-indicadores { grid-template-columns: 1fr 1fr; }
+  .indicador-valor { font-size: 1.35rem; }
+}
+
+/* ---------- Informe imprimible (solo al pulsar «Informe en PDF») ---------- */
+.informe-imprimir { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body.imprimiendo > :not(#informe-imprimir) { display: none !important; }
+  body.imprimiendo { background: #fff !important; color: #10204a; padding: 0; }
+  html { background: #fff !important; }
+  body.imprimiendo .informe-imprimir { display: block; font-size: 10.5pt; }
+  .informe-imprimir * { color: #10204a !important; box-shadow: none !important; backdrop-filter: none !important; animation: none !important; }
+  .informe-imprimir .tarjeta { background: #f3f7ff !important; border: 1px solid #d6e2f5 !important; break-inside: avoid; padding: 10pt; }
+  .informe-imprimir .informe-cabecera { border-bottom: 3px solid #1d4ed8; padding-bottom: 8pt; margin-bottom: 12pt; }
+  .informe-imprimir h1 { font-family: var(--display); font-size: 28pt; margin: 2pt 0; color: #0b1d44 !important; }
+  .informe-imprimir .informe-equipo { margin: 0; color: #1d4ed8 !important; font-weight: 700; }
+  .informe-imprimir .informe-datos { margin: 0; }
+  .informe-imprimir .rejilla-graficas { grid-template-columns: 1fr 1fr; }
+  .informe-imprimir .ayuda, .informe-imprimir .indicador-texto, .informe-imprimir span { color: #42557a !important; }
+  .informe-imprimir .indicador, .informe-imprimir .lista-fd li { background: #fff !important; }
+  .informe-imprimir .rejilla-indicadores { grid-template-columns: 1fr 1fr 1fr; }
+  .informe-imprimir .tarea { background: #e3edff !important; border-color: #c7d7f5 !important; }
+  .informe-imprimir .svg-grafica .eje-texto { fill: #42557a; }
+  .informe-imprimir .svg-grafica .rejilla { stroke: #c7d7f5; }
+  .informe-imprimir .svg-grafica .linea-media { stroke: #42557a; }
+  .informe-imprimir table th { background: transparent; color: #42557a !important; }
+  .informe-imprimir .cambio.mejora { color: #0e7490 !important; }
+  .informe-imprimir .cambio.empeora { color: #b91c1c !important; }
 }

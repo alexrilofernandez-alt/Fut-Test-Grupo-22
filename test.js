@@ -190,8 +190,7 @@ function pintarVistaTest() {
   }
   const vista = vistaTest();
   if (vista === 'test') pintarPorTest(caja);
-  else if (typeof VISTAS_TEST !== 'undefined' && VISTAS_TEST[vista]) VISTAS_TEST[vista](caja);
-  else caja.appendChild(vacioTest('Muy pronto', 'Esta vista llega en la siguiente entrega.'));
+  else VISTAS_TEST[vista](caja);   // las otras vistas están más abajo
 }
 
 function vacioTest(titulo, texto, boton) {
@@ -605,3 +604,626 @@ function elementoLeyenda(color, nombre) {
 // En el móvil las gráficas se dibujan más estrechas para que el texto no quede diminuto
 const esMovil = () => window.matchMedia('(max-width: 600px)').matches;
 const recortar = (txt, n) => txt.length > n ? txt.slice(0, n - 1) + '…' : txt;
+
+// =====================================================================
+// 6. CÁLCULOS PARA LOS ANÁLISIS
+// =====================================================================
+
+// Último valor de un test para un jugador (null si no tiene)
+function ultimaToma(nombreTest, dni) {
+  const tomas = estado.test.tomas.filter((t) => t.test === nombreTest && t.dni === dni && t.valor != null);
+  return tomas.at(-1) ?? null;
+}
+
+// Primera y última toma de un jugador en un test (para antes / después)
+function inicialFinal(nombreTest, dni) {
+  const tomas = estado.test.tomas.filter((t) => t.test === nombreTest && t.dni === dni && t.valor != null);
+  if (tomas.length < 2) return null;
+  return { inicial: tomas[0], final: tomas.at(-1) };
+}
+
+const mediaDe = (v) => v.reduce((a, b) => a + b, 0) / v.length;
+const desviacion = (v) => { const m = mediaDe(v); return Math.sqrt(v.reduce((s, x) => s + (x - m) ** 2, 0) / (v.length - 1)); };
+
+// Puntuación z de cada jugador en un test (última toma), con el signo
+// cambiado si "menos es mejor": siempre + = mejor que la media del equipo
+function puntuacionesZ(nombreTest) {
+  const def = definicionTest(nombreTest);
+  const vals = estado.test.jugadores.map((j) => [j.dni, ultimaToma(nombreTest, j.dni)?.valor]).filter(([, v]) => v != null);
+  if (vals.length < 3) return null;
+  const nums = vals.map(([, v]) => v);
+  const m = mediaDe(nums), sd = desviacion(nums);
+  if (!sd) return null;
+  return { media: m, sd, z: new Map(vals.map(([dni, v]) => [dni, (def.mas_es_mejor ? 1 : -1) * (v - m) / sd])) };
+}
+
+// Cambio mínimo que importa (SWC): 0,2 × desviación entre jugadores en la
+// primera toma (Hopkins). Por debajo, el cambio puede ser solo ruido.
+function cambioMinimo(nombreTest) {
+  const iniciales = estado.test.jugadores.map((j) => inicialFinal(nombreTest, j.dni)?.inicial.valor).filter((v) => v != null);
+  if (iniciales.length < 3) return null;
+  return 0.2 * desviacion(iniciales);
+}
+
+// Indicadores que salen de cruzar test (para un jugador). Cada uno:
+// { clave, nombre, valor, texto, nivel: 'bien' | 'medio' | 'alto' | 'neutro', unidad }
+function indicadoresJugador(j) {
+  const v = (t) => ultimaToma(t, j.dni);
+  const lados = (t) => { const tm = v(t); return tm ? [tm.valores['tiempo|derecha'] ?? tm.valores['fuerza|derecha'], tm.valores['tiempo|izquierda'] ?? tm.valores['fuerza|izquierda']] : [null, null]; };
+  const lista = [];
+  const fmt = (n, d = 1) => n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  // Déficit de cambio de dirección = 505 − sprint 10 m
+  const c505 = v('505'), s10 = v('Sprint 10 m'), s30 = v('Sprint 30 m');
+  if (c505 && s10) {
+    const deficit = c505.valor - s10.valor;
+    lista.push({ clave: 'deficit', nombre: 'Déficit de cambio de dirección', valor: deficit, unidad: 's', formato: fmt(deficit, 2) + ' s',
+      texto: 'Tiempo del 505 menos el del sprint de 10 m. Cuanto más alto, más tiempo pierde frenando y girando, aunque sea rápido en línea recta.' });
+  }
+  // Perfil de velocidad: aceleración (0-10) y velocidad punta (10-30)
+  if (s10 && s30 && s30.valor > s10.valor) {
+    const tramo = s30.valor - s10.valor;
+    const kmh = 20 / tramo * 3.6;
+    lista.push({ clave: 'vmax', nombre: 'Velocidad punta (10-30 m)', valor: kmh, unidad: 'km/h', formato: fmt(kmh) + ' km/h',
+      texto: `Tramo de 10 a 30 m en ${fmt(tramo, 2)} s. La aceleración es el sprint de 10 m (${fmt(s10.valor, 2)} s).` });
+  }
+  // Índice elástico (CMJ vs SJ) y de brazos (Abalakov vs CMJ)
+  const cmj = v('CMJ'), sj = v('SJ'), aba = v('Abalakov');
+  if (cmj && sj && sj.valor) {
+    const ie = (cmj.valor - sj.valor) / sj.valor * 100;
+    lista.push({ clave: 'elastico', nombre: 'Índice elástico', valor: ie, unidad: '%', formato: fmt(ie) + ' %',
+      nivel: ie < 5 ? 'medio' : ie > 20 ? 'medio' : 'bien',
+      texto: ie < 5 ? 'Aprovecha poco el rebote (orientativo: menos del 5 %). Pliometría.'
+        : ie > 20 ? 'Buen rebote, pero poca fuerza sin él (orientativo: más del 20 %). Fuerza máxima.'
+        : 'Aprovechamiento del rebote dentro de lo habitual (5-20 %).' });
+  }
+  if (aba && cmj && cmj.valor) {
+    const ib = (aba.valor - cmj.valor) / cmj.valor * 100;
+    lista.push({ clave: 'brazos', nombre: 'Índice de brazos', valor: ib, unidad: '%', formato: fmt(ib) + ' %',
+      nivel: ib < 5 ? 'medio' : 'bien',
+      texto: ib < 5 ? 'Los brazos apenas le ayudan a saltar (orientativo: menos del 5 %). Coordinación del braceo.' : 'Coordina bien los brazos en el salto.' });
+  }
+  // Fuerza relativa: 1RM / peso
+  const rm = v('1RM sentadilla');
+  if (rm && j.peso_kg) {
+    const rel = rm.valor / j.peso_kg;
+    lista.push({ clave: 'fuerza_rel', nombre: 'Fuerza relativa', valor: rel, unidad: '× peso', formato: fmt(rel, 2) + ' × peso',
+      nivel: rel < 1.5 ? 'medio' : 'bien',
+      texto: rel < 1.5 ? 'Menos de 1,5 veces su peso en sentadilla (orientativo para futbolistas): margen para ganar fuerza.' : 'Fuerza máxima adecuada para su peso.' });
+  }
+  // VO2máx estimado desde el Yo-Yo IR1 (Bangsbo et al., 2008)
+  const yy = v('Yo-Yo IR1');
+  if (yy) {
+    const vo2 = yy.valor * 0.0084 + 36.4;
+    lista.push({ clave: 'vo2', nombre: 'VO2máx estimado', valor: vo2, unidad: 'ml/kg/min', formato: fmt(vo2) + ' ml/kg/min',
+      texto: 'Calculado con la distancia del Yo-Yo IR1 (distancia × 0,0084 + 36,4). Es una estimación.' });
+  }
+  // Fatiga en sprints repetidos
+  const rsa = v('RSA 6×30 m');
+  if (rsa && rsa.valores['mejor|bilateral']) {
+    const dec = (rsa.valores['media|bilateral'] / rsa.valores['mejor|bilateral'] - 1) * 100;
+    lista.push({ clave: 'rsa', nombre: 'Fatiga en sprints repetidos', valor: dec, unidad: '%', formato: fmt(dec) + ' %',
+      nivel: dec > 8 ? 'alto' : dec > 5 ? 'medio' : 'bien',
+      texto: dec > 8 ? 'Pierde mucho de un sprint a otro (más del 8 %, orientativo).' : dec > 5 ? 'Pérdida moderada entre sprints (5-8 %).' : 'Mantiene bien la velocidad entre sprints (menos del 5 %).' });
+  }
+  // Asimetrías derecha / izquierda (505 y nórdico)
+  for (const [test, nombre] of [['505', 'Asimetría en el 505'], ['Nórdico', 'Asimetría en el nórdico']]) {
+    const [d, i] = lados(test);
+    if (d == null || i == null) continue;
+    const asim = Math.abs(d - i) / Math.max(d, i) * 100;
+    const masBajo = definicionTest(test).mas_es_mejor ? (d < i ? 'derecha' : 'izquierda') : (d > i ? 'derecha' : 'izquierda');
+    lista.push({ clave: 'asim_' + test, nombre, valor: asim, unidad: '%', formato: fmt(asim) + ' %',
+      nivel: asim > 15 ? 'alto' : asim > 10 ? 'medio' : 'bien', ladoDebil: masBajo,
+      texto: asim > 10 ? `La pierna ${masBajo} rinde menos (${asim > 15 ? 'más del 15 %: riesgo' : '10-15 %: vigilar'}).` : 'Diferencia entre piernas pequeña (menos del 10 %).' });
+  }
+
+  // Indicadores sin umbral propio: se comparan con el equipo
+  for (const ind of lista) {
+    if (ind.nivel) continue;
+    const delEquipo = estado.test.jugadores.map((o) => indicadoresSimples(o)[ind.clave]).filter((x) => x != null);
+    if (delEquipo.length < 3) { ind.nivel = 'neutro'; continue; }
+    const m = mediaDe(delEquipo), sd = desviacion(delEquipo) || 1;
+    const z = (ind.valor - m) / sd * (ind.clave === 'deficit' ? -1 : 1);   // en el déficit, menos es mejor
+    ind.nivel = z <= -0.5 ? 'medio' : 'bien';
+    ind.texto += z <= -0.5 ? ' Por debajo del equipo.' : z >= 0.5 ? ' Por encima del equipo.' : ' En la media del equipo.';
+  }
+  return lista;
+}
+
+// Versión rápida (solo números) para comparar con el resto del equipo
+function indicadoresSimples(j) {
+  const v = (t) => ultimaToma(t, j.dni)?.valor;
+  const out = {};
+  if (v('505') != null && v('Sprint 10 m') != null) out.deficit = v('505') - v('Sprint 10 m');
+  if (v('Sprint 10 m') != null && v('Sprint 30 m') > v('Sprint 10 m')) out.vmax = 20 / (v('Sprint 30 m') - v('Sprint 10 m')) * 3.6;
+  if (v('Yo-Yo IR1') != null) out.vo2 = v('Yo-Yo IR1') * 0.0084 + 36.4;
+  return out;
+}
+
+// Puntos fuertes y débiles: z ≥ 0,5 fuerte; z ≤ −0,5 débil
+function fuertesYDebiles(dni) {
+  const fuertes = [], debiles = [];
+  for (const nombre of nombresConDatos()) {
+    const pz = puntuacionesZ(nombre);
+    const z = pz?.z.get(dni);
+    if (z == null) continue;
+    const item = { test: nombre, z, valor: ultimaToma(nombre, dni).valor, media: pz.media };
+    if (z >= 0.5) fuertes.push(item);
+    else if (z <= -0.5) debiles.push(item);
+  }
+  fuertes.sort((a, b) => b.z - a.z);
+  debiles.sort((a, b) => a.z - b.z);
+  return { fuertes, debiles };
+}
+const nombresConDatos = () => [...new Set(estado.test.tomas.map((t) => t.test))];
+
+// Ejercicios recomendados para cada punto débil (tareas del catálogo de la app)
+const EJERCICIOS_POR_DEBILIDAD = {
+  'CMJ': ['Saltos con contramovimiento', 'Saltos al cajón', 'Sentadilla'],
+  'SJ': ['Sentadilla', 'Hip thrust', 'Saltos al cajón'],
+  'Abalakov': ['Saltos con contramovimiento', 'Saltos al cajón'],
+  'Salto horizontal': ['Hip thrust', 'Aceleraciones', 'Saltos al cajón'],
+  'Sprint 10 m': ['Aceleraciones', 'Hip thrust'],
+  'Sprint 30 m': ['Sprint lanzado', 'Aceleraciones'],
+  '505': ['Cambio de dirección 505', 'Cambios de dirección en zigzag', 'Zancada búlgara'],
+  'Yo-Yo IR1': ['HIIT 4×4′', 'Intermitente 15-15', 'Juego reducido 4c4'],
+  'RSA 6×30 m': ['Sprint repetido (RSA)', 'Intermitente 15-15'],
+  '1RM sentadilla': ['Sentadilla', 'Peso muerto rumano'],
+  'Nórdico': ['Nórdico de isquiotibiales', 'Peso muerto rumano']
+};
+
+function recomendaciones(j) {
+  const recs = [];   // { motivo, ejercicios: [] }
+  const { debiles } = fuertesYDebiles(j.dni);
+  for (const d of debiles) {
+    if (EJERCICIOS_POR_DEBILIDAD[d.test]) recs.push({ motivo: `${d.test} por debajo del equipo`, ejercicios: EJERCICIOS_POR_DEBILIDAD[d.test] });
+  }
+  for (const ind of indicadoresJugador(j)) {
+    if (ind.nivel === 'bien' || ind.nivel === 'neutro') continue;
+    if (ind.clave === 'deficit') recs.push({ motivo: 'Pierde tiempo al cambiar de dirección', ejercicios: ['Cambio de dirección 505', 'Zancada búlgara', 'Copenhague de aductores'] });
+    if (ind.clave === 'vmax') recs.push({ motivo: 'Velocidad punta por debajo del equipo', ejercicios: ['Sprint lanzado'] });
+    if (ind.clave === 'elastico' && ind.valor < 5) recs.push({ motivo: 'Aprovecha poco el rebote', ejercicios: ['Drop jump', 'Saltos al cajón'] });
+    if (ind.clave === 'elastico' && ind.valor > 20) recs.push({ motivo: 'Poca fuerza sin rebote', ejercicios: ['Sentadilla', 'Hip thrust'] });
+    if (ind.clave === 'brazos') recs.push({ motivo: 'Coordinación del braceo', ejercicios: ['Saltos con contramovimiento'] });
+    if (ind.clave === 'fuerza_rel') recs.push({ motivo: 'Fuerza máxima baja para su peso', ejercicios: ['Sentadilla', 'Peso muerto rumano'] });
+    if (ind.clave === 'vo2') recs.push({ motivo: 'Resistencia aeróbica por debajo del equipo', ejercicios: ['HIIT 4×4′', 'Intermitente 15-15'] });
+    if (ind.clave === 'rsa') recs.push({ motivo: ind.valor > 8 ? 'Mucha fatiga entre sprints' : 'Pierde algo de velocidad entre sprints', ejercicios: ['Sprint repetido (RSA)', 'Intermitente 15-15'] });
+    if (ind.clave === 'asim_505') recs.push({ motivo: `Asimetría en el 505 (pierna ${ind.ladoDebil})`, ejercicios: ['Zancada búlgara', 'Cambio de dirección 505'] });
+    if (ind.clave === 'asim_Nórdico') recs.push({ motivo: `Asimetría en isquios (pierna ${ind.ladoDebil})`, ejercicios: ['Nórdico de isquiotibiales', 'Peso muerto rumano'] });
+  }
+  // Sin repetir motivos
+  const vistos = new Set();
+  return recs.filter((r) => !vistos.has(r.motivo) && vistos.add(r.motivo));
+}
+
+// Carga acumulada (RPE × minutos) de cada jugador entre dos fechas
+async function cargarRealiza() {
+  if (estado.test.realiza) return estado.test.realiza;
+  const { data, error } = await db.from('realiza')
+    .select('dni, rpe, minutos, sesion!inner(fecha, id_equipo)')
+    .eq('sesion.id_equipo', estado.equipoActual);
+  estado.test.realiza = error ? [] : data;
+  return estado.test.realiza;
+}
+function cargaEntre(dni, desde, hasta) {
+  return (estado.test.realiza ?? [])
+    .filter((r) => r.dni === dni && r.rpe != null && r.minutos != null && r.sesion.fecha >= desde && r.sesion.fecha <= hasta)
+    .reduce((s, r) => s + r.rpe * r.minutos, 0);
+}
+
+function correlacion(xs, ys) {
+  const mx = mediaDe(xs), my = mediaDe(ys);
+  let num = 0, dx = 0, dy = 0;
+  xs.forEach((x, i) => { num += (x - mx) * (ys[i] - my); dx += (x - mx) ** 2; dy += (ys[i] - my) ** 2; });
+  return dx && dy ? num / Math.sqrt(dx * dy) : null;
+}
+
+// =====================================================================
+// 7. VISTA «ANTES / DESPUÉS»
+// =====================================================================
+async function pintarAntesDespues(caja) {
+  const def = definicionTest(estado.test.elegido);
+  caja.appendChild(selectorTests(pintarVistaTest));
+
+  const filas = estado.test.jugadores.map((j) => ({ j, par: inicialFinal(def.nombre, j.dni) })).filter((f) => f.par);
+  if (!filas.length) {
+    caja.appendChild(vacioTest(`Faltan tomas de ${def.nombre}`,
+      'Para comparar hace falta que cada jugador tenga al menos dos tomas de este test (por ejemplo, al principio y al final de la pretemporada).'));
+    return;
+  }
+
+  const swc = cambioMinimo(def.nombre);
+  for (const f of filas) {
+    f.cambioPct = mejoraPct(f.par.inicial.valor, f.par.final.valor, def);
+    const dif = (f.par.final.valor - f.par.inicial.valor) * (def.mas_es_mejor ? 1 : -1);   // + = mejor
+    f.grupo = swc == null ? (f.cambioPct > 0.5 ? 'mejora' : f.cambioPct < -0.5 ? 'empeora' : 'igual')
+      : dif > swc ? 'mejora' : dif < -swc ? 'empeora' : 'igual';
+  }
+  filas.sort((a, b) => b.cambioPct - a.cambioPct);
+
+  // Cifras
+  const cuenta = (g) => filas.filter((f) => f.grupo === g).length;
+  const cifras = crear('div', 'cifras');
+  cifras.append(
+    cifraTest('Mejoraron', cuenta('mejora'), 'cambio mayor que el mínimo que importa'),
+    cifraTest('Igual', cuenta('igual'), 'dentro del ruido de la medida'),
+    cifraTest('Empeoraron', cuenta('empeora'), 'han ido a peor'),
+    cifraTest('Cambio medio', `${mediaDe(filas.map((f) => f.cambioPct)).toLocaleString('es-ES', { maximumFractionDigits: 1 })} %`,
+      swc != null ? `Cambio mínimo que importa: ${conUnidad(swc, def)}` : 'Faltan jugadores para calcular el mínimo')
+  );
+  caja.appendChild(cifras);
+
+  // Barras dobles
+  const g1 = crear('div', 'tarjeta grafica');
+  g1.append(crear('h3', null, 'Primera y última toma'),
+    crear('p', 'ayuda', def.mas_es_mejor ? 'Más es mejor.' : 'Menos es mejor (tiempos).'),
+    graficaAntesDespues(filas, def));
+  const ley = crear('div', 'leyenda-grafica');
+  ley.append(elementoLeyenda(COLOR_SERIE_2, 'Primera toma'), elementoLeyenda(COLOR_SERIE, 'Última toma'));
+  g1.appendChild(ley);
+
+  // Carga vs mejora
+  const g2 = crear('div', 'tarjeta grafica');
+  g2.append(crear('h3', null, 'Carga frente a mejora'), crear('p', 'ayuda', 'Cargando la carga de entrenamiento…'));
+  const graficas = crear('div', 'rejilla-graficas');
+  graficas.append(g1, g2);
+  caja.appendChild(graficas);
+
+  // Tabla
+  const tarjeta = crear('div', 'tarjeta tabla-contenedor');
+  const tabla = document.createElement('table');
+  tabla.className = 'tabla-test';
+  tabla.innerHTML = '<thead><tr><th>Jugador</th><th class="numero">Primera</th><th class="numero">Última</th><th class="numero">Cambio</th><th>¿Real?</th></tr></thead>';
+  const tbody = document.createElement('tbody');
+  const NOMBRE_GRUPO = { mejora: 'Mejora real', igual: 'Dentro del ruido', empeora: 'Empeora' };
+  for (const f of filas) {
+    const tr = document.createElement('tr');
+    const nombre = crear('td');
+    nombre.append(crear('span', 'jugador-nombre', f.j.nombre_apellidos),
+      crear('span', 'jugador-datos', `${fechaCorta(f.par.inicial.fecha)} → ${fechaCorta(f.par.final.fecha)}`));
+    tr.append(nombre, crear('td', 'numero', conUnidad(f.par.inicial.valor, def)), crear('td', 'numero', conUnidad(f.par.final.valor, def)));
+    tr.appendChild(celdaCambio(f.cambioPct));
+    const real = crear('td');
+    real.appendChild(crear('span', 'etiqueta ' + ({ mejora: 'bien', igual: 'nada', empeora: 'alto' })[f.grupo], NOMBRE_GRUPO[f.grupo]));
+    tr.appendChild(real);
+    tbody.appendChild(tr);
+  }
+  tabla.appendChild(tbody);
+  tarjeta.appendChild(tabla);
+  caja.appendChild(tarjeta);
+
+  // La carga se pide aparte (puede tardar un poco)
+  await cargarRealiza();
+  g2.innerHTML = '';
+  g2.appendChild(crear('h3', null, 'Carga frente a mejora'));
+  const puntos = filas.map((f) => ({ etiqueta: f.j.nombre_apellidos, x: cargaEntre(f.j.dni, f.par.inicial.fecha, f.par.final.fecha), y: f.cambioPct }))
+    .filter((p) => p.x > 0);
+  if (puntos.length < 3) {
+    g2.appendChild(crear('p', 'ayuda', 'Hace falta que al menos 3 jugadores tengan RPE y minutos apuntados entre la primera y la última toma. Cuando los jugadores marquen su RPE, aquí verás si los que más entrenaron son los que más mejoraron.'));
+    return;
+  }
+  const r = correlacion(puntos.map((p) => p.x), puntos.map((p) => p.y));
+  const fuerza = r == null ? '' : Math.abs(r) < 0.3 ? 'débil' : Math.abs(r) < 0.6 ? 'moderada' : 'fuerte';
+  g2.append(
+    crear('p', 'ayuda', `Cada punto es un jugador: carga acumulada (RPE × minutos) entre las dos tomas y lo que mejoró. Relación ${fuerza} (r = ${r.toLocaleString('es-ES', { maximumFractionDigits: 2 })}). ${r > 0.3 ? 'Los que más entrenaron, más mejoraron.' : r < -0.3 ? 'Los que más cargaron mejoraron menos: revisa si hubo fatiga acumulada.' : 'La mejora no depende mucho de cuánto entrenaron.'}`),
+    graficaDispersion(puntos, def));
+}
+
+function fechaCorta(f) {
+  return aFecha(f).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
+}
+
+// Barras dobles horizontales: primera toma (índigo) y última (celeste)
+function graficaAntesDespues(filas, def) {
+  const movil = esMovil();
+  const fila = 40, izq = movil ? 100 : 150, der = movil ? 50 : 70, arriba = 4;
+  const ancho = movil ? 360 : 640, alto = arriba + filas.length * fila + 6;
+  const max = Math.max(...filas.flatMap((f) => [f.par.inicial.valor, f.par.final.valor])) * 1.05;
+  const x = (v) => izq + (v / max) * (ancho - izq - der);
+  const g = svg('svg', { viewBox: `0 0 ${ancho} ${alto}`, class: 'svg-grafica', role: 'img', 'aria-label': `Primera y última toma de ${def.nombre}` });
+  filas.forEach((f, i) => {
+    const y = arriba + i * fila;
+    g.appendChild(texto(izq - 10, y + fila / 2 + 4, recortar(f.j.nombre_apellidos, movil ? 13 : 20), { class: 'eje-texto', 'text-anchor': 'end' }));
+    const b1 = svg('rect', { x: izq, y: y + 6, width: Math.max(2, x(f.par.inicial.valor) - izq), height: 12, rx: 4, fill: COLOR_SERIE_2, class: 'barra', style: `--i:${i}` });
+    const b2 = svg('rect', { x: izq, y: y + 20, width: Math.max(2, x(f.par.final.valor) - izq), height: 12, rx: 4, fill: COLOR_SERIE, class: 'barra', style: `--i:${i}` });
+    g.append(conTitulo(b1, `${f.j.nombre_apellidos} · primera: ${conUnidad(f.par.inicial.valor, def)}`),
+      conTitulo(b2, `${f.j.nombre_apellidos} · última: ${conUnidad(f.par.final.valor, def)}`));
+    g.appendChild(texto(x(f.par.final.valor) + 6, y + 30, formatoValor(f.par.final.valor, def), { class: 'valor-texto' }));
+  });
+  return g;
+}
+
+// Dispersión: carga (x) frente a mejora % (y)
+function graficaDispersion(puntos, def) {
+  const movil = esMovil();
+  const ancho = movil ? 360 : 640, alto = 260, izq = 50, der = 16, arriba = 14, abajo = 40;
+  const xs = puntos.map((p) => p.x), ys = puntos.map((p) => p.y);
+  const x0 = 0, x1 = Math.max(...xs) * 1.08;
+  let y0 = Math.min(0, ...ys), y1 = Math.max(0, ...ys);
+  const m = (y1 - y0 || 1) * 0.15; y0 -= m; y1 += m;
+  const x = (v) => izq + (v - x0) / (x1 - x0) * (ancho - izq - der);
+  const y = (v) => arriba + (1 - (v - y0) / (y1 - y0)) * (alto - arriba - abajo);
+  const g = svg('svg', { viewBox: `0 0 ${ancho} ${alto}`, class: 'svg-grafica', role: 'img', 'aria-label': 'Carga frente a mejora' });
+  for (let i = 0; i <= 3; i++) {
+    const v = y0 + (y1 - y0) * i / 3;
+    g.appendChild(svg('line', { x1: izq, x2: ancho - der, y1: y(v), y2: y(v), class: 'rejilla' }));
+    g.appendChild(texto(izq - 8, y(v) + 4, v.toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' %', { class: 'eje-texto', 'text-anchor': 'end' }));
+  }
+  g.appendChild(svg('line', { x1: izq, x2: ancho - der, y1: y(0), y2: y(0), class: 'linea-media' }));
+  g.appendChild(texto((izq + ancho - der) / 2, alto - 8, 'Carga acumulada (RPE × min)', { class: 'eje-texto', 'text-anchor': 'middle' }));
+  for (const p of puntos) {
+    const c = svg('circle', { cx: x(p.x), cy: y(p.y), r: 7, fill: COLOR_SERIE, class: 'punto-serie' });
+    g.appendChild(conTitulo(c, `${p.etiqueta}: carga ${Math.round(p.x).toLocaleString('es-ES')} · cambio ${p.y.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %`));
+  }
+  return g;
+}
+
+// =====================================================================
+// 8. VISTA «POR JUGADOR» (e informe imprimible)
+// =====================================================================
+function pintarPorJugador(caja) {
+  const jugadores = estado.test.jugadores;
+  if (!estado.test.jugadorFicha || !jugadores.some((j) => j.dni === estado.test.jugadorFicha)) {
+    estado.test.jugadorFicha = jugadores[0].dni;
+  }
+  const j = jugadores.find((x) => x.dni === estado.test.jugadorFicha);
+
+  // Elegir jugador + informe
+  const barra = crear('div', 'barra-ficha');
+  const sel = document.createElement('select');
+  for (const o of jugadores) sel.appendChild(new Option((o.dorsal ? o.dorsal + ' · ' : '') + o.nombre_apellidos, o.dni, false, o.dni === j.dni));
+  sel.addEventListener('change', () => { estado.test.jugadorFicha = sel.value; pintarVistaTest(); });
+  const informe = crear('button', 'boton secundario', 'Informe en PDF');
+  informe.type = 'button';
+  informe.addEventListener('click', () => imprimirInforme(j));
+  barra.append(sel, informe);
+  caja.appendChild(barra);
+
+  const tests = nombresConDatos().filter((n) => ultimaToma(n, j.dni));
+  if (!tests.length) {
+    caja.appendChild(vacioTest(`${j.nombre_apellidos} todavía no tiene test`, 'Apunta sus resultados con «Apuntar resultados».'));
+    return;
+  }
+  caja.appendChild(contenidoFicha(j, false));
+}
+
+// Contenido de la ficha (sirve para la pantalla y para el informe)
+function contenidoFicha(j, paraImprimir) {
+  const cont = crear('div', 'ficha-jugador');
+  const tests = nombresConDatos().filter((n) => ultimaToma(n, j.dni));
+
+  // Perfil de araña
+  const ejes = tests.map((n) => ({ test: n, z: puntuacionesZ(n)?.z.get(j.dni) })).filter((e) => e.z != null);
+  const perfil = crear('div', 'tarjeta grafica');
+  perfil.appendChild(crear('h3', null, 'Perfil frente al equipo'));
+  if (ejes.length >= 3) {
+    perfil.append(crear('p', 'ayuda', 'Hacia fuera es mejor. La línea discontinua es la media del equipo.'), graficaRadar(ejes, paraImprimir));
+  } else {
+    perfil.appendChild(crear('p', 'ayuda', 'El perfil aparece cuando hay al menos 3 test con datos de 3 jugadores o más.'));
+  }
+
+  // Fuertes y débiles
+  const fd = fuertesYDebiles(j.dni);
+  const lista = crear('div', 'tarjeta');
+  lista.appendChild(crear('h3', null, 'Puntos fuertes y débiles'));
+  const pinta = (items, clase, vacio) => {
+    const ul = crear('ul', 'lista-fd');
+    if (!items.length) ul.appendChild(crear('li', 'nada', vacio));
+    for (const it of items) {
+      const def = definicionTest(it.test);
+      const li = crear('li', clase);
+      li.append(crear('strong', null, it.test), crear('span', null, `${conUnidad(it.valor, def)} · media ${conUnidad(it.media, def)}`));
+      ul.appendChild(li);
+    }
+    return ul;
+  };
+  lista.append(crear('h4', null, 'Fuertes'), pinta(fd.fuertes, 'fuerte', 'Ninguno claramente por encima del equipo.'),
+    crear('h4', null, 'A mejorar'), pinta(fd.debiles, 'debil', 'Ninguno claramente por debajo del equipo.'));
+
+  const fila1 = crear('div', 'rejilla-graficas');
+  fila1.append(perfil, lista);
+  cont.appendChild(fila1);
+
+  // Indicadores cruzados
+  const inds = indicadoresJugador(j);
+  if (inds.length) {
+    const t = crear('div', 'tarjeta');
+    t.appendChild(crear('h3', null, 'Lo que dicen los test cruzados'));
+    const rejilla = crear('div', 'rejilla-indicadores');
+    for (const ind of inds) {
+      const c = crear('div', 'indicador ' + ind.nivel);
+      c.append(crear('span', 'indicador-nombre', ind.nombre), crear('span', 'indicador-valor', ind.formato), crear('span', 'indicador-texto', ind.texto));
+      rejilla.appendChild(c);
+    }
+    t.appendChild(rejilla);
+    cont.appendChild(t);
+  }
+
+  // Ejercicios recomendados
+  const recs = recomendaciones(j);
+  const r = crear('div', 'tarjeta');
+  r.appendChild(crear('h3', null, 'Ejercicios recomendados'));
+  if (!recs.length) r.appendChild(crear('p', 'ayuda', 'Sin puntos débiles claros: mantener el trabajo del equipo.'));
+  for (const rec of recs) {
+    const bloque = crear('div', 'recomendacion');
+    bloque.appendChild(crear('strong', null, rec.motivo));
+    const chips = crear('div', 'tareas');
+    for (const e of rec.ejercicios) chips.appendChild(crear('span', 'tarea', e));
+    bloque.appendChild(chips);
+    r.appendChild(bloque);
+  }
+  cont.appendChild(r);
+
+  // Todos sus test: primera toma, última y cambio
+  const tarjeta = crear('div', 'tarjeta tabla-contenedor');
+  tarjeta.appendChild(crear('h3', null, 'Sus test'));
+  const tabla = document.createElement('table');
+  tabla.className = 'tabla-test';
+  tabla.innerHTML = '<thead><tr><th>Test</th><th class="numero">Primera</th><th class="numero">Última</th><th class="numero">Cambio</th><th class="numero">Media equipo</th></tr></thead>';
+  const tbody = document.createElement('tbody');
+  for (const n of tests) {
+    const def = definicionTest(n);
+    const par = inicialFinal(n, j.dni);
+    const ult = ultimaToma(n, j.dni);
+    const pz = puntuacionesZ(n);
+    const tr = document.createElement('tr');
+    tr.append(crear('td', 'jugador-nombre', n),
+      crear('td', 'numero', par ? conUnidad(par.inicial.valor, def) : '—'),
+      crear('td', 'numero', conUnidad(ult.valor, def)));
+    tr.appendChild(celdaCambio(par ? mejoraPct(par.inicial.valor, par.final.valor, def) : null));
+    tr.appendChild(crear('td', 'numero', pz ? conUnidad(pz.media, def) : '—'));
+    tbody.appendChild(tr);
+  }
+  tabla.appendChild(tbody);
+  tarjeta.appendChild(tabla);
+  cont.appendChild(tarjeta);
+  return cont;
+}
+
+// Gráfico de araña: cada eje es un test; z de −2,5 (centro) a +2,5 (borde)
+function graficaRadar(ejes, paraImprimir) {
+  const t = 340, c = t / 2, R = 112;
+  const g = svg('svg', { viewBox: `-50 0 ${t + 100} ${t}`, class: 'svg-grafica radar', role: 'img', 'aria-label': 'Perfil del jugador frente al equipo' });
+  const ang = (i) => -Math.PI / 2 + i * 2 * Math.PI / ejes.length;
+  const radio = (z) => R * (Math.max(-2.5, Math.min(2.5, z)) + 2.5) / 5;
+  const pt = (i, r) => [c + r * Math.cos(ang(i)), c + r * Math.sin(ang(i))];
+  // Anillos y ejes
+  for (const z of [-2.5, -1.25, 1.25, 2.5]) {
+    g.appendChild(svg('polygon', { points: ejes.map((_, i) => pt(i, radio(z)).join(',')).join(' '), class: 'rejilla', fill: 'none' }));
+  }
+  g.appendChild(svg('polygon', { points: ejes.map((_, i) => pt(i, radio(0)).join(',')).join(' '), class: 'linea-media', fill: 'none' }));
+  ejes.forEach((e, i) => {
+    const [x2, y2] = pt(i, R);
+    g.appendChild(svg('line', { x1: c, y1: c, x2, y2, class: 'rejilla' }));
+    const [lx, ly] = pt(i, R + 18);
+    g.appendChild(texto(lx, ly + 4, e.test, { class: 'eje-texto', 'text-anchor': Math.abs(lx - c) < 8 ? 'middle' : lx > c ? 'start' : 'end' }));
+  });
+  // Jugador
+  const puntos = ejes.map((e, i) => pt(i, radio(e.z)));
+  g.appendChild(svg('polygon', { points: puntos.map((p) => p.join(',')).join(' '), fill: COLOR_SERIE, 'fill-opacity': .22, stroke: COLOR_SERIE, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }));
+  ejes.forEach((e, i) => {
+    const [x, y] = puntos[i];
+    const punto = svg('circle', { cx: x, cy: y, r: 5, fill: COLOR_SERIE, class: 'punto-serie' });
+    g.appendChild(conTitulo(punto, `${e.test}: ${e.z >= 0 ? '+' : ''}${e.z.toLocaleString('es-ES', { maximumFractionDigits: 1 })} desviaciones respecto a la media`));
+  });
+  return g;
+}
+
+// Informe imprimible: se pinta en una hoja aparte y se abre «Imprimir»
+// (desde ahí se guarda como PDF, también en el móvil)
+function imprimirInforme(j) {
+  let hoja = $('informe-imprimir');
+  if (!hoja) {
+    hoja = crear('div', 'informe-imprimir');
+    hoja.id = 'informe-imprimir';
+    document.body.appendChild(hoja);
+  }
+  hoja.innerHTML = '';
+  const eq = estado.equipos.find((e) => e.id_equipo === estado.equipoActual);
+  const cab = crear('header', 'informe-cabecera');
+  cab.append(
+    crear('p', 'informe-equipo', `${eq?.nombre ?? ''} · Fut-Test`),
+    crear('h1', null, j.nombre_apellidos),
+    crear('p', 'informe-datos', [j.dorsal ? 'Dorsal ' + j.dorsal : null, j.posicion, j.peso_kg ? j.peso_kg + ' kg' : null,
+      'Informe del ' + new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })].filter(Boolean).join(' · '))
+  );
+  hoja.append(cab, contenidoFicha(j, true));
+  document.body.classList.add('imprimiendo');
+  const quitar = () => { document.body.classList.remove('imprimiendo'); window.removeEventListener('afterprint', quitar); };
+  window.addEventListener('afterprint', quitar);
+  setTimeout(() => window.print(), 50);
+}
+
+// =====================================================================
+// 9. VISTA «EQUIPO»: cruces de toda la plantilla y medias por posición
+// =====================================================================
+function pintarVistaEquipo(caja) {
+  const jugadores = estado.test.jugadores;
+
+  // Cruces de todos
+  const columnas = [
+    ['deficit', 'Déficit COD'], ['vmax', 'V. punta'], ['elastico', 'Í. elástico'], ['brazos', 'Í. brazos'],
+    ['fuerza_rel', 'Fuerza rel.'], ['vo2', 'VO2máx'], ['rsa', 'Fatiga RSA'], ['asim_505', 'Asim. 505'], ['asim_Nórdico', 'Asim. nórdico']
+  ];
+  const porJugador = jugadores.map((j) => ({ j, inds: new Map(indicadoresJugador(j).map((i) => [i.clave, i])) }));
+  const usadas = columnas.filter(([c]) => porJugador.some((p) => p.inds.has(c)));
+
+  const t1 = crear('div', 'tarjeta tabla-contenedor');
+  t1.append(crear('h3', null, 'Cruces y asimetrías de la plantilla'),
+    crear('p', 'ayuda', 'Cada valor sale de combinar varios test. En ámbar o rojo, lo que conviene revisar; pasa el dedo o el ratón por encima para ver la explicación.'));
+  if (!usadas.length) {
+    t1.appendChild(crear('p', 'ayuda', 'Todavía no hay test suficientes para cruzar. Por ejemplo: 505 + sprint 10 m, CMJ + SJ, sprint 10 + 30 m o el 505 de cada pierna.'));
+  } else {
+    const tabla = document.createElement('table');
+    tabla.className = 'tabla-test tabla-cruces';
+    const cab = document.createElement('tr');
+    cab.appendChild(crear('th', null, 'Jugador'));
+    for (const [, n] of usadas) cab.appendChild(crear('th', 'numero', n));
+    const thead = document.createElement('thead');
+    thead.appendChild(cab);
+    const tbody = document.createElement('tbody');
+    for (const p of porJugador) {
+      if (!usadas.some(([c]) => p.inds.has(c))) continue;
+      const tr = document.createElement('tr');
+      const nombre = crear('td', 'jugador-nombre', p.j.nombre_apellidos);
+      nombre.addEventListener('click', () => { estado.test.jugadorFicha = p.j.dni; elegirVista('jugador'); });
+      nombre.classList.add('enlace-jugador');
+      tr.appendChild(nombre);
+      for (const [c] of usadas) {
+        const ind = p.inds.get(c);
+        const td = crear('td', 'numero');
+        if (ind) {
+          const s = crear('span', 'valor-cruce ' + ind.nivel, ind.formato.replace(' ml/kg/min', '').replace(' × peso', '×'));
+          s.title = ind.texto;
+          td.appendChild(s);
+        } else td.textContent = '—';
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    tabla.append(thead, tbody);
+    t1.appendChild(tabla);
+  }
+  caja.appendChild(t1);
+
+  // Medias por posición
+  const tests = nombresConDatos();
+  const posiciones = [...new Set(jugadores.map((j) => j.posicion || 'Sin posición'))];
+  const t2 = crear('div', 'tarjeta tabla-contenedor');
+  t2.append(crear('h3', null, 'Por posición'), crear('p', 'ayuda', 'Media de la última toma de cada jugador, por posición (entre paréntesis, cuántos jugadores).'));
+  if (!tests.length) {
+    t2.appendChild(crear('p', 'ayuda', 'Todavía no hay resultados.'));
+  } else {
+    const tabla = document.createElement('table');
+    tabla.className = 'tabla-test tabla-posiciones';
+    const cab = document.createElement('tr');
+    cab.appendChild(crear('th', null, 'Posición'));
+    for (const n of tests) cab.appendChild(crear('th', 'numero', n));
+    const thead = document.createElement('thead');
+    thead.appendChild(cab);
+    const tbody = document.createElement('tbody');
+    for (const pos of posiciones) {
+      const deEsta = jugadores.filter((j) => (j.posicion || 'Sin posición') === pos);
+      const tr = document.createElement('tr');
+      tr.appendChild(crear('td', 'jugador-nombre', pos));
+      for (const n of tests) {
+        const def = definicionTest(n);
+        const vals = deEsta.map((j) => ultimaToma(n, j.dni)?.valor).filter((v) => v != null);
+        tr.appendChild(crear('td', 'numero', vals.length ? `${formatoValor(mediaDe(vals), def)} (${vals.length})` : '—'));
+      }
+      tbody.appendChild(tr);
+    }
+    tabla.append(thead, tbody);
+    t2.appendChild(tabla);
+  }
+  caja.appendChild(t2);
+}
+
+function elegirVista(v) {
+  const input = document.querySelector(`#subpestanas-test input[value="${v}"]`);
+  input.checked = true;
+  pintarVistaTest();
+}
+
+// Las vistas que se pintan desde pintarVistaTest()
+const VISTAS_TEST = { antes: pintarAntesDespues, jugador: pintarPorJugador, equipo: pintarVistaEquipo };
