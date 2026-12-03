@@ -32,6 +32,15 @@ jugador en cada sesión.
   ese archivo). La justificación de las plantillas está en `docs/pretemporadas.pdf`.
 - `test.js`: pestaña Test (batería de test de serie, apuntar resultados, análisis y
   gráficas). La batería se añade sola al catálogo `test` si falta algún test.
+- `jugador.js`: app del jugador (inicio con la sesión de hoy, wellness diario, RPE de
+  sesión, calendario, sus test si el entrenador lo permite y su readaptación visible).
+  En la pantalla de entrada se elige "Cuerpo técnico" o "Jugador".
+- `tema-jugador.css`: la misma app en verde oscuro para los jugadores. Es un archivo
+  GENERADO: no se edita a mano; se rehace con
+  `python3 herramientas/generar_tema_jugador.py` cada vez que cambia un color de `estilos.css`.
+- Partes que dependen de la migración 011 (pendiente de aprobación): calendario con los
+  días ocultos, RPE sin fila previa en `realiza` y el permiso "jugadores ven sus test".
+  Sin ella, la app del jugador funciona con avisos.
 - Diseño: tema oscuro, todo en tonos de azul (sin blanco); los colores están como
   variables al principio de `estilos.css`.
 

@@ -1,0 +1,459 @@
+/* =====================================================================
+   tema-jugador.css · GENERADO AUTOMÁTICAMENTE: no se edita a mano.
+   Es estilos.css con los azules cambiados a verde oscuro, para la app
+   del jugador. Para regenerarlo: python3 herramientas/generar_tema_jugador.py
+   ===================================================================== */
+
+body:is(.modo-jugador, .login-jugador) {
+  --abismo: #061a0d;
+  --noche: #0a2d15;
+  --marino: #0f401f;
+  --marino-2: #16542a;
+  --marino-3: #1e6935;
+  --azul: #2baa4c;
+  --azul-vivo: #2fc34b;
+  --celeste: #32ab2a;
+  --cian: #43942a;
+  --indigo: #36b885;
+  --degradado: linear-gradient(135deg, #2c934d 0%, #2baa4c 45%, #32ab2a 100%);
+  --texto: #defce6;
+  --texto-fuerte: #effef3;
+  --texto-suave: #58a06b;
+  --texto-tenue: #4a6e54;
+  --borde: rgba(51, 212, 99, .14);
+  --borde-fuerte: rgba(51, 212, 99, .28);
+  --cristal: rgba(22, 84, 42, .55);
+  --bien: #43942a;
+  --bien-fondo: rgba(67, 148, 42, .12);
+  --sombra: 0 18px 40px -22px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(74, 217, 104, .06);
+  --brillo: 0 0 0 1px rgba(47, 195, 75, .35), 0 16px 40px -18px rgba(43, 170, 76, .65);
+}
+
+body:is(.modo-jugador, .login-jugador) {
+  background: radial-gradient(1200px 600px at 85% -10%, rgba(43, 170, 76, .28), transparent 60%),
+    radial-gradient(900px 500px at -10% 30%, rgba(50, 171, 42, .12), transparent 60%),
+    radial-gradient(800px 600px at 50% 110%, rgba(54, 184, 133, .14), transparent 60%),
+    linear-gradient(180deg, var(--noche), var(--abismo) 60%);
+}
+
+body:is(.modo-jugador, .login-jugador) ::selection {
+  background: rgba(43, 170, 76, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) .logo {
+  box-shadow: 0 6px 18px -6px rgba(50, 171, 42, .8);
+}
+
+body:is(.modo-jugador, .login-jugador) .nombre-equipo {
+  background: linear-gradient(120deg, #effef3 10%, #44d45b 55%, #32ab2a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+body:is(.modo-jugador, .login-jugador) .portada-fecha {
+  background: linear-gradient(160deg, rgba(43, 128, 75, .55), rgba(15, 64, 31, .6));
+  border: 1px solid rgba(68, 212, 91, .3);
+}
+
+body:is(.modo-jugador, .login-jugador) .portada-dia {
+  background: linear-gradient(160deg, #effef3, #3ed038);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+body:is(.modo-jugador, .login-jugador) .chip-boton:hover {
+  background: rgba(43, 170, 76, .12);
+}
+
+body:is(.modo-jugador, .login-jugador) .pestanas button:hover:not(:disabled):not(.activa) {
+  background: rgba(43, 170, 76, .12);
+}
+
+body:is(.modo-jugador, .login-jugador) .pestanas button.activa {
+  box-shadow: 0 8px 20px -10px rgba(50, 171, 42, .9);
+}
+
+body:is(.modo-jugador, .login-jugador) .tarjeta {
+  background: linear-gradient(160deg, rgba(30, 105, 53, .55), rgba(15, 64, 31, .7));
+}
+
+body:is(.modo-jugador, .login-jugador) .proxima {
+  background: radial-gradient(600px 300px at 100% 0%, rgba(50, 171, 42, .25), transparent 60%),
+    linear-gradient(155deg, #2b804b 0%, #268248 45%, #0f401f 100%);
+  border-color: rgba(68, 212, 91, .4);
+}
+
+body:is(.modo-jugador, .login-jugador) .proxima-cuenta {
+  background: linear-gradient(120deg, #effef3, #3ed038);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+body:is(.modo-jugador, .login-jugador) .proxima-fecha {
+  color: #c4f9ce;
+}
+
+body:is(.modo-jugador, .login-jugador) .pastilla-dato {
+  color: #defbe4;
+  background: rgba(6, 26, 13, .3);
+  border: 1px solid rgba(68, 212, 91, .25);
+}
+
+body:is(.modo-jugador, .login-jugador) .proxima .lista-detalle li {
+  background: rgba(6, 26, 13, .32);
+  border-color: rgba(68, 212, 91, .16);
+}
+
+body:is(.modo-jugador, .login-jugador) .proxima .lista-detalle span {
+  color: #c4f9ce;
+}
+
+body:is(.modo-jugador, .login-jugador) .proxima .boton.secundario {
+  background: rgba(6, 26, 13, .35);
+  border-color: rgba(68, 212, 91, .35);
+}
+
+body:is(.modo-jugador, .login-jugador) .mini-avisos li {
+  background: rgba(6, 26, 13, .3);
+}
+
+body:is(.modo-jugador, .login-jugador) .mini-avisos button:hover {
+  background: rgba(43, 170, 76, .1);
+}
+
+body:is(.modo-jugador, .login-jugador) .siguiente.partido .sesion-tipo {
+  color: #50d48d;
+}
+
+body:is(.modo-jugador, .login-jugador) .tipo.partido {
+  background: #50d48d;
+}
+
+body:is(.modo-jugador, .login-jugador) .tarea {
+  background: rgba(43, 170, 76, .12);
+}
+
+body:is(.modo-jugador, .login-jugador) .punto.resistencia {
+  background: #32ab2a;
+  box-shadow: 0 0 8px #32ab2a;
+}
+
+body:is(.modo-jugador, .login-jugador) .punto.fuerza {
+  background: #3ccc8a;
+  box-shadow: 0 0 8px #3ccc8a;
+}
+
+body:is(.modo-jugador, .login-jugador) .punto.salto {
+  background: #43942a;
+  box-shadow: 0 0 8px #43942a;
+}
+
+body:is(.modo-jugador, .login-jugador) .punto.cambio_direccion {
+  background: #2fc34b;
+  box-shadow: 0 0 8px #2fc34b;
+}
+
+body:is(.modo-jugador, .login-jugador) .punto.sprint {
+  background: #44d45b;
+  box-shadow: 0 0 8px #44d45b;
+}
+
+body:is(.modo-jugador, .login-jugador) .lista-detalle li {
+  background: rgba(6, 26, 13, .35);
+}
+
+body:is(.modo-jugador, .login-jugador) .cifra {
+  background: linear-gradient(160deg, rgba(30, 105, 53, .55), rgba(15, 64, 31, .7));
+}
+
+body:is(.modo-jugador, .login-jugador) .cifra::after {
+  background: radial-gradient(circle, rgba(50, 171, 42, .22), transparent 70%);
+}
+
+body:is(.modo-jugador, .login-jugador) .cifra:first-child {
+  background: linear-gradient(150deg, #2b804b, #13642d);
+  border-color: rgba(68, 212, 91, .4);
+}
+
+body:is(.modo-jugador, .login-jugador) .cifra:first-child .cifra-titulo,
+body:is(.modo-jugador, .login-jugador) .cifra:first-child .cifra-nota {
+  color: #c4f9ce;
+}
+
+body:is(.modo-jugador, .login-jugador) tbody tr:hover {
+  background: rgba(43, 170, 76, .08);
+}
+
+body:is(.modo-jugador, .login-jugador) .dorsal {
+  background: rgba(43, 170, 76, .18);
+}
+
+body:is(.modo-jugador, .login-jugador) .etiqueta.nada {
+  background: rgba(88, 160, 107, .12);
+}
+
+body:is(.modo-jugador, .login-jugador) input,
+body:is(.modo-jugador, .login-jugador) select {
+  background: rgba(6, 26, 13, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) input:focus,
+body:is(.modo-jugador, .login-jugador) select:focus {
+  background: rgba(6, 26, 13, .7);
+  box-shadow: 0 0 0 4px rgba(43, 170, 76, .22);
+}
+
+body:is(.modo-jugador, .login-jugador) .boton {
+  box-shadow: 0 10px 24px -12px rgba(50, 171, 42, .9);
+}
+
+body:is(.modo-jugador, .login-jugador) #mensaje-semana.ok {
+  border: 1px solid rgba(67, 148, 42, .3);
+}
+
+body:is(.modo-jugador, .login-jugador) .dialogo {
+  background: linear-gradient(170deg, #145128, #0b3117 70%);
+  box-shadow: 0 40px 90px -20px rgba(0, 0, 0, .85), 0 0 0 1px rgba(43, 170, 76, .12);
+}
+
+body:is(.modo-jugador, .login-jugador) .dialogo::backdrop {
+  background: rgba(3, 17, 8, .72);
+}
+
+body:is(.modo-jugador, .login-jugador) .dialogo-acciones {
+  background: #0b3117;
+}
+
+body:is(.modo-jugador, .login-jugador) .segmentado {
+  background: rgba(6, 26, 13, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) .segmentado input:checked + span {
+  box-shadow: 0 6px 16px -8px rgba(50, 171, 42, .9);
+}
+
+body:is(.modo-jugador, .login-jugador) .interruptor input:checked + .pista-interruptor::after {
+  background: #e2fce3;
+}
+
+body:is(.modo-jugador, .login-jugador) .fila-tarea {
+  background: rgba(6, 26, 13, .35);
+}
+
+body:is(.modo-jugador, .login-jugador) .dias-semana input:checked + span {
+  box-shadow: 0 4px 14px -4px rgba(50, 171, 42, .8);
+}
+
+body:is(.modo-jugador, .login-jugador) .semana-pretemporada-titulo {
+  background: #0f3e1e;
+}
+
+body:is(.modo-jugador, .login-jugador) .sesion-pretemporada {
+  background: rgba(6, 26, 13, .3);
+}
+
+body:is(.modo-jugador, .login-jugador) .sesion-pretemporada:hover {
+  border-color: rgba(47, 195, 75, .5);
+}
+
+@media (max-width: 600px) {
+body:is(.modo-jugador, .login-jugador) .pestanas {
+  background: rgba(10, 45, 21, .9);
+}
+
+body:is(.modo-jugador, .login-jugador) .pestanas button.activa {
+  box-shadow: 0 6px 16px -8px rgba(50, 171, 42, .9);
+}
+
+body:is(.modo-jugador, .login-jugador) #tabla-estado tr {
+  background: rgba(6, 26, 13, .3);
+}
+
+body:is(.modo-jugador, .login-jugador) #tabla-estado tbody tr:hover {
+  background: rgba(6, 26, 13, .3);
+}
+}
+
+body:is(.modo-jugador, .login-jugador) .foco {
+  background: conic-gradient(from 200deg at 85% 0%, transparent 0deg, rgba(62, 208, 56, .16) 18deg, transparent 40deg);
+}
+
+body:is(.modo-jugador, .login-jugador) .portada-partido {
+  border-top: 1px solid rgba(68, 212, 91, .25);
+}
+
+body:is(.modo-jugador, .login-jugador) .indicador-pestana {
+  box-shadow: 0 8px 20px -10px rgba(50, 171, 42, .9);
+}
+
+body:is(.modo-jugador, .login-jugador) .lineas-campo {
+  stroke: rgba(196, 249, 206, .13);
+}
+
+body:is(.modo-jugador, .login-jugador) .lineas-campo .punto-campo {
+  fill: rgba(196, 249, 206, .25);
+}
+
+body:is(.modo-jugador, .login-jugador) .grupo-tareas.plegable {
+  background: rgba(6, 26, 13, .22);
+  border: 1px solid rgba(68, 212, 91, .14);
+}
+
+body:is(.modo-jugador, .login-jugador) .grupo-tareas.plegable summary:hover {
+  background: rgba(43, 170, 76, .12);
+}
+
+body:is(.modo-jugador, .login-jugador) .grupo-cuenta {
+  color: #c4f9ce;
+}
+
+body:is(.modo-jugador, .login-jugador) .grupo-flecha {
+  color: #c4f9ce;
+}
+
+body:is(.modo-jugador, .login-jugador) .interruptor-proxima {
+  color: #defbe4;
+}
+
+body:is(.modo-jugador, .login-jugador) .aviso-flotante.ok {
+  border-color: rgba(67, 148, 42, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) .svg-grafica .rejilla {
+  stroke: rgba(51, 212, 99, .12);
+}
+
+body:is(.modo-jugador, .login-jugador) .tabla-apuntar thead th {
+  background: #0f3e1e;
+}
+
+body:is(.modo-jugador, .login-jugador) .lista-fd li {
+  background: rgba(6, 26, 13, .3);
+}
+
+body:is(.modo-jugador, .login-jugador) .indicador {
+  background: rgba(6, 26, 13, .3);
+}
+
+@media print {
+body:is(.modo-jugador, .login-jugador).imprimiendo {
+  color: #144626;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir * {
+  color: #144626 !important;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .tarjeta {
+  background: #f4fef7 !important;
+  border: 1px solid #d8f3df !important;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .informe-cabecera {
+  border-bottom: 3px solid #2b804b;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir h1 {
+  color: #0f401f !important;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .informe-equipo {
+  color: #2b804b !important;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .ayuda,
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .indicador-texto,
+body:is(.modo-jugador, .login-jugador) .informe-imprimir span {
+  color: #354f3d !important;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .tarea {
+  background: #e5fdec !important;
+  border-color: #caf2d6 !important;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .svg-grafica .eje-texto {
+  fill: #354f3d;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .svg-grafica .rejilla {
+  stroke: #caf2d6;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .svg-grafica .linea-media {
+  stroke: #354f3d;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir table th {
+  color: #354f3d !important;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .cambio.mejora {
+  color: #288618 !important;
+}
+}
+
+body:is(.modo-jugador, .login-jugador) .tipo.test {
+  background: #e2fce3;
+}
+
+body:is(.modo-jugador, .login-jugador) .bloque-test {
+  background: rgba(226, 252, 227, .1);
+  border: 1px solid rgba(226, 252, 227, .35);
+}
+
+body:is(.modo-jugador, .login-jugador) .test-sesion {
+  background: rgba(6, 26, 13, .35);
+  border: 1px solid rgba(226, 252, 227, .25);
+}
+
+body:is(.modo-jugador, .login-jugador) .test-sesion.hecho {
+  border-color: rgba(67, 148, 42, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) .cal-dia.entreno,
+body:is(.modo-jugador, .login-jugador) .cal-color.entreno {
+  background: #2c934d;
+  color: #effef3;
+}
+
+body:is(.modo-jugador, .login-jugador) .cal-dia.test,
+body:is(.modo-jugador, .login-jugador) .cal-color.test {
+  background: #e2fce3;
+}
+
+body:is(.modo-jugador, .login-jugador) .cal-dia.partido,
+body:is(.modo-jugador, .login-jugador) .cal-color.partido {
+  background: #3ccc8a;
+}
+
+body:is(.modo-jugador, .login-jugador) .cal-dia.descanso,
+body:is(.modo-jugador, .login-jugador) .cal-color.descanso {
+  background: rgba(6, 26, 13, .4);
+}
+
+body:is(.modo-jugador, .login-jugador) .pastilla-partido {
+  background: rgba(60, 204, 138, .16);
+  border: 1px solid rgba(60, 204, 138, .4);
+}
+
+body:is(.modo-jugador, .login-jugador) .cuestionario {
+  background: rgba(6, 26, 13, .3);
+}
+
+body:is(.modo-jugador, .login-jugador) button.cuestionario:hover {
+  background: rgba(43, 170, 76, .1);
+}
+
+body:is(.modo-jugador, .login-jugador) .valor-wellness,
+body:is(.modo-jugador, .login-jugador) .valor-rpe {
+  background: rgba(6, 26, 13, .4);
+}
+
+body:is(.modo-jugador, .login-jugador) .aviso-oculto {
+  background: rgba(6, 26, 13, .35);
+}
+
+body:is(.modo-jugador, .login-jugador) .cal-dia.oculta {
+  background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(6, 26, 13, .45) 4px 7px);
+}
