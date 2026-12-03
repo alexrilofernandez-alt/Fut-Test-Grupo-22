@@ -95,9 +95,12 @@ const $ = (id) => document.getElementById(id);
 
 // Enseña una de las vistas principales y oculta las demás
 function mostrarVista(nombre) {
-  for (const v of ['cargando', 'login', 'perfil', 'app']) {
+  for (const v of ['cargando', 'login', 'perfil', 'app', 'jugador']) {
     $('vista-' + v).hidden = (v !== nombre);
   }
+  // Si entra un jugador, toda la app cambia a tonos de verde (ver estilos.css)
+  document.body.classList.toggle('modo-jugador', nombre === 'jugador');
+  if (nombre !== 'login') document.body.classList.remove('login-jugador');
 }
 
 function mensaje(id, texto, tipo = 'error') {
@@ -191,16 +194,48 @@ for (const boton of document.querySelectorAll('[data-cerrar]')) {
 // 3. SESIÓN
 // ---------------------------------------------------------------------
 
-// Entrar con email y contraseña
+// ¿Quién entra? Cuerpo técnico o jugador (solo cambia textos y deja al
+// jugador crear su cuenta; qué ve cada uno lo decide su ficha)
+const quienEntra = () => document.querySelector('#quien-entra input:checked').value;
+let creandoCuenta = false;
+function pintarLogin() {
+  const jugador = quienEntra() === 'jugador';
+  if (!jugador) creandoCuenta = false;
+  $('ayuda-staff').hidden = jugador;
+  $('ayuda-jugador').hidden = !jugador;
+  $('repetir-password').hidden = !creandoCuenta;
+  $('form-login').elements.password2.required = creandoCuenta;
+  $('boton-login').textContent = creandoCuenta ? 'Crear mi cuenta' : 'Entrar';
+  $('boton-crear-cuenta').textContent = creandoCuenta ? '¿Ya tienes cuenta? Entra' : '¿Primera vez? Crea tu cuenta';
+  document.body.classList.toggle('login-jugador', jugador);   // la pantalla de entrada se pone verde
+  mensaje('mensaje-login', '');
+}
+for (const input of document.querySelectorAll('#quien-entra input')) input.addEventListener('change', pintarLogin);
+$('boton-crear-cuenta').addEventListener('click', () => { creandoCuenta = !creandoCuenta; pintarLogin(); });
+
+// Entrar con email y contraseña (o crear la cuenta del jugador)
 $('form-login').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const boton = e.target.querySelector('button');
-  boton.disabled = true;
+  const boton = $('boton-login');
   mensaje('mensaje-login', '');
+  const { email, password, password2 } = datosFormulario(e.target);
 
-  const { email, password } = datosFormulario(e.target);
+  if (creandoCuenta) {
+    if (password !== password2) return mensaje('mensaje-login', 'Las dos contraseñas no coinciden.');
+    boton.disabled = true;
+    const { data, error } = await db.auth.signUp({ email, password });
+    boton.disabled = false;
+    if (error) return mensaje('mensaje-login', explicarError(error));
+    if (!data.session) {
+      creandoCuenta = false;
+      pintarLogin();
+      mensaje('mensaje-login', 'Cuenta creada. Te hemos enviado un email para confirmarla: ábrelo y después entra aquí.', 'ok');
+    }
+    return;   // si no hace falta confirmar, "onAuthStateChange" entra directamente
+  }
+
+  boton.disabled = true;
   const { error } = await db.auth.signInWithPassword({ email, password });
-
   boton.disabled = false;
   if (error) mensaje('mensaje-login', explicarError(error));
   // Si va bien, "onAuthStateChange" (más abajo) se encarga de seguir
@@ -225,15 +260,19 @@ async function alEntrar(usuario) {
   }
 
   if (!ficha) {
-    // ¿Es un jugador? (su email está en la tabla "jugador")
+    // ¿Es un jugador? (su email está en la tabla "jugador"; las reglas de
+    // Supabase solo le dejan ver su propia ficha)
     const { data: jugador } = await db
       .from('jugador')
-      .select('nombre_apellidos')
+      .select('dni, nombre_apellidos, dorsal, posicion, peso_kg, id_equipo, equipo(nombre, categoria, temporada)')
+      .ilike('email', usuario.email)   // sin distinguir mayúsculas
       .maybeSingle();
-    if (jugador) {
+    if (jugador) return entrarJugador(jugador);   // está en jugador.js
+
+    if (quienEntra() === 'jugador') {
       estado.usuario = null;
       await db.auth.signOut();
-      mensaje('mensaje-login', `Hola, ${jugador.nombre_apellidos}. La parte de la app para jugadores todavía no está lista.`, 'ok');
+      mensaje('mensaje-login', 'Tu email no está en la ficha de ningún jugador. Pide a tu entrenador que lo ponga en tu ficha (Plantilla) y vuelve a entrar.');
       return;
     }
     // Primera vez del cuerpo técnico: pedimos el nombre para crear su ficha

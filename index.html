@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="tema-jugador.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -24,6 +25,11 @@
       <div class="logo grande">FT</div>
       <h1>Fut-Test</h1>
       <p class="suave">Planifica, mide y cuida a tu plantilla</p>
+      <!-- ¿Quién entra? Cambia los textos y, si es jugador, deja crear cuenta -->
+      <div class="segmentado quien-entra" id="quien-entra">
+        <label><input type="radio" name="quien" value="staff" checked><span>Cuerpo técnico</span></label>
+        <label><input type="radio" name="quien" value="jugador"><span>Jugador</span></label>
+      </div>
       <form id="form-login">
         <label>Email
           <input type="email" name="email" required autocomplete="email">
@@ -31,10 +37,17 @@
         <label>Contraseña
           <input type="password" name="password" required autocomplete="current-password">
         </label>
-        <button type="submit" class="boton grande">Entrar</button>
+        <label id="repetir-password" hidden>Repite la contraseña
+          <input type="password" name="password2" autocomplete="new-password" minlength="6">
+        </label>
+        <button type="submit" class="boton grande" id="boton-login">Entrar</button>
         <p class="mensaje" id="mensaje-login"></p>
       </form>
-      <p class="ayuda">¿No tienes cuenta? Pídesela a quien administra la app de tu equipo.</p>
+      <p class="ayuda" id="ayuda-staff">¿No tienes cuenta? Pídesela a quien administra la app de tu equipo.</p>
+      <p class="ayuda" id="ayuda-jugador" hidden>
+        Usa el email que tu entrenador puso en tu ficha.
+        <button type="button" class="enlace-texto" id="boton-crear-cuenta">¿Primera vez? Crea tu cuenta</button>
+      </p>
     </div>
   </section>
 
@@ -53,6 +66,80 @@
       </form>
     </div>
   </section>
+
+  <!-- 4) LA APP DEL JUGADOR (tema verde; está en jugador.js) -->
+  <div id="vista-jugador" hidden>
+    <header class="cabecera">
+      <div class="cabecera-dentro">
+        <div class="barra-superior">
+          <div class="marca"><span class="logo">FT</span> Fut-Test</div>
+          <div class="usuario">
+            <span class="avatar" id="j-avatar"></span>
+            <button id="j-salir" class="boton fantasma" type="button">Salir</button>
+          </div>
+        </div>
+        <div class="portada">
+          <div class="portada-equipo">
+            <p class="saludo" id="j-saludo"></p>
+            <h1 class="nombre-equipo" id="j-nombre"></h1>
+            <p class="datos-equipo" id="j-datos"></p>
+          </div>
+        </div>
+        <nav class="pestanas" id="j-pestanas">
+          <span class="indicador-pestana" aria-hidden="true"></span>
+          <button type="button" data-jpestana="inicio" class="activa"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></button>
+          <button type="button" data-jpestana="test"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Mis test</span></button>
+          <button type="button" data-jpestana="readaptacion"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg><span>Readaptación</span></button>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <!-- INICIO DEL JUGADOR: sesión de hoy (65 %) | cuestionarios + calendario (35 %) -->
+      <section id="j-seccion-inicio">
+        <div class="inicio-rejilla">
+          <article id="j-hoy" class="tarjeta proxima"></article>
+          <div class="columna-lateral">
+            <aside class="tarjeta panel-estado">
+              <h3>Para rellenar <span class="contador-avisos" id="j-contador" hidden></span></h3>
+              <div id="j-cuestionarios"></div>
+            </aside>
+            <aside class="tarjeta calendario-mes">
+              <div class="cal-cabecera">
+                <button type="button" class="icono-redondo" id="j-cal-anterior" aria-label="Mes anterior">‹</button>
+                <h3 id="j-cal-titulo"></h3>
+                <button type="button" class="icono-redondo" id="j-cal-siguiente" aria-label="Mes siguiente">›</button>
+              </div>
+              <div class="cal-semana" aria-hidden="true">
+                <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+              </div>
+              <div class="cal-rejilla" id="j-cal-rejilla"></div>
+              <div class="cal-leyenda">
+                <span><i class="cal-color entreno"></i>Entreno</span>
+                <span><i class="cal-color test"></i>Test</span>
+                <span><i class="cal-color partido"></i>Partido</span>
+                <span><i class="cal-color descanso"></i>Descanso</span>
+              </div>
+              <p class="ayuda" id="j-cal-nota" hidden></p>
+            </aside>
+          </div>
+        </div>
+        <p class="mensaje" id="j-mensaje"></p>
+      </section>
+
+      <!-- MIS TEST -->
+      <section id="j-seccion-test" hidden>
+        <div class="titulo-seccion"><h2>Mis test</h2></div>
+        <div id="j-test" class="test-contenido"></div>
+      </section>
+
+      <!-- READAPTACIÓN -->
+      <section id="j-seccion-readaptacion" hidden>
+        <div class="titulo-seccion"><h2>Mi readaptación</h2></div>
+        <div id="j-readaptacion" class="test-contenido"></div>
+      </section>
+    </main>
+  </div>
 
   <!-- 3) LA APP -->
   <div id="vista-app" hidden>
@@ -182,6 +269,11 @@
         <div class="titulo-seccion">
           <h2>Test</h2>
           <div class="acciones-seccion">
+            <label class="interruptor" id="permiso-test-jugadores" title="Los jugadores verán sus propios resultados en su app">
+              <input type="checkbox" id="jugadores-ven-test">
+              <span class="pista-interruptor"></span>
+              Los jugadores ven sus test
+            </label>
             <button id="boton-apuntar" class="boton" type="button">Apuntar resultados</button>
           </div>
         </div>
@@ -401,6 +493,45 @@
     </form>
   </dialog>
 
+  <!-- Jugador: RPE de una sesión -->
+  <dialog id="dialogo-rpe" class="dialogo">
+    <form id="form-rpe" method="dialog">
+      <div class="dialogo-cabecera">
+        <div>
+          <p class="suave" id="rpe-sesion"></p>
+          <h2>¿Cómo de dura fue?</h2>
+        </div>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <p class="ayuda">Piensa en toda la sesión, no solo en el final. 0 = reposo, 10 = máximo esfuerzo.</p>
+      <div class="escala-rpe" id="escala-rpe"></div>
+      <p class="texto-rpe" id="texto-rpe">Elige un número</p>
+      <label>Minutos que entrenaste o jugaste
+        <input type="number" name="minutos" id="rpe-minutos" min="0" max="600" required inputmode="numeric">
+      </label>
+      <p class="mensaje" id="mensaje-rpe"></p>
+      <div class="dialogo-acciones">
+        <span class="hueco"></span>
+        <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton">Guardar RPE</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Jugador: detalle de un día del calendario -->
+  <dialog id="dialogo-dia-jugador" class="dialogo ancho">
+    <div class="dialogo-contenido">
+      <div class="dialogo-cabecera">
+        <div>
+          <p class="suave" id="jdia-semana"></p>
+          <h2 id="jdia-titulo"></h2>
+        </div>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <div id="jdia-contenido" class="detalle-dia"></div>
+    </div>
+  </dialog>
+
   <!-- Duplicar una sesión en otro día -->
   <dialog id="dialogo-duplicar" class="dialogo">
     <form id="form-duplicar" method="dialog">
@@ -598,5 +729,6 @@
   <script src="pretemporada.js"></script>
   <script src="app.js"></script>
   <script src="test.js"></script>
+  <script src="jugador.js"></script>
 </body>
 </html>

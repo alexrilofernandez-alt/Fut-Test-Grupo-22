@@ -102,6 +102,7 @@ function mejoraPct(a, b, def) {
 async function cargarTest() {
   const idEquipo = estado.equipoActual;
   mensaje('mensaje-test', '');
+  cargarPermisoTestJugadores(idEquipo);
   const error = await prepararTest(idEquipo);
   if (estado.equipoActual !== idEquipo || estado.pestana !== 'test') return;
   if (error) return mensaje('mensaje-test', explicarError(error));
@@ -1292,3 +1293,27 @@ function elegirVista(v) {
 
 // Las vistas que se pintan desde pintarVistaTest()
 const VISTAS_TEST = { antes: pintarAntesDespues, jugador: pintarPorJugador, equipo: pintarVistaEquipo };
+
+// ---------------------------------------------------------------------
+// ¿Los jugadores ven sus test? (interruptor del entrenador)
+// Necesita la columna equipo.jugadores_ven_test (migración 011): si aún no
+// existe, el interruptor sale desactivado y lo explica.
+// ---------------------------------------------------------------------
+async function cargarPermisoTestJugadores(idEquipo) {
+  const casilla = $('jugadores-ven-test');
+  const { data, error } = await db.from('equipo').select('jugadores_ven_test').eq('id_equipo', idEquipo).maybeSingle();
+  casilla.disabled = !!error;
+  casilla.checked = !!data?.jugadores_ven_test;
+  $('permiso-test-jugadores').title = error
+    ? 'Falta aplicar en Supabase la migración 011 (pendiente de aprobación del grupo)'
+    : 'Los jugadores verán sus propios resultados en su app';
+  $('permiso-test-jugadores').classList.toggle('desactivado', !!error);
+}
+$('jugadores-ven-test').addEventListener('change', async (e) => {
+  const casilla = e.target;
+  casilla.disabled = true;
+  const { error } = await db.from('equipo').update({ jugadores_ven_test: casilla.checked }).eq('id_equipo', estado.equipoActual);
+  casilla.disabled = false;
+  if (error) { casilla.checked = !casilla.checked; return avisoFlotante(explicarError(error), 'error'); }
+  avisoFlotante(casilla.checked ? 'Los jugadores ya ven sus test' : 'Test ocultos para los jugadores');
+});

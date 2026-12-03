@@ -1193,3 +1193,91 @@ main { padding-top: 1.2rem; }
   .dialogo-acciones .hueco { display: none; }
   .dialogo-acciones .boton { flex: 1; padding: .65rem .4rem; font-size: .85rem; }
 }
+
+/* =====================================================================
+   APP DEL JUGADOR (los colores verdes salen de tema-jugador.css)
+   ===================================================================== */
+/* Entrada: ¿cuerpo técnico o jugador? */
+.quien-entra { margin-top: 1.2rem; }
+.enlace-texto {
+  font: inherit; font-weight: 700; cursor: pointer; padding: 0; margin-left: .25rem;
+  background: none; border: none; color: var(--azul-vivo); text-decoration: underline; text-underline-offset: 3px;
+}
+
+/* Lo que tiene que rellenar */
+#j-cuestionarios { display: flex; flex-direction: column; gap: .5rem; }
+.cuestionario {
+  font: inherit; color: inherit; text-align: left; width: 100%;
+  display: grid; gap: .15rem; padding: .65rem .8rem; border-radius: 12px;
+  background: rgba(4, 11, 28, .3); border: 1px solid var(--borde); border-left: 3px solid var(--borde-fuerte);
+}
+button.cuestionario { cursor: pointer; }
+button.cuestionario:hover { background: rgba(59, 130, 246, .1); }
+.cuestionario strong { color: var(--texto-fuerte); font-size: .9rem; }
+.cuestionario span { color: var(--texto-suave); font-size: .8rem; }
+.cuestionario.pendiente { border-left-color: var(--medio); }
+.cuestionario.hecho { border-left-color: var(--bien); grid-template-columns: 1fr auto; align-items: center; }
+.cuestionario.hecho strong { grid-column: 1; }
+.cuestionario.hecho span { grid-column: 1; }
+.cuestionario.hecho .enlace-texto { grid-column: 2; grid-row: 1 / span 2; font-size: .82rem; }
+.cuestionario.info { border-left-color: var(--azul-vivo); }
+.todo-hecho { margin: .2rem 0; color: var(--bien); font-weight: 700; }
+
+/* Wellness: 4 preguntas con botones del 1 al 7 */
+.cuestionario.wellness { gap: .7rem; border-left-color: var(--medio); }
+.wellness-titulo { font-family: var(--display); font-size: 1.15rem !important; }
+.pregunta-wellness { display: grid; gap: .3rem; }
+.pregunta-wellness .pregunta { color: var(--texto) !important; font-weight: 600; font-size: .85rem !important; }
+.botones-1-7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.valor-wellness, .valor-rpe {
+  font: inherit; font-weight: 800; font-size: .9rem; cursor: pointer; padding: .45rem 0;
+  border-radius: 9px; border: 1px solid var(--borde-fuerte); background: rgba(4, 11, 28, .4); color: var(--texto);
+  transition: transform .15s cubic-bezier(.3, 1.4, .5, 1), background .15s;
+}
+.valor-wellness:hover, .valor-rpe:hover { transform: translateY(-2px); }
+/* Al elegir, color de bien (1) a mal (7) */
+.valor-wellness.elegido { color: #04140a; border-color: transparent; transform: scale(1.08); }
+.valor-wellness.v1.elegido { background: #4ade80; } .valor-wellness.v2.elegido { background: #86efac; }
+.valor-wellness.v3.elegido { background: #bef264; } .valor-wellness.v4.elegido { background: #fde047; }
+.valor-wellness.v5.elegido { background: #fbbf24; } .valor-wellness.v6.elegido { background: #fb923c; }
+.valor-wellness.v7.elegido { background: #f87171; }
+.extremos { display: flex; justify-content: space-between; font-size: .7rem !important; }
+.extremos span { font-size: .7rem !important; }
+.horas-sueno { display: flex; align-items: center; justify-content: space-between; gap: .6rem; font-size: .85rem; color: var(--texto); }
+.horas-sueno input { width: 6rem; padding: .4rem .6rem; }
+
+/* Escala de RPE 0-10 */
+.escala-rpe { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
+.valor-rpe { padding: .6rem 0; }
+.valor-rpe.elegido { color: #04140a; border-color: transparent; transform: scale(1.1); }
+.valor-rpe.r0.elegido, .valor-rpe.r1.elegido { background: #86efac; }
+.valor-rpe.r2.elegido, .valor-rpe.r3.elegido { background: #bef264; }
+.valor-rpe.r4.elegido, .valor-rpe.r5.elegido { background: #fde047; }
+.valor-rpe.r6.elegido, .valor-rpe.r7.elegido { background: #fbbf24; }
+.valor-rpe.r8.elegido, .valor-rpe.r9.elegido { background: #fb923c; }
+.valor-rpe.r10.elegido { background: #f87171; }
+.texto-rpe { margin: 0; text-align: center; font-family: var(--display); font-size: 1.6rem; font-weight: 800; color: var(--texto-fuerte); }
+
+/* Aviso «oculto por el entrenador» */
+.aviso-oculto {
+  display: flex; gap: .6rem; align-items: flex-start; padding: .8rem .95rem; border-radius: 14px;
+  background: rgba(4, 11, 28, .35); border: 1px dashed var(--borde-fuerte); color: var(--texto); font-size: .9rem;
+}
+.candado {
+  flex: none; width: 14px; height: 16px; margin-top: 2px; position: relative;
+  border: 2px solid var(--texto-suave); border-radius: 3px; border-top-width: 6px;
+}
+/* Días con la sesión oculta: rayas */
+.cal-dia.oculta { background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(4, 11, 28, .45) 4px 7px); }
+
+/* Sesión vista por el jugador */
+.sesion-jugador { display: grid; gap: .6rem; }
+.sesion-jugador + .sesion-jugador { border-top: 1px solid var(--borde); padding-top: .9rem; }
+.sesion-jugador-dia { font-family: var(--display); font-size: 1.3rem; font-weight: 800; color: var(--texto-fuerte); }
+.proxima-siguiente { margin: .4rem 0 0; font-size: .85rem; color: var(--texto-suave); }
+.lista-detalle .explicacion { grid-column: 1 / -1; font-size: .82rem; }
+.enlace-video { grid-column: 1 / -1; font-weight: 700; color: var(--azul-vivo); font-size: .85rem; }
+.dialogo-contenido { padding: 1.5rem; display: grid; gap: 1rem; }
+
+/* Interruptor del entrenador sin la migración aplicada */
+.interruptor.desactivado { opacity: .5; cursor: not-allowed; }
