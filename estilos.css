@@ -1111,7 +1111,7 @@ main { padding-top: 1.2rem; }
 
   /* Tarjeta de la sesión: «Hoy» / «En 4 días» más pequeño */
   .proxima { padding: 1.2rem 1.4rem; gap: .7rem; }
-  .proxima-cuenta { font-size: 2.3rem; }
+  .proxima-cuenta { font-size: 2.1rem; line-height: 1.05; }
   .proxima-fecha { margin-top: .15rem; font-size: .92rem; }
   .proxima-titulo { font-size: 1.4rem; }
   .grupo-tareas.plegable summary { padding: .5rem .8rem; }
@@ -1137,10 +1137,8 @@ main { padding-top: 1.2rem; }
 /* Pantallas anchas: sesión de hoy | calendario | avisos, en tres columnas
    (así todo cabe aunque la pantalla sea baja) */
 @media (min-width: 1200px) {
-  .inicio-rejilla { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, .95fr); }
-  .columna-lateral { display: contents; }
-  .calendario-mes { grid-column: 2; grid-row: 1; }
-  .panel-estado { grid-column: 3; grid-row: 1; }
+  /* Mitad de la pantalla para la sesión; la otra mitad, avisos arriba y calendario debajo */
+  .inicio-rejilla { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 
 /* Las tres columnas llegan hasta abajo de la pantalla: sin huecos vacíos.
@@ -1153,11 +1151,22 @@ main { padding-top: 1.2rem; }
   .cal-rejilla { flex: 1; grid-auto-rows: minmax(28px, 1fr); }
   .cal-dia { height: auto; min-height: 28px; }
   .panel-estado { display: flex; flex-direction: column; }
-  #estado-hoy { flex: 1; display: flex; flex-direction: column; gap: .4rem; }
+  #estado-hoy { display: flex; flex-direction: column; gap: .4rem; }
+  .calendario-mes { flex: 1; }
 }
 
 .ver-todos { align-self: flex-start; }
 /* Pantallas muy anchas: la app usa más ancho en vez de dejar franjas vacías */
 @media (min-width: 1500px) {
   .cabecera-dentro, main { max-width: 1560px; }
+}
+
+/* Pantallas de ordenador bajas: calendario y avisos un poco más apretados */
+@media (min-width: 1200px) and (max-height: 800px) {
+  .cal-rejilla { grid-auto-rows: minmax(22px, 1fr); gap: 3px; }
+  .cal-dia { min-height: 22px; font-size: .75rem; }
+  .calendario-mes { padding: .7rem .9rem; gap: .3rem; }
+  .cal-cabecera .icono-redondo { width: 26px; height: 26px; }
+  .panel-estado { padding: .75rem .9rem; }
+  .inicio-rejilla { min-height: max(360px, calc(100dvh - 290px)); }
 }
