@@ -311,6 +311,7 @@ async function cargarEquipos() {
     $('seccion-inicio').hidden = true;
     $('seccion-plantilla').hidden = true;
     $('seccion-sesion').hidden = true;
+    $('seccion-test').hidden = true;
     return;
   }
 
@@ -383,12 +384,14 @@ async function mostrarPestana(nombre) {
   $('seccion-inicio').hidden = nombre !== 'inicio';
   $('seccion-sesion').hidden = nombre !== 'sesion';
   $('seccion-plantilla').hidden = nombre !== 'plantilla';
+  $('seccion-test').hidden = nombre !== 'test';
   // La pestaña «Sesión» solo aparece cuando se ha pinchado algún día
   $('pestana-sesion').hidden = !estado.diaSesion;
   moverIndicador();
 
   if (nombre === 'inicio') await cargarInicio();
   else if (nombre === 'sesion') await cargarDia();
+  else if (nombre === 'test') await cargarTest();      // está en test.js
   else await cargarPlantilla();
 }
 
