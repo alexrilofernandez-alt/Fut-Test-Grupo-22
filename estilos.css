@@ -776,13 +776,13 @@ h2 { font-weight: 800; font-size: 1.9rem; letter-spacing: 0; }
 
 /* ---------- Próxima sesión: líneas del campo detrás ---------- */
 .proxima { position: relative; overflow: hidden; isolation: isolate; }
-.proxima > :not(.campo) { position: relative; z-index: 1; }
-.campo {
+.proxima > :not(.lineas-campo) { position: relative; z-index: 1; }
+.lineas-campo {
   position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
   fill: none; stroke: rgba(191, 219, 254, .13); stroke-width: 1.6;
 }
-.campo .punto-campo { fill: rgba(191, 219, 254, .25); }
-.entrada .campo * { stroke-dasharray: 1600; animation: traza 1.8s .5s cubic-bezier(.4, .1, .2, 1) both; }
+.lineas-campo .punto-campo { fill: rgba(191, 219, 254, .25); }
+.entrada .lineas-campo * { stroke-dasharray: 1600; animation: traza 1.8s .5s cubic-bezier(.4, .1, .2, 1) both; }
 @keyframes traza { from { stroke-dashoffset: 1600; } to { stroke-dashoffset: 0; } }
 
 /* Grupos de tareas plegables */
@@ -1186,3 +1186,10 @@ main { padding-top: 1.2rem; }
 }
 /* Barra de desplazamiento fina y azul para los avisos */
 #estado-hoy { scrollbar-width: thin; scrollbar-color: var(--marino-3) transparent; }
+
+/* Móvil: los botones de abajo de las ventanas, en una fila y del mismo ancho */
+@media (max-width: 600px) {
+  .dialogo-acciones { flex-wrap: nowrap; }
+  .dialogo-acciones .hueco { display: none; }
+  .dialogo-acciones .boton { flex: 1; padding: .65rem .4rem; font-size: .85rem; }
+}
