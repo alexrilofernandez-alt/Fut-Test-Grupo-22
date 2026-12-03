@@ -1142,3 +1142,22 @@ main { padding-top: 1.2rem; }
   .calendario-mes { grid-column: 2; grid-row: 1; }
   .panel-estado { grid-column: 3; grid-row: 1; }
 }
+
+/* Las tres columnas llegan hasta abajo de la pantalla: sin huecos vacíos.
+   300px ≈ lo que ocupan la cabecera, las pestañas y los atajos. */
+@media (min-width: 1200px) {
+  .inicio-rejilla { align-items: stretch; min-height: max(380px, calc(100dvh - 300px)); }
+  .proxima { display: flex; flex-direction: column; }
+  .proxima-tareas { flex: 1; align-content: start; }
+  .calendario-mes { display: flex; flex-direction: column; }
+  .cal-rejilla { flex: 1; grid-auto-rows: minmax(28px, 1fr); }
+  .cal-dia { height: auto; min-height: 28px; }
+  .panel-estado { display: flex; flex-direction: column; }
+  #estado-hoy { flex: 1; display: flex; flex-direction: column; gap: .4rem; }
+}
+
+.ver-todos { align-self: flex-start; }
+/* Pantallas muy anchas: la app usa más ancho en vez de dejar franjas vacías */
+@media (min-width: 1500px) {
+  .cabecera-dentro, main { max-width: 1560px; }
+}

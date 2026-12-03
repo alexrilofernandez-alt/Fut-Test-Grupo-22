@@ -408,6 +408,12 @@ for (const boton of document.querySelectorAll('#pestanas button[data-pestana]'))
 const CONSULTA_SESION = 'id_sesion, fecha, tipo, objetivo, duracion_min, visible_jugadores, ' +
   Object.keys(TIPOS_TAREA).map((t) => `incluye_${t} (*)`).join(', ');
 
+// ¿Pantalla de ordenador grande? (para aprovechar el espacio y no dejar huecos)
+const hayEspacio = () => window.matchMedia('(min-width: 1200px) and (min-height: 1000px)').matches;
+// Cuántos avisos caben sin bajar: en ordenador, según la altura de la pantalla
+const avisosQueCaben = () => window.matchMedia('(min-width: 1200px)').matches
+  ? Math.max(3, Math.floor((window.innerHeight - 420) / 56)) : 3;
+
 // Cuántas sesiones se enseñan en Inicio: la próxima (en grande) y 4 más
 const SESIONES_EN_INICIO = 5;
 const DIAS_BAJA_LARGA = 28;   // lesionados con más días de baja: revisar si pueden volver
@@ -513,6 +519,7 @@ function tareasAgrupadas(sesion, plegable = false) {
 
     if (plegable) {
       const grupo = crear('details', 'grupo-tareas plegable');
+      grupo.open = hayEspacio();   // en pantallas grandes empiezan abiertos para no dejar hueco
       const resumen = crear('summary');
       resumen.append(crear('span', 'punto ' + tipo), crear('span', 'grupo-nombre', info.nombre),
         crear('span', 'grupo-cuenta', `${deEsteTipo.length} ${deEsteTipo.length === 1 ? 'tarea' : 'tareas'}`),
@@ -789,7 +796,7 @@ function pintarAvisosInicio(filas, rpe, partido) {
   contador.classList.toggle('grave', avisos.some((a) => a[0] === 'alto'));
 
   const lista = crear('ul', 'mini-avisos');
-  const VISIBLES = 3;
+  const VISIBLES = avisosQueCaben();   // en pantallas grandes caben más avisos
   avisos.forEach(([nivel, titulo, detalle, accion], n) => {
     const li = crear('li', nivel);
     const boton = crear('button');
