@@ -411,8 +411,11 @@ const CONSULTA_SESION = 'id_sesion, fecha, tipo, objetivo, duracion_min, visible
 // ¿Pantalla de ordenador grande? (para aprovechar el espacio y no dejar huecos)
 const hayEspacio = () => window.matchMedia('(min-width: 1200px) and (min-height: 1000px)').matches;
 // Cuántos avisos caben sin bajar: en ordenador, según la altura de la pantalla
-const avisosQueCaben = () => window.matchMedia('(min-width: 1200px)').matches
-  ? Math.max(3, Math.floor((window.innerHeight - 420) / 56)) : 3;
+// (los avisos comparten columna con el calendario: pocos, para que este quepa)
+const avisosQueCaben = () => {
+  if (!window.matchMedia('(min-width: 1200px)').matches) return 3;
+  return window.innerHeight >= 1000 ? 5 : window.innerHeight >= 800 ? 3 : 2;
+};
 
 // Cuántas sesiones se enseñan en Inicio: la próxima (en grande) y 4 más
 const SESIONES_EN_INICIO = 5;
@@ -581,11 +584,12 @@ function pintarProximaSesion(s) {
 
   const fecha = aFecha(s.fecha);
 
-  // Cuándo es (grande), la fecha y los minutos
+  // El título es el propio día («Jueves, 3 de diciembre») y debajo los minutos
   const cuando = crear('div', 'proxima-cuando');
-  const linea = fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
-    .replace(/^./, (l) => l.toUpperCase()) + (s.duracion_min ? ` · ${s.duracion_min} min` : '');
-  cuando.append(crear('span', 'proxima-cuenta', cuandoEs(s.fecha)), crear('span', 'proxima-fecha', linea));
+  const dia = fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+    .replace(/^./, (l) => l.toUpperCase());
+  cuando.appendChild(crear('span', 'proxima-cuenta', dia));
+  if (s.duracion_min) cuando.appendChild(crear('span', 'proxima-fecha', `${s.duracion_min} min`));
 
   // Solo se marca lo que no es un entreno normal
   const etiquetas = crear('div', 'sesion-cabecera');
