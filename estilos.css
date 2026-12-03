@@ -1137,8 +1137,8 @@ main { padding-top: 1.2rem; }
 /* Pantallas anchas: sesión de hoy | calendario | avisos, en tres columnas
    (así todo cabe aunque la pantalla sea baja) */
 @media (min-width: 1200px) {
-  /* Mitad de la pantalla para la sesión; la otra mitad, avisos arriba y calendario debajo */
-  .inicio-rejilla { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  /* 65 % de la pantalla para la sesión; el 35 % restante, avisos arriba y calendario debajo */
+  .inicio-rejilla { grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); }
 }
 
 /* Las tres columnas llegan hasta abajo de la pantalla: sin huecos vacíos.
