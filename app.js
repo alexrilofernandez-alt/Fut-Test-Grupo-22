@@ -541,7 +541,7 @@ function tareasAgrupadas(sesion, plegable = false) {
 
 // Líneas de un campo de fútbol (se dibujan al cargar, detrás de la próxima sesión)
 const LINEAS_CAMPO = `
-<svg class="campo" viewBox="0 0 600 380" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<svg class="lineas-campo" viewBox="0 0 600 380" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <rect x="20" y="20" width="560" height="340" rx="4"/>
   <line x1="300" y1="20" x2="300" y2="360"/>
   <circle cx="300" cy="190" r="56"/>
