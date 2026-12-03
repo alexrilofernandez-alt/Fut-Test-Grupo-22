@@ -411,11 +411,8 @@ const CONSULTA_SESION = 'id_sesion, fecha, tipo, objetivo, duracion_min, visible
 // ¿Pantalla de ordenador grande? (para aprovechar el espacio y no dejar huecos)
 const hayEspacio = () => window.matchMedia('(min-width: 1200px) and (min-height: 1000px)').matches;
 // Cuántos avisos caben sin bajar: en ordenador, según la altura de la pantalla
-// (los avisos comparten columna con el calendario: pocos, para que este quepa)
-const avisosQueCaben = () => {
-  if (!window.matchMedia('(min-width: 1200px)').matches) return 3;
-  return window.innerHeight >= 1000 ? 5 : window.innerHeight >= 800 ? 3 : 2;
-};
+// En ordenador se ven todos (el panel se desplaza por dentro si hay muchos)
+const avisosQueCaben = () => window.matchMedia('(min-width: 1200px)').matches ? Infinity : 3;
 
 // Cuántas sesiones se enseñan en Inicio: la próxima (en grande) y 4 más
 const SESIONES_EN_INICIO = 5;
