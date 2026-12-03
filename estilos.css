@@ -854,12 +854,6 @@ h2 { font-weight: 800; font-size: 1.9rem; letter-spacing: 0; }
   .proxima-acciones { grid-template-columns: 1.2fr 1fr 1fr; }
   .proxima-acciones .boton { padding: .6rem .4rem; font-size: .85rem; }
   .aviso-flotante { bottom: calc(6.2rem + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 2rem); }
-  /* En el móvil el bloque de la fecha está oculto: el próximo partido va con los datos del equipo */
-  .portada-fecha:has(.portada-partido:not([hidden])) {
-    display: flex; margin-top: .8rem; padding: .5rem .8rem; border-radius: 14px; justify-self: start; min-width: 0;
-  }
-  .portada-fecha:has(.portada-partido:not([hidden])) > :not(.portada-partido) { display: none; }
-  .portada-partido { margin: 0; padding: 0; border: none; justify-items: start; text-align: left; }
 }
 
 /* =====================================================================
@@ -1070,4 +1064,30 @@ h2 { font-weight: 800; font-size: 1.9rem; letter-spacing: 0; }
   .atajo-mas { width: 22px; height: 22px; font-size: .95rem; }
   #boton-pretemporada { padding: .5rem; font-size: .82rem; }
   .cal-dia { font-size: .82rem; border-radius: 8px; }
+}
+
+/* ---------- Cabecera compacta ---------- */
+.cabecera { padding: .8rem 1.25rem 0; }
+.portada { display: block; margin-top: 1.1rem; }
+.saludo { font-size: .95rem; margin: 0 0 .15rem; }
+.nombre-equipo { font-size: clamp(1.9rem, 4vw, 2.7rem); line-height: 1; }
+.datos-equipo { font-size: .9rem; margin-top: .3rem; }
+.cambiar-equipo { margin-top: .7rem; }
+.pastilla-partido {
+  display: inline-flex; align-items: baseline; gap: .4rem; margin-top: .55rem;
+  padding: .25rem .7rem; border-radius: 999px; font-size: .8rem;
+  background: rgba(129, 140, 248, .16); border: 1px solid rgba(129, 140, 248, .4);
+}
+.pastilla-partido strong { color: var(--texto-fuerte); font-size: .8rem; }
+.pastilla-partido span { color: var(--texto-suave); }
+.pestanas { margin-top: 1.1rem; padding: .25rem; border-radius: 14px; }
+.pestanas button { font-size: .9rem; padding: .55rem .9rem; border-radius: 11px; }
+.indicador-pestana { border-radius: 11px; }
+main { padding-top: 1.2rem; }
+@media (max-width: 600px) {
+  .portada { margin-top: .8rem; }
+  .nombre-equipo { font-size: 1.8rem; }
+  .pestanas { margin-top: 0; padding: .35rem; border-radius: 22px; }
+  .pestanas button { font-size: .66rem; padding: .45rem .1rem; border-radius: 16px; }
+  .indicador-pestana { border-radius: 16px; }
 }
