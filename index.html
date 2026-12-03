@@ -74,6 +74,7 @@
         <div class="barra-superior">
           <div class="marca"><span class="logo">FT</span> Fut-Test</div>
           <div class="usuario">
+            <button type="button" class="boton fantasma" id="j-mi-ficha">Mi ficha</button>
             <span class="avatar" id="j-avatar"></span>
             <button id="j-salir" class="boton fantasma" type="button">Salir</button>
           </div>
@@ -518,6 +519,60 @@
     </form>
   </dialog>
 
+  <!-- Jugador: su ficha (la rellena él) -->
+  <dialog id="dialogo-ficha" class="dialogo">
+    <form id="form-ficha" method="dialog">
+      <div class="dialogo-cabecera">
+        <div>
+          <p class="suave" id="ficha-nombre"></p>
+          <h2>Mi ficha</h2>
+        </div>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <p class="ayuda">Tu nombre y tu email los pone tu entrenador. Esto lo rellenas tú.</p>
+      <div class="rejilla-2">
+        <label>Fecha de nacimiento
+          <input type="date" name="fecha_nacimiento" min="1900-01-01">
+        </label>
+        <label>Dorsal
+          <input type="number" name="dorsal" min="1" max="99" inputmode="numeric">
+        </label>
+        <label>Posición
+          <select name="posicion">
+            <option value="">—</option>
+            <option>Portero</option>
+            <option>Defensa central</option>
+            <option>Lateral</option>
+            <option>Mediocentro</option>
+            <option>Interior</option>
+            <option>Extremo</option>
+            <option>Delantero</option>
+          </select>
+        </label>
+        <label>Pierna dominante
+          <select name="pierna_dominante">
+            <option value="">—</option>
+            <option value="derecha">Derecha</option>
+            <option value="izquierda">Izquierda</option>
+            <option value="ambas">Ambas</option>
+          </select>
+        </label>
+        <label>Altura (cm)
+          <input type="number" name="altura_cm" min="100" max="230" step="0.1" inputmode="decimal">
+        </label>
+        <label>Peso (kg)
+          <input type="number" name="peso_kg" min="30" max="150" step="0.1" inputmode="decimal">
+        </label>
+      </div>
+      <p class="mensaje" id="mensaje-ficha"></p>
+      <div class="dialogo-acciones">
+        <span class="hueco"></span>
+        <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton">Guardar mi ficha</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Jugador: detalle de un día del calendario -->
   <dialog id="dialogo-dia-jugador" class="dialogo ancho">
     <div class="dialogo-contenido">
@@ -681,42 +736,11 @@
         <label>Nombre y apellidos *
           <input type="text" name="nombre_apellidos" required>
         </label>
-        <label>Email (para que entre en la app)
-          <input type="email" name="email">
-        </label>
-        <label>Fecha de nacimiento
-          <input type="date" name="fecha_nacimiento" min="1900-01-01">
-        </label>
-        <label>Dorsal
-          <input type="number" name="dorsal" min="1" max="99">
-        </label>
-        <label>Posición
-          <select name="posicion">
-            <option value="">—</option>
-            <option>Portero</option>
-            <option>Defensa central</option>
-            <option>Lateral</option>
-            <option>Mediocentro</option>
-            <option>Interior</option>
-            <option>Extremo</option>
-            <option>Delantero</option>
-          </select>
-        </label>
-        <label>Altura (cm)
-          <input type="number" name="altura_cm" min="100" max="230" step="0.1">
-        </label>
-        <label>Peso (kg)
-          <input type="number" name="peso_kg" min="30" max="150" step="0.1">
-        </label>
-        <label>Pierna dominante
-          <select name="pierna_dominante">
-            <option value="">—</option>
-            <option value="derecha">Derecha</option>
-            <option value="izquierda">Izquierda</option>
-            <option value="ambas">Ambas</option>
-          </select>
+        <label class="ocupa-2">Email * (con este email entrará en la app)
+          <input type="email" name="email" required>
         </label>
       </div>
+      <p class="ayuda">El resto de su ficha (fecha de nacimiento, dorsal, posición, altura, peso y pierna dominante) la rellena el propio jugador al entrar en su app.</p>
       <p class="mensaje" id="mensaje-jugador"></p>
       <div class="dialogo-acciones">
         <span class="hueco"></span>

@@ -267,7 +267,7 @@ async function alEntrar(usuario) {
     // Supabase solo le dejan ver su propia ficha)
     const { data: jugador } = await db
       .from('jugador')
-      .select('dni, nombre_apellidos, dorsal, posicion, peso_kg, id_equipo, equipo(nombre, categoria, temporada)')
+      .select('dni, nombre_apellidos, fecha_nacimiento, dorsal, posicion, altura_cm, peso_kg, pierna_dominante, id_equipo, equipo(nombre, categoria, temporada)')
       .ilike('email', usuario.email)   // sin distinguir mayúsculas
       .maybeSingle();
     if (jugador) return entrarJugador(jugador);   // está en jugador.js
@@ -1634,6 +1634,7 @@ $('form-jugador').addEventListener('submit', async (e) => {
   const jugador = datosFormulario(e.target);
   jugador.id_equipo = estado.equipoActual;
   jugador.dni = jugador.dni.toUpperCase();
+  jugador.email = jugador.email.toLowerCase();
 
   const { error } = await db.from('jugador').insert(jugador);
 

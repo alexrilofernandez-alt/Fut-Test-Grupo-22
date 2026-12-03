@@ -235,6 +235,17 @@ function pintarCuestionarios() {
     caja.appendChild(b);
   }
 
+  // Ficha sin completar (dorsal, altura, peso...)
+  const faltan = CAMPOS_FICHA.filter(([c]) => J.jugador[c] == null).map(([, n]) => n);
+  if (faltan.length) {
+    pendientes++;
+    const b = crear('button', 'cuestionario pendiente');
+    b.type = 'button';
+    b.append(crear('strong', null, 'Completa tu ficha'), crear('span', null, 'Falta: ' + faltan.join(', ')));
+    b.addEventListener('click', abrirFicha);
+    caja.appendChild(b);
+  }
+
   // Readaptación
   if (J.lesion) {
     const b = crear('button', 'cuestionario info');
@@ -441,6 +452,53 @@ async function abrirDiaJugador(dia, delDia) {
     : `Este día hay ${ocultas} sesiones que tu entrenador tiene ocultas.`));
   if (!data.length && !ocultas) caja.appendChild(crear('p', 'suave', 'Descanso: no tienes sesión este día.'));
 }
+
+// ---------------------------------------------------------------------
+// MI FICHA: el jugador rellena sus datos (el entrenador solo pone DNI,
+// nombre y email). Se guarda con la función actualizar_mi_ficha() de
+// Supabase, que solo deja cambiar estos campos y solo de su propia ficha.
+// ---------------------------------------------------------------------
+const CAMPOS_FICHA = [
+  ['fecha_nacimiento', 'fecha de nacimiento'], ['dorsal', 'dorsal'], ['posicion', 'posición'],
+  ['pierna_dominante', 'pierna dominante'], ['altura_cm', 'altura'], ['peso_kg', 'peso'],
+];
+
+function abrirFicha() {
+  const form = $('form-ficha');
+  form.reset();
+  for (const [c] of CAMPOS_FICHA) form.elements[c].value = J.jugador[c] ?? '';
+  $('ficha-nombre').textContent = J.jugador.nombre_apellidos;
+  mensaje('mensaje-ficha', '');
+  $('dialogo-ficha').showModal();
+}
+$('j-mi-ficha').addEventListener('click', abrirFicha);
+
+$('form-ficha').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const boton = e.target.querySelector('button[type=submit]');
+  const d = datosFormulario(e.target);
+  const num = (v) => (v == null ? null : Number(String(v).replace(',', '.')));
+  const nuevos = {
+    fecha_nacimiento: d.fecha_nacimiento, dorsal: num(d.dorsal), posicion: d.posicion,
+    pierna_dominante: d.pierna_dominante, altura_cm: num(d.altura_cm), peso_kg: num(d.peso_kg),
+  };
+  boton.disabled = true;
+  const { error } = await db.rpc('actualizar_mi_ficha', {
+    p_fecha_nacimiento: nuevos.fecha_nacimiento, p_dorsal: nuevos.dorsal, p_posicion: nuevos.posicion,
+    p_pierna_dominante: nuevos.pierna_dominante, p_altura_cm: nuevos.altura_cm, p_peso_kg: nuevos.peso_kg,
+  });
+  boton.disabled = false;
+  if (error) {
+    return mensaje('mensaje-ficha', faltaMigracion(error)
+      ? 'Todavía no puedes guardar tu ficha: falta un cambio en la base de datos (migración 012) que tiene que aprobar el grupo.'
+      : explicarError(error));
+  }
+  Object.assign(J.jugador, nuevos);
+  $('dialogo-ficha').close();
+  pintarCabeceraJugador();
+  if (J.pestana === 'inicio') pintarCuestionarios();
+  avisoFlotante('Ficha guardada');
+});
 
 // ---------------------------------------------------------------------
 // MIS TEST (si el entrenador lo permite)
