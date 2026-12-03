@@ -127,6 +127,12 @@
           <article id="proxima-sesion" class="tarjeta proxima"></article>
 
           <div class="columna-lateral">
+            <!-- Avisos de hoy (los 3 más importantes) -->
+            <aside class="tarjeta panel-estado">
+              <h3>Avisos de hoy <span class="contador-avisos" id="contador-avisos" hidden></span></h3>
+              <div id="estado-hoy"></div>
+            </aside>
+
             <!-- Calendario del mes: cada día con el color de lo que toca -->
             <aside class="tarjeta calendario-mes">
               <div class="cal-cabecera">
@@ -146,11 +152,6 @@
               </div>
             </aside>
 
-            <!-- Avisos de hoy (los 3 más importantes) -->
-            <aside class="tarjeta panel-estado">
-              <h3>Avisos de hoy <span class="contador-avisos" id="contador-avisos" hidden></span></h3>
-              <div id="estado-hoy"></div>
-            </aside>
           </div>
         </div>
         <p class="mensaje" id="mensaje-semana"></p>

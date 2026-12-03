@@ -1091,3 +1091,54 @@ main { padding-top: 1.2rem; }
   .pestanas button { font-size: .66rem; padding: .45rem .1rem; border-radius: 16px; }
   .indicador-pestana { border-radius: 16px; }
 }
+
+/* ---------- Inicio en una sola pantalla de ordenador ---------- */
+@media (min-width: 901px) {
+  #seccion-inicio { gap: .9rem; }
+  .inicio-rejilla { gap: .9rem; }
+  .columna-lateral { gap: .9rem; }
+  .atajo { padding: .35rem .9rem .35rem .35rem; font-size: .85rem; }
+  .atajo-mas { width: 24px; height: 24px; font-size: 1rem; }
+  #boton-pretemporada { padding: .5rem 1rem; font-size: .85rem; }
+
+  /* Cabecera: el partido en la línea de los datos y el cambio de equipo a la derecha */
+  .portada { position: relative; margin-top: .6rem; }
+  .datos-equipo { display: inline-block; margin-right: .6rem; }
+  .pastilla-partido { margin-top: .3rem; vertical-align: middle; }
+  .cambiar-equipo { position: absolute; right: 0; bottom: 0; margin: 0; }
+  .pestanas { margin-top: .8rem; }
+  main { padding-top: .9rem; }
+
+  /* Tarjeta de la sesión: «Hoy» / «En 4 días» más pequeño */
+  .proxima { padding: 1.2rem 1.4rem; gap: .7rem; }
+  .proxima-cuenta { font-size: 2.3rem; }
+  .proxima-fecha { margin-top: .15rem; font-size: .92rem; }
+  .proxima-titulo { font-size: 1.4rem; }
+  .grupo-tareas.plegable summary { padding: .5rem .8rem; }
+  .proxima-tareas { gap: .45rem; }
+
+  /* Avisos arriba, compactos */
+  .panel-estado { padding: .9rem 1rem; gap: .55rem; }
+  .panel-estado h3, .siguientes h3 { font-size: 1.2rem; }
+  .mini-avisos { gap: .35rem; }
+  .mini-avisos button { padding: .4rem .7rem; }
+  .mini-avisos li { font-size: .82rem; }
+  .accion-aviso { margin: 0 .7rem .45rem; }
+
+  /* Calendario más bajo */
+  .calendario-mes { padding: .85rem 1rem; gap: .4rem; }
+  .cal-cabecera h3 { font-size: 1.2rem; }
+  .cal-cabecera .icono-redondo { width: 30px; height: 30px; font-size: 1rem; }
+  .cal-semana, .cal-rejilla { gap: 4px; }
+  .cal-dia { aspect-ratio: auto; height: 28px; font-size: .8rem; border-radius: 8px; }
+  .cal-leyenda { font-size: .72rem; }
+}
+
+/* Pantallas anchas: sesión de hoy | calendario | avisos, en tres columnas
+   (así todo cabe aunque la pantalla sea baja) */
+@media (min-width: 1200px) {
+  .inicio-rejilla { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, .95fr); }
+  .columna-lateral { display: contents; }
+  .calendario-mes { grid-column: 2; grid-row: 1; }
+  .panel-estado { grid-column: 3; grid-row: 1; }
+}
