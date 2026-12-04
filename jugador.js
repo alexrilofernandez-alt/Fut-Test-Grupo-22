@@ -108,7 +108,8 @@ async function jCargarInicio() {
       .order('fecha').order('id_sesion'),
     db.from('realiza').select('id_sesion, rpe, minutos').eq('dni', J.jugador.dni),
     db.from('bienestar').select('*').eq('dni', J.jugador.dni).eq('fecha', hoyISO).maybeSingle(),
-    db.from('lesion').select('id, fecha_lesion, zona_corporal').eq('dni', J.jugador.dni).is('fecha_alta', null)
+    db.from('lesion').select('id, fecha_lesion, zona_corporal, se_prescribe(nombre_tarea, series, repeticiones)')
+      .eq('dni', J.jugador.dni).is('fecha_alta', null)
       .order('fecha_lesion', { ascending: false }).limit(1)
   ]);
   if (J.pestana !== 'inicio') return;
@@ -172,8 +173,34 @@ function tarjetaSesionJugador(s, tituloDia, grande = false) {
   cont.appendChild(crear('h3', 'proxima-titulo', s.objetivo || 'Sesión'));
   const tests = testsDeSesion(s);
   if (tests.length) cont.appendChild(crear('p', 'ayuda', 'Test: ' + tests.map((t) => t.nombre).join(', ')));
+
+  // Si está lesionado, su readaptación va primero (solo salen los ejercicios
+  // que el entrenador le deja ver) y lo del grupo queda plegado debajo
+  const lesionado = J.lesion && s.fecha >= J.lesion.fecha_lesion;
+  const readap = lesionado ? J.lesion.se_prescribe ?? [] : [];
+  if (lesionado) {
+    const caja = crear('div', 'readap-sesion');
+    caja.appendChild(crear('strong', null, 'Tu readaptación · ' + J.lesion.zona_corporal));
+    if (readap.length) {
+      const ul = crear('ul');
+      for (const e of readap) {
+        const li = crear('li', null, e.nombre_tarea);
+        if (e.series) li.appendChild(crear('span', 'dosis-readap', ` ${e.series} × ${e.repeticiones ?? '?'}`));
+        ul.appendChild(li);
+      }
+      caja.appendChild(ul);
+      const ver = crear('button', 'enlace-texto', 'Ver cómo se hace cada ejercicio');
+      ver.type = 'button';
+      ver.addEventListener('click', () => { $('dialogo-dia-jugador').open && $('dialogo-dia-jugador').close(); jMostrarPestana('readaptacion'); });
+      caja.appendChild(ver);
+    } else {
+      caja.appendChild(crear('p', 'ayuda', 'Tu entrenador aún no te ha mandado ejercicios (o los tiene ocultos). Pregúntale qué hacer hoy.'));
+    }
+    cont.appendChild(caja);
+  }
   if (tareasDeSesion(s).length) {
     const t = crear('div', 'proxima-tareas');
+    if (lesionado) t.appendChild(crear('p', 'ayuda', 'Lo que hace el grupo:'));
     t.appendChild(tareasAgrupadas(s, true));
     cont.appendChild(t);
   }

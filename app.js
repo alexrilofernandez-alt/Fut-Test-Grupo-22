@@ -1053,6 +1053,19 @@ async function cargarDia() {
   if (error) return mensaje('mensaje-dia', explicarError(error));
 
   estado.sesionesDia = data;
+  // Lesionados de ese día y su readaptación (para enseñarla debajo de la sesión)
+  estado.readapDia = [];
+  if (data.length) {
+    const { data: les, error: errLes } = await db.from('lesion')
+      .select('id, fecha_lesion, fecha_alta, zona_corporal, lado, jugador!inner(nombre_apellidos, dorsal, id_equipo), ' +
+              'se_prescribe(nombre_tarea, series, repeticiones, visible_jugador)')
+      .eq('jugador.id_equipo', idEquipo)
+      .lte('fecha_lesion', dia)
+      .or(`fecha_alta.is.null,fecha_alta.gt.${dia}`)
+      .order('fecha_lesion');
+    if (!errLes) estado.readapDia = les;
+    if (estado.diaSesion !== dia || estado.pestana !== 'sesion') return;
+  }
   // Resultados de test de las sesiones de ese día (para marcarlas como día de test)
   if (data.length) {
     const { data: res, error: errRes } = await db.from('resultado').select('id_sesion, nombre_test, dni')
@@ -1143,6 +1156,45 @@ function pintarDia() {
     tarjeta.appendChild(tareasAgrupadas(s));
     caja.appendChild(tarjeta);
   });
+
+  // Lesionados: lo que hace cada uno mientras el grupo entrena
+  const lesionados = estado.readapDia ?? [];
+  if (lesionados.length) {
+    const t = crear('article', 'tarjeta readap-dia');
+    const cab = crear('div', 'readap-dia-cabecera');
+    cab.append(crear('h3', null, 'Lesionados: readaptación'),
+      crear('p', 'suave', 'Lo que hace cada lesionado mientras el grupo entrena. Se cambia en la pestaña Lesiones.'));
+    t.appendChild(cab);
+    const lista = crear('div', 'readap-dia-lista');
+    for (const l of lesionados) {
+      const bloque = crear('div', 'readap-jugador');
+      const nombre = crear('div', 'readap-jugador-nombre');
+      nombre.append(crear('strong', null, (l.jugador.dorsal ? l.jugador.dorsal + ' · ' : '') + l.jugador.nombre_apellidos),
+        crear('span', 'lesion-zona', l.zona_corporal + (l.lado && l.lado !== 'bilateral' ? ' ' + l.lado : '')));
+      bloque.appendChild(nombre);
+      const ejercicios = l.se_prescribe ?? [];
+      if (!ejercicios.length) {
+        const sin = crear('p', 'suave', 'Sin readaptación mandada. ');
+        const ir = crear('button', 'enlace-texto', 'Mandarla');
+        ir.type = 'button';
+        ir.addEventListener('click', () => mostrarPestana('lesiones'));
+        sin.appendChild(ir);
+        bloque.appendChild(sin);
+      } else {
+        const ul = crear('ul');
+        for (const e of ejercicios) {
+          const li = crear('li', null, e.nombre_tarea);
+          if (e.series) li.appendChild(crear('span', 'dosis-readap', ` ${e.series} × ${e.repeticiones ?? '?'}`));
+          if (!e.visible_jugador) li.appendChild(crear('span', 'suave', ' (el jugador no lo ve)'));
+          ul.appendChild(li);
+        }
+        bloque.appendChild(ul);
+      }
+      lista.appendChild(bloque);
+    }
+    t.appendChild(lista);
+    caja.appendChild(t);
+  }
 }
 
 // Día anterior / siguiente y volver a Inicio

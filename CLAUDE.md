@@ -35,7 +35,9 @@ jugador en cada sesión.
 - `lesiones.js`: pestaña Lesiones del cuerpo técnico (lesionados ahora, registrar lesión
   tocando un muñeco del cuerpo, readaptación con catálogo de ejercicios de serie que se
   añade solo a `tarea_readaptacion`) y la ventana de wellness del equipo, que se abre
-  desde "Avisos de hoy" en Inicio.
+  desde "Avisos de hoy" en Inicio. La readaptación de cada lesionado sale también en la
+  pestaña Sesión (debajo de las sesiones del día) y en la sesión del jugador lesionado
+  (los mismos ejercicios todos los días; no depende de la sesión).
 - `jugador.js`: app del jugador (inicio con la sesión de hoy, wellness diario, RPE de
   sesión, calendario, sus test si el entrenador lo permite y su readaptación visible).
   En la pantalla de entrada se elige "Cuerpo técnico" o "Jugador".

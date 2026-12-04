@@ -1404,3 +1404,20 @@ button.cuestionario:hover { background: rgba(59, 130, 246, .1); }
   .tabla-wellness .item-col { display: none; }
   .w-items-movil { display: block; }
 }
+
+/* Readaptación dentro de la sesión (cuerpo técnico y jugador) */
+.readap-dia { border-left: 3px solid var(--alto); }
+.readap-dia-cabecera h3 { margin: 0; }
+.readap-dia-cabecera p { margin: .25rem 0 0; font-size: .88rem; }
+.readap-dia-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .8rem; margin-top: .9rem; }
+.readap-jugador { background: var(--marino-2); border: 1px solid var(--borde); border-radius: 14px; padding: .75rem .9rem; }
+.readap-jugador-nombre { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; }
+.readap-jugador-nombre strong { color: var(--texto-fuerte); }
+.readap-jugador-nombre .lesion-zona { margin: 0; font-size: .85rem; }
+.readap-jugador ul, .readap-sesion ul { margin: .5rem 0 0; padding-left: 1.1rem; display: grid; gap: .25rem; font-size: .9rem; }
+.readap-jugador p { margin: .5rem 0 0; font-size: .88rem; }
+.dosis-readap { color: var(--azul-vivo); font-weight: 700; white-space: nowrap; }
+.readap-sesion { margin: .7rem 0; background: rgba(4, 11, 28, .45); border: 1px solid var(--borde); border-left: 3px solid var(--alto); border-radius: 14px; padding: .75rem .9rem; }
+.readap-sesion .ayuda { color: var(--texto); }
+.readap-sesion strong { color: var(--texto-fuerte); }
+.readap-sesion .enlace-texto { margin-top: .4rem; }
