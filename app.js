@@ -421,6 +421,7 @@ async function mostrarPestana(nombre) {
   $('seccion-sesion').hidden = nombre !== 'sesion';
   $('seccion-plantilla').hidden = nombre !== 'plantilla';
   $('seccion-test').hidden = nombre !== 'test';
+  $('seccion-lesiones').hidden = nombre !== 'lesiones';
   // La pestaña «Sesión» solo aparece cuando se ha pinchado algún día
   $('pestana-sesion').hidden = !estado.diaSesion;
   moverIndicador();
@@ -428,12 +429,14 @@ async function mostrarPestana(nombre) {
   if (nombre === 'inicio') await cargarInicio();
   else if (nombre === 'sesion') await cargarDia();
   else if (nombre === 'test') await cargarTest();      // está en test.js
+  else if (nombre === 'lesiones') await cargarLesiones();   // está en lesiones.js
   else await cargarPlantilla();
 }
 
 // Vuelve a cargar lo que se está viendo (después de guardar o borrar)
 async function refrescar() {
   if (estado.pestana === 'sesion') await cargarDia();
+  else if (estado.pestana === 'lesiones') await cargarLesiones();
   else await cargarInicio();
 }
 
@@ -833,6 +836,8 @@ function pintarAvisosInicio(filas, rpe, partido) {
   // Primero los rojos
   avisos.sort((a, b) => (a[0] === 'alto' ? 0 : 1) - (b[0] === 'alto' ? 0 : 1));
 
+  pintarChipWellness(filas);   // está en lesiones.js
+
   const contador = $('contador-avisos');
   contador.hidden = !avisos.length;
   contador.textContent = avisos.length;
@@ -845,7 +850,7 @@ function pintarAvisosInicio(filas, rpe, partido) {
     const boton = crear('button');
     boton.type = 'button';
     boton.append(crear('strong', null, titulo), crear('span', null, detalle));
-    boton.addEventListener('click', () => mostrarPestana('plantilla'));
+    boton.addEventListener('click', () => (/wellness/i.test(titulo + detalle) ? abrirWellness() : mostrarPestana(/lesionad|baja/i.test(detalle) ? 'lesiones' : 'plantilla')));
     li.appendChild(boton);
     if (accion) {
       const enlace = crear('a', 'accion-aviso', accion[0]);
@@ -935,7 +940,8 @@ $('atajo-sesion').addEventListener('click', async () => {
 });
 $('atajo-jugador').addEventListener('click', () => $('boton-nuevo-jugador').click());
 
-$('atajo-lesion').addEventListener('click', () => {
+$('atajo-lesion').addEventListener('click', () => abrirRegistrarLesion());
+function abrirRegistrarLesion() {
   const form = $('form-lesion');
   form.reset();
   mensaje('mensaje-lesion', '');
@@ -952,8 +958,9 @@ $('atajo-lesion').addEventListener('click', () => {
     o.textContent = (f.dorsal ? f.dorsal + ' · ' : '') + f.nombre_apellidos;
     select.appendChild(o);
   }
+  pintarCuerpo($('cuerpo-lesion'), { alElegir: elegirZonaLesion });   // está en lesiones.js
   $('dialogo-lesion').showModal();
-});
+}
 
 $('form-lesion').addEventListener('submit', async (e) => {
   e.preventDefault();

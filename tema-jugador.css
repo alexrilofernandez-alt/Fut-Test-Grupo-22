@@ -457,3 +457,19 @@ body:is(.modo-jugador, .login-jugador) .aviso-oculto {
 body:is(.modo-jugador, .login-jugador) .cal-dia.oculta {
   background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(6, 26, 13, .45) 4px 7px);
 }
+
+body:is(.modo-jugador, .login-jugador) .cuerpo .zona[role="button"]:hover {
+  fill: rgba(47, 195, 75, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) .cuerpo .zona[role="button"]:focus-visible {
+  fill: rgba(47, 195, 75, .6);
+}
+
+body:is(.modo-jugador, .login-jugador) .ejercicio-catalogo:hover {
+  background: rgba(43, 170, 76, .1);
+}
+
+body:is(.modo-jugador, .login-jugador) .dia-w {
+  background: rgba(88, 160, 107, .14);
+}

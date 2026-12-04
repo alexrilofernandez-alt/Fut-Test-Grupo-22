@@ -185,7 +185,7 @@
           <button type="button" data-pestana="sesion" id="pestana-sesion" hidden><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Sesión<span class="fecha-pestana" id="pestana-sesion-fecha"></span></span></button>
           <button type="button" data-pestana="plantilla"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.4 2 5 5.4"/></svg><span>Plantilla</span></button>
           <button type="button" data-pestana="test"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Test</span></button>
-          <button type="button" disabled title="Próximamente"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg><span>Lesiones</span></button>
+          <button type="button" data-pestana="lesiones"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg><span>Lesiones</span></button>
         </nav>
       </div>
     </header>
@@ -217,7 +217,8 @@
           <div class="columna-lateral">
             <!-- Avisos de hoy (los 3 más importantes) -->
             <aside class="tarjeta panel-estado">
-              <h3>Avisos de hoy <span class="contador-avisos" id="contador-avisos" hidden></span></h3>
+              <h3>Avisos de hoy <span class="contador-avisos" id="contador-avisos" hidden></span>
+                <button type="button" class="chip-wellness" id="chip-wellness" hidden title="Ver el wellness de cada jugador"></button></h3>
               <div id="estado-hoy"></div>
             </aside>
 
@@ -286,6 +287,19 @@
         </div>
         <div id="test-contenido" class="test-contenido"></div>
         <p class="mensaje" id="mensaje-test"></p>
+      </section>
+
+      <!-- ============ PESTAÑA LESIONES (está en lesiones.js) ============ -->
+      <section id="seccion-lesiones" hidden>
+        <div class="titulo-seccion">
+          <div>
+            <h2>Lesiones</h2>
+            <p class="suave" id="resumen-lesiones"></p>
+          </div>
+          <button id="boton-nueva-lesion" class="boton" type="button">+ Registrar lesión</button>
+        </div>
+        <div id="lista-lesionados" class="lesionados"></div>
+        <p class="mensaje" id="mensaje-lesiones"></p>
       </section>
 
       <!-- ============ PESTAÑA PLANTILLA ============ -->
@@ -624,16 +638,18 @@
         <label>Fecha de la lesión *
           <input type="date" name="fecha_lesion" id="lesion-fecha" required>
         </label>
-        <label>Zona *
-          <input type="text" name="zona_corporal" list="zonas-lesion" required placeholder="Isquiotibiales">
+        <div class="ocupa-2 campo-cuerpo">
+          <span class="etiqueta-campo">Zona * <span class="suave">· toca el muñeco o escríbela</span></span>
+          <div class="cuerpo" id="cuerpo-lesion"></div>
+          <input type="text" name="zona_corporal" id="lesion-zona" list="zonas-lesion" required placeholder="Isquiotibiales">
           <datalist id="zonas-lesion">
             <option>Isquiotibiales</option><option>Cuádriceps</option><option>Aductores</option>
             <option>Gemelo</option><option>Tobillo</option><option>Rodilla</option><option>Cadera</option>
-            <option>Ingle</option><option>Espalda</option><option>Hombro</option><option>Pie</option>
+            <option>Ingle</option><option>Lumbar</option><option>Hombro</option><option>Pie</option>
           </datalist>
-        </label>
+        </div>
         <label>Lado
-          <select name="lado">
+          <select name="lado" id="lesion-lado">
             <option value="derecha">Derecha</option>
             <option value="izquierda">Izquierda</option>
             <option value="bilateral">Los dos / no aplica</option>
@@ -682,6 +698,56 @@
         <button type="submit" class="boton">Registrar lesión</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- Readaptación de una lesión (lesiones.js) -->
+  <dialog id="dialogo-readaptacion" class="dialogo ancho">
+    <div class="dialogo-cabecera">
+      <div>
+        <p class="suave" id="readap-jugador"></p>
+        <h2>Readaptación</h2>
+      </div>
+      <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+    </div>
+    <h3 class="subtitulo-dialogo">Ejercicios mandados</h3>
+    <ul class="prescritos" id="readap-prescritos"></ul>
+    <h3 class="subtitulo-dialogo">Añadir ejercicio</h3>
+    <div class="segmentado subpestanas" id="readap-filtro">
+      <label><input type="radio" name="readap-filtro" value="zona" checked><span id="readap-filtro-zona">Para esta zona</span></label>
+      <label><input type="radio" name="readap-filtro" value="todos"><span>Todos</span></label>
+    </div>
+    <ul class="catalogo-readap" id="readap-catalogo"></ul>
+    <details class="nuevo-ejercicio">
+      <summary>+ Crear un ejercicio que no está en la lista</summary>
+      <form id="form-ejercicio" class="rejilla-2">
+        <label>Nombre *
+          <input type="text" name="nombre_tarea" required maxlength="80">
+        </label>
+        <label>Material
+          <input type="text" name="material" placeholder="Opcional">
+        </label>
+        <label class="ocupa-2">Cómo se hace
+          <input type="text" name="explicacion" placeholder="Opcional">
+        </label>
+        <button type="submit" class="boton ocupa-2">Crear y añadir</button>
+      </form>
+    </details>
+    <p class="mensaje" id="mensaje-readap"></p>
+  </dialog>
+
+  <!-- Wellness del equipo (se abre desde Inicio; lesiones.js) -->
+  <dialog id="dialogo-wellness" class="dialogo ancho">
+    <div class="dialogo-cabecera">
+      <div>
+        <p class="suave" id="wellness-fecha"></p>
+        <h2>Wellness del equipo</h2>
+      </div>
+      <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+    </div>
+    <p class="ayuda" id="wellness-resumen"></p>
+    <div id="wellness-contenido"></div>
+    <p class="leyenda-wellness">Cada respuesta va de 1 (muy bien) a 7 (muy mal). El índice de Hooper es la suma de las cuatro (de 4 a 28): cuanto más alto, peor.</p>
+    <a class="boton secundario" id="wellness-recordar" target="_blank" rel="noopener" hidden>Recordar por WhatsApp a los que faltan</a>
   </dialog>
 
   <!-- Aviso breve que aparece abajo al guardar algo -->
@@ -753,6 +819,7 @@
   <script src="pretemporada.js"></script>
   <script src="app.js"></script>
   <script src="test.js"></script>
+  <script src="lesiones.js"></script>
   <script src="jugador.js"></script>
 </body>
 </html>
