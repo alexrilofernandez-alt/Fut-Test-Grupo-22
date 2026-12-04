@@ -220,7 +220,8 @@
         "ID equipo",
         "Nombre",
         "Categoría",
-        "Temporada"
+        "Temporada",
+        "Jugadores ven sus test"
       ],
       "clave": [
         "ID equipo"
