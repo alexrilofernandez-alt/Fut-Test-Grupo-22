@@ -32,6 +32,10 @@ jugador en cada sesión.
   ese archivo). La justificación de las plantillas está en `docs/pretemporadas.pdf`.
 - `test.js`: pestaña Test (batería de test de serie, apuntar resultados, análisis y
   gráficas). La batería se añade sola al catálogo `test` si falta algún test.
+- `lesiones.js`: pestaña Lesiones del cuerpo técnico (lesionados ahora, registrar lesión
+  tocando un muñeco del cuerpo, readaptación con catálogo de ejercicios de serie que se
+  añade solo a `tarea_readaptacion`) y la ventana de wellness del equipo, que se abre
+  desde "Avisos de hoy" en Inicio.
 - `jugador.js`: app del jugador (inicio con la sesión de hoy, wellness diario, RPE de
   sesión, calendario, sus test si el entrenador lo permite y su readaptación visible).
   En la pantalla de entrada se elige "Cuerpo técnico" o "Jugador".
