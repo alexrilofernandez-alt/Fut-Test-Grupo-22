@@ -1,6 +1,6 @@
 -- =====================================================================
 -- 012_ficha_del_jugador.sql · Fut-Test (Grupo 22)
--- PROPUESTA: pendiente de aprobación del grupo. NO está aplicada.
+-- Aprobada por el grupo y aplicada en Supabase el 04/12/2026.
 --
 -- Queremos que el entrenador solo ponga DNI, nombre y email del jugador,
 -- y que el resto de la ficha (fecha de nacimiento, dorsal, posición,
