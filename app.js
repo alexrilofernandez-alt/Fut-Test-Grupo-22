@@ -1055,7 +1055,7 @@ async function cargarDia() {
   estado.sesionesDia = data;
   // Lesionados de ese día y su readaptación (para enseñarla debajo de la sesión)
   estado.readapDia = [];
-  if (data.length) {
+  {
     const { data: les, error: errLes } = await db.from('lesion')
       .select('id, fecha_lesion, fecha_alta, zona_corporal, lado, jugador!inner(nombre_apellidos, dorsal, id_equipo), ' +
               'se_prescribe(nombre_tarea, series, repeticiones, visible_jugador)')
@@ -1115,6 +1115,7 @@ function pintarDia() {
     vacio.appendChild(boton);
     caja.appendChild(vacio);
     $('boton-otra-sesion').hidden = true;
+    pintarReadapDia(caja);   // los lesionados hacen su readaptación aunque el grupo descanse
     return;
   }
   $('boton-otra-sesion').hidden = false;
@@ -1157,13 +1158,17 @@ function pintarDia() {
     caja.appendChild(tarjeta);
   });
 
-  // Lesionados: lo que hace cada uno mientras el grupo entrena
+  pintarReadapDia(caja);
+}
+
+// Lesionados de ese día y su readaptación
+function pintarReadapDia(caja) {
   const lesionados = estado.readapDia ?? [];
   if (lesionados.length) {
     const t = crear('article', 'tarjeta readap-dia');
     const cab = crear('div', 'readap-dia-cabecera');
     cab.append(crear('h3', null, 'Lesionados: readaptación'),
-      crear('p', 'suave', 'Lo que hace cada lesionado mientras el grupo entrena. Se cambia en la pestaña Lesiones.'));
+      crear('p', 'suave', (estado.sesionesDia?.length ? 'Lo que hace cada lesionado mientras el grupo entrena.' : 'Lo que hace cada lesionado este día.') + ' Se cambia en la pestaña Lesiones.'));
     t.appendChild(cab);
     const lista = crear('div', 'readap-dia-lista');
     for (const l of lesionados) {
