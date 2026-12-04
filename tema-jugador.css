@@ -473,3 +473,7 @@ body:is(.modo-jugador, .login-jugador) .ejercicio-catalogo:hover {
 body:is(.modo-jugador, .login-jugador) .dia-w {
   background: rgba(88, 160, 107, .14);
 }
+
+body:is(.modo-jugador, .login-jugador) .readap-sesion {
+  background: rgba(6, 26, 13, .45);
+}
