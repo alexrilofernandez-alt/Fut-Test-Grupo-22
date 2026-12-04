@@ -45,8 +45,7 @@ jugador en cada sesión.
   GENERADO: no se edita a mano; se rehace con
   `python3 herramientas/generar_tema_jugador.py` cada vez que cambia un color de `estilos.css`.
 - Ficha del jugador: el entrenador solo pone DNI, nombre y email; el jugador rellena el
-  resto desde "Mi ficha" (función `actualizar_mi_ficha()`, migración 012, PROPUESTA
-  pendiente de aprobación; sin ella, la app avisa al guardar).
+  resto desde "Mi ficha" (función `actualizar_mi_ficha()`, migración 012, aplicada).
 - La migración 011 (aplicada) activa en la app del jugador: calendario con los días
   ocultos, RPE sin fila previa en `realiza` y el permiso "jugadores ven sus test".
 - Diseño: tema oscuro, todo en tonos de azul (sin blanco); los colores están como
@@ -81,12 +80,15 @@ La **secret key** NO se apunta aquí ni en ningún otro sitio del repositorio.
   - 010 (seguridad por equipos): aprobada por el grupo y aplicada el 02/12/2026.
   - 011 (acceso de jugadores: `equipo.jugadores_ven_test`, función `calendario_jugador()`
     y política "jugador apunta su rpe" en `realiza`): aprobada por el grupo y aplicada el 03/12/2026.
+  - 012 (ficha del jugador: función `actualizar_mi_ficha()`, solo cambia fecha de nacimiento,
+    dorsal, posición, pierna, altura y peso de su propia ficha): aprobada por el grupo y
+    aplicada el 04/12/2026.
 
 ## Modelo de datos (resumen)
 
 El modelo E-R está en `docs/modelo-er.json` (se abre con el Editor E-R del grupo).
 `docs/modelo-er.png` es el diagrama antiguo. Este resumen describe la base de datos
-tal y como está en Supabase (hasta la migración 011). Todos los nombres van en español, en
+tal y como está en Supabase (hasta la migración 012). Todos los nombres van en español, en
 minúsculas y sin tildes.
 
 | Tabla | Clave primaria | Qué guarda |
