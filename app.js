@@ -513,7 +513,6 @@ async function cargarInicio() {
   if (estado.equipoActual !== idEquipo || estado.pestana !== 'inicio') return;
 
   pintarProximaSesion(proximas.data[0]);
-  cargarCargaSemana(rango.data);   // gráfica de la semana, por su cuenta
   const partido = rango.data.find((s) => s.tipo === 'partido' && s.fecha >= hoyISO);
   pintarProximoPartido(partido);
   pintarAvisosInicio(equipo.filas, rpe, partido);
