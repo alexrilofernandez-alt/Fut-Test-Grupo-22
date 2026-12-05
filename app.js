@@ -1337,17 +1337,16 @@ function pintarDia() {
     // Duración y quién la ve, con iconos
     const datos = crear('p', 'datos-iconos');
     if (s.duracion_min) { datos.append(icono('ti-clock'), document.createTextNode(` ${s.duracion_min}′`)); }
-    const ojo = icono(s.visible_jugadores ? 'ti-eye' : 'ti-eye-off');
-    ojo.title = s.visible_jugadores ? 'La ven los jugadores' : 'Solo la ve el cuerpo técnico';
-    datos.appendChild(ojo);
+    datos.append(icono(s.visible_jugadores ? 'ti-eye' : 'ti-eye-off'),
+      document.createTextNode(s.visible_jugadores ? ' La ven los jugadores' : ' Oculta a los jugadores'));
     titulos.appendChild(datos);
 
     const editar = crear('button', 'boton secundario', ' Editar');
     editar.prepend(icono('ti-pencil'));
     editar.type = 'button';
     editar.addEventListener('click', () => abrirEditor(estado.diaSesion, sesiones, s));
-    const duplicar = crear('button', 'boton secundario solo-icono');
-    duplicar.appendChild(icono('ti-copy'));
+    const duplicar = crear('button', 'boton secundario', ' Duplicar');
+    duplicar.prepend(icono('ti-copy'));
     duplicar.title = 'Duplicar en otro día';
     duplicar.setAttribute('aria-label', 'Duplicar en otro día');
     duplicar.type = 'button';
@@ -1796,8 +1795,18 @@ function chip(texto, color, nombreIcono, titulo) {
 // VISTA 1 · Estado: lesión, wellness de hoy, RPE de la última sesión
 function pintarPlantillaGeneral(p) {
   const textoRpe = p.sesionRpe ? 'RPE ' + aFecha(p.sesionRpe.fecha).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }) : 'RPE';
-  const cab = (nombreIcono, texto) => { const s = crear('span', 'th-icono'); s.title = texto; s.append(icono(nombreIcono), crear('span', 'sr-solo', texto)); return s; };
-  const etiquetas = prepararTabla([['#'], ['Jugador'], [cab('ti-activity', 'Estado')], [cab('ti-heart', 'Wellness hoy')], [cab('ti-gauge', textoRpe)], ['', 'col-acciones']]);
+  const cab = (nombreIcono, texto) => { const s = crear('span', 'th-icono'); s.append(icono(nombreIcono), document.createTextNode(' ' + texto)); return s; };
+  const etiquetas = prepararTabla([['#'], ['Jugador'], [cab('ti-activity', 'Estado')], [cab('ti-heart', 'Wellness')], [cab('ti-gauge', textoRpe)], ['', 'col-acciones']]);
+  // Leyenda siempre a la vista: qué es cada icono
+  const ley = $('leyenda-iconos');
+  ley.innerHTML = '';
+  for (const [ic, txt, cls] of [['ti-circle-check', 'Disponible', 'bien'], ['ti-first-aid-kit', 'Lesionado (días)', 'alto'],
+    ['ti-heart', 'Wellness (4 bien · 28 mal)', 'bien'], ['ti-gauge', textoRpe, 'bien'], ['ti-alert-circle', 'Sin rellenar', 'medio']]) {
+    const e = crear('span', 'leyenda-icono ' + cls);
+    e.append(icono(ic), document.createTextNode(' ' + txt));
+    ley.appendChild(e);
+  }
+  ley.hidden = false;
   const cuerpo = $('tabla-estado').querySelector('tbody');
   const hoyISO = fechaISO(new Date());
 
@@ -1854,6 +1863,7 @@ function pintarPlantillaGeneral(p) {
 
 // VISTA 2 · Test: último valor de cada test, con flecha si mejora o empeora
 function pintarPlantillaTest(p) {
+  $('leyenda-iconos').hidden = true;
   const hechos = new Set(p.tomas.map((t) => t.test));
   const tests = BATERIA.filter((t) => hechos.has(t.nombre)).map((t) => t.nombre)
     .concat([...hechos].filter((n) => !BATERIA_POR_NOMBRE.has(n)));
@@ -1895,6 +1905,7 @@ function pintarPlantillaTest(p) {
 
 // VISTA 3 · Cargas: semana, agudo:crónico y las 4 últimas semanas
 function pintarPlantillaCargas(p) {
+  $('leyenda-iconos').hidden = true;
   const etiquetas = prepararTabla([['#'], ['Jugador'], ['Carga 7 días', 'numero'], ['A:C'], ['Últimas 4 semanas']]);
   const cuerpo = $('tabla-estado').querySelector('tbody');
   const maximo = Math.max(1, ...p.filas.flatMap((f) => f.semanas));
