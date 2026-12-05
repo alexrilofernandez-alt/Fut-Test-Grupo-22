@@ -446,18 +446,6 @@ const ICONOS_ITEM_WELLNESS = { sueno: 'ti-moon', fatiga: 'ti-battery-2', dolor_m
 const nivelItem = (v) => (v == null ? 'nada' : v >= UMBRALES.itemMalo ? 'alto' : v >= 4 ? 'medio' : 'bien');
 const nivelHooper = (h) => (h == null ? 'nada' : h >= UMBRALES.hooperAlto ? 'alto' : h >= UMBRALES.hooperMedio ? 'medio' : 'bien');
 
-// La cifra junto a «Avisos de hoy»
-function pintarChipWellness(filas) {
-  const chip = $('chip-wellness');
-  const disponibles = filas.filter((f) => !f.lesion);
-  if (!disponibles.length) { chip.hidden = true; return; }
-  const hechos = disponibles.filter((f) => f.wellness).length;
-  chip.hidden = false;
-  chip.textContent = `Wellness ${hechos}/${disponibles.length}`;
-  chip.classList.toggle('completo', hechos === disponibles.length);
-}
-$('chip-wellness').addEventListener('click', () => abrirWellness());
-
 async function abrirWellness() {
   const filas = estado.filasEquipo ?? [];
   const hoy = new Date();
@@ -483,15 +471,15 @@ async function abrirWellness() {
   }
   const hooperDe = (b) => (b ? b.sueno + b.fatiga + b.dolor_muscular + b.estres : null);
 
-  // Orden: primero los peores de hoy, luego los que faltan, al final los lesionados
+  // Orden: primero los peores de hoy y luego los que faltan (los lesionados también lo rellenan)
   const ordenadas = [...filas].sort((a, b) => {
-    const pa = a.lesion ? 3 : hooperDe(porJugador.get(a.dni)?.get(hoyISO)) == null ? 2 : 1;
-    const pb = b.lesion ? 3 : hooperDe(porJugador.get(b.dni)?.get(hoyISO)) == null ? 2 : 1;
+    const pa = hooperDe(porJugador.get(a.dni)?.get(hoyISO)) == null ? 2 : 1;
+    const pb = hooperDe(porJugador.get(b.dni)?.get(hoyISO)) == null ? 2 : 1;
     if (pa !== pb) return pa - pb;
     return (hooperDe(porJugador.get(b.dni)?.get(hoyISO)) ?? 0) - (hooperDe(porJugador.get(a.dni)?.get(hoyISO)) ?? 0);
   });
 
-  const disponibles = filas.filter((f) => !f.lesion);
+  const disponibles = filas;
   const faltan = disponibles.filter((f) => !porJugador.get(f.dni)?.get(hoyISO));
   const malos = disponibles.filter((f) => nivelHooper(hooperDe(porJugador.get(f.dni)?.get(hoyISO))) === 'alto');
   const resumen = $('wellness-resumen');
@@ -526,6 +514,7 @@ async function abrirWellness() {
     const hoyB = porJugador.get(f.dni)?.get(hoyISO);
     const tdNombre = crear('td', 'w-nombre');
     tdNombre.appendChild(crear('strong', null, (f.dorsal ? f.dorsal + ' · ' : '') + f.nombre_apellidos));
+    if (f.lesion) { const l = icono('ti-first-aid-kit', 'marca-lesion'); l.title = 'Lesionado'; tdNombre.appendChild(l); }
     // En el móvil las 4 respuestas van debajo del nombre
     if (hoyB) {
       // Cuatro cuadritos con icono y color (1 = muy bien, 7 = muy mal)
@@ -538,9 +527,9 @@ async function abrirWellness() {
       }
       tdNombre.appendChild(items);
     } else {
-      const e = f.lesion ? etiqueta('', 'nada') : etiqueta('', 'medio');
-      e.appendChild(icono(f.lesion ? 'ti-first-aid-kit' : 'ti-alert-circle'));
-      e.title = f.lesion ? 'Lesionado' : 'Sin rellenar';
+      const e = etiqueta('', 'medio');
+      e.appendChild(icono('ti-alert-circle'));
+      e.title = 'Sin rellenar';
       tdNombre.appendChild(e);
     }
     tr.appendChild(tdNombre);

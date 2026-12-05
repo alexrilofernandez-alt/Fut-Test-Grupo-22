@@ -30,11 +30,18 @@ jugador en cada sesión.
   `app.js` (lógica y conexión a Supabase) y `pretemporada.js` (plantillas de las
   pretemporadas de serie: 4 semanas con 3, 4 o 5 días de entreno; se cambian editando
   ese archivo). La justificación de las plantillas está en `docs/pretemporadas.pdf`.
-- Pestaña Plantilla (en `app.js`): una tabla de jugadores con tres vistas (Estado: lesión,
-  wellness y RPE de la última sesión, con los avisos marcados en cada fila; Test: último
-  valor de cada test; Cargas: carga 7 días, A:C y últimas 4 semanas).
+- Inicio del entrenador: arriba tres indicadores (wellness de hoy, lesionados y carga alta);
+  la sesión de hoy en grande; el calendario del mes (entreno azul de la app, test azul clarito,
+  partido azul oscuro y descanso blanco) y debajo el recuadro «Mañana» (lo planificado o un
+  botón para crear la sesión). Ya no hay «Avisos de hoy».
+- Pestaña Plantilla (en `app.js`): una tabla de jugadores con dos vistas (Estado: lesión,
+  wellness y RPE de la última sesión, con los avisos marcados en cada fila; al pulsar el
+  wellness se ve el desglose de cada pregunta; Cargas: carga 7 días, A:C y últimas 4 semanas).
+  Los lesionados también rellenan el wellness.
 - `test.js`: pestaña Test (batería de test de serie, apuntar resultados, análisis y
-  gráficas). La batería se añade sola al catálogo `test` si falta algún test.
+  gráficas). La batería se añade sola al catálogo `test` si falta algún test. La vista «Test»
+  enseña todos los test en tarjetas más «Nuevo test» (se guarda en la tabla `test`); al pulsar
+  uno se abre su pantalla (descripción, resultados de los jugadores y «Añadir resultados»).
 - `lesiones.js`: pestaña Lesiones del cuerpo técnico (lesionados ahora, registrar lesión
   tocando un muñeco del cuerpo, readaptación con catálogo de ejercicios de serie que se
   añade solo a `tarea_readaptacion`) y la ventana de wellness del equipo, que se abre

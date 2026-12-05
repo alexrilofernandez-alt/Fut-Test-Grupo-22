@@ -186,6 +186,7 @@
             <div class="indicadores-hoy">
               <button type="button" class="indicador" id="ind-wellness" title="Ver el wellness de cada jugador"></button>
               <button type="button" class="indicador" id="ind-lesiones" title="Ir a Lesiones"></button>
+              <button type="button" class="indicador" id="ind-carga" title="Ver las cargas en Plantilla"></button>
             </div>
             <button id="boton-pretemporada" class="boton secundario" type="button"><i class="ti ti-calendar-week" aria-hidden="true"></i> Pretemporada de serie</button>
           </div>
@@ -237,12 +238,8 @@
                 <span><i class="cal-color descanso"></i>Descanso</span>
               </div>
             </aside>
-            <!-- Avisos de hoy (los 3 más importantes) -->
-            <aside class="tarjeta panel-estado">
-              <h3>Avisos de hoy <span class="contador-avisos" id="contador-avisos" hidden></span>
-                <button type="button" class="chip-wellness" id="chip-wellness" hidden title="Ver el wellness de cada jugador"></button></h3>
-              <div id="estado-hoy"></div>
-            </aside>
+            <!-- La sesión de mañana (o un botón para crearla) -->
+            <aside class="tarjeta panel-estado panel-manana" id="panel-manana"></aside>
 
 
           </div>
@@ -320,7 +317,6 @@
         <div class="fila-vistas">
         <div class="segmentado vistas-plantilla" id="vistas-plantilla" role="radiogroup" aria-label="Vista de la plantilla">
           <label><input type="radio" name="vista-plantilla" value="general" checked><span><i class="ti ti-heart-rate-monitor" aria-hidden="true"></i> Estado</span></label>
-          <label><input type="radio" name="vista-plantilla" value="test"><span><i class="ti ti-chart-bar" aria-hidden="true"></i> Test</span></label>
           <label><input type="radio" name="vista-plantilla" value="cargas"><span><i class="ti ti-gauge" aria-hidden="true"></i> Cargas</span></label>
         </div>
         <button type="button" class="boton-info" data-info="leyenda-plantilla" aria-label="Qué significa cada columna"><i class="ti ti-info-circle" aria-hidden="true"></i></button>
@@ -733,6 +729,59 @@
   </dialog>
 
   <!-- Wellness del equipo (se abre desde Inicio; lesiones.js) -->
+  <!-- Desglose del wellness de hoy de un jugador (Plantilla) -->
+  <dialog id="dialogo-wellness-detalle" class="dialogo">
+    <div class="dialogo-contenido">
+      <div class="dialogo-cabecera">
+        <div>
+          <p class="suave" id="wd-fecha"></p>
+          <h2 id="wd-nombre"></h2>
+        </div>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <div id="wd-contenido" class="wd-contenido"></div>
+    </div>
+  </dialog>
+
+  <!-- Nuevo test para el catálogo (pestaña Test) -->
+  <dialog id="dialogo-nuevo-test" class="dialogo">
+    <form id="form-nuevo-test" class="dialogo-contenido">
+      <div class="dialogo-cabecera">
+        <h2>Nuevo test</h2>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <label>Nombre *
+        <input type="text" name="nombre_test" required maxlength="40" placeholder="Ej.: Sprint 20 m">
+      </label>
+      <div class="campo">
+        <span class="etiqueta-campo">Tipo</span>
+        <div class="tipos-test" id="tipos-test" role="radiogroup" aria-label="Tipo de test"></div>
+      </div>
+      <label>Qué mide
+        <input type="text" name="objetivo" maxlength="120" placeholder="Ej.: Aceleración en los primeros metros">
+      </label>
+      <label>Cómo se hace
+        <textarea name="explicacion" rows="3" placeholder="Opcional"></textarea>
+      </label>
+      <label>Material
+        <input type="text" name="material" placeholder="Opcional">
+      </label>
+      <div class="campo">
+        <span class="etiqueta-campo">Qué es mejor</span>
+        <div class="segmentado">
+          <label><input type="radio" name="mas_es_mejor" value="true" checked><span><i class="ti ti-arrow-up" aria-hidden="true"></i> Más alto</span></label>
+          <label><input type="radio" name="mas_es_mejor" value="false"><span><i class="ti ti-arrow-down" aria-hidden="true"></i> Más bajo (tiempos)</span></label>
+        </div>
+      </div>
+      <p class="mensaje" id="mensaje-nuevo-test"></p>
+      <div class="dialogo-acciones">
+        <span class="hueco"></span>
+        <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton">Crear test</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="dialogo-wellness" class="dialogo ancho">
     <div class="dialogo-cabecera">
       <div>
