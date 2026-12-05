@@ -1455,7 +1455,7 @@ button.cuestionario:hover { background: rgba(59, 130, 246, .1); }
 .datos-sesion .ti { font-size: 1.05rem; vertical-align: -2px; color: var(--celeste); }
 
 /* Indicadores: wellness y lesionados */
-.indicadores-hoy { display: flex; gap: .6rem; margin-left: auto; margin-right: .6rem; }
+.indicadores-hoy { display: flex; gap: .6rem; }
 .indicador {
   display: flex; align-items: center; gap: .55rem; padding: .3rem .9rem .3rem .35rem; text-align: left;
   font: inherit; color: var(--texto); cursor: pointer; transition: transform .15s, border-color .15s;
@@ -1532,3 +1532,42 @@ button.cuestionario { grid-template-columns: auto 1fr; align-items: center; colu
 .proxima-acciones .boton .ti { margin-right: .35rem; vertical-align: -2px; }
 .sesion-jugador .fichas-tarea { margin-top: .2rem; }
 .proxima-acciones .boton { white-space: nowrap; }
+
+
+/* =====================================================================
+   INICIO DEL ENTRENADOR (reorganizado)
+   Arriba, junto al equipo: wellness, lesionados y pretemporada.
+   Debajo de las pestañas: la sesión (3/4) y, a la derecha (1/4),
+   calendario, avisos y carga, que suman lo mismo de alto que la sesión.
+   ===================================================================== */
+.portada-acciones { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; justify-content: flex-end; }
+.portada-acciones #boton-pretemporada { white-space: nowrap; }
+@media (min-width: 900px) {
+  #seccion-inicio .inicio-rejilla { grid-template-columns: minmax(0, 3fr) minmax(300px, 1fr); align-items: stretch; }
+  #seccion-inicio .columna-lateral { gap: .9rem; }
+}
+@media (min-width: 1200px) {
+  #seccion-inicio .inicio-rejilla { grid-template-columns: minmax(0, 3fr) minmax(320px, 1fr); min-height: max(420px, calc(100dvh - 300px)); }
+  #seccion-inicio .proxima { height: 100%; }
+  #seccion-inicio .carga-semana { flex: none; padding: .75rem .9rem .65rem; }
+  #seccion-inicio .barras-carga { height: 70px; gap: .35rem; }
+  #seccion-inicio .carga-cabecera h3 { font-size: .95rem; }
+  #seccion-inicio .leyenda-carga { display: none; }   /* en la columna estrecha no cabe: cada barra lo dice al pasar el ratón */
+  #seccion-inicio .calendario-mes { padding: .8rem .9rem; }
+  #seccion-inicio .cal-rejilla { gap: 3px; }
+}
+@media (min-width: 1200px) and (max-height: 820px) {
+  #seccion-inicio .inicio-rejilla { min-height: max(380px, calc(100dvh - 290px)); }
+  #seccion-inicio .barras-carga { height: 52px; }
+}
+@media (max-width: 899px) {
+  .portada-acciones { justify-content: stretch; margin-top: .9rem; }
+  .portada-acciones .indicadores-hoy { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .portada-acciones #boton-pretemporada { flex: 1; }
+  .indicador { border-radius: 16px; }
+}
+@media (max-width: 600px) { .portada { grid-template-columns: 1fr; } }
+@media (min-width: 601px) {
+  /* "+ Nuevo equipo" va junto a los datos del equipo, para dejar la derecha a las acciones */
+  .portada .cambiar-equipo { position: static; display: inline-flex; margin: 0 0 0 .4rem; vertical-align: middle; }
+}

@@ -179,6 +179,15 @@
             </div>
           </div>
 
+          <!-- Arriba del todo: wellness, lesionados y pretemporada de serie -->
+          <div class="portada-acciones">
+            <div class="indicadores-hoy">
+              <button type="button" class="indicador" id="ind-wellness" title="Ver el wellness de cada jugador"></button>
+              <button type="button" class="indicador" id="ind-lesiones" title="Ir a Lesiones"></button>
+            </div>
+            <button id="boton-pretemporada" class="boton secundario" type="button"><i class="ti ti-calendar-week" aria-hidden="true"></i> Pretemporada de serie</button>
+          </div>
+
         </div>
 
         <nav id="pestanas" class="pestanas" hidden>
@@ -203,37 +212,11 @@
 
       <!-- ============ PESTAÑA INICIO ============ -->
       <section id="seccion-inicio" hidden>
-        <!-- Atajos -->
-        <div class="barra-inicio">
-          <div class="atajos">
-            <button type="button" class="atajo" id="atajo-sesion"><i class="ti ti-calendar-plus" aria-hidden="true"></i>Sesión hoy</button>
-            <button type="button" class="atajo" id="atajo-jugador"><i class="ti ti-user-plus" aria-hidden="true"></i>Jugador</button>
-            <button type="button" class="atajo" id="atajo-lesion"><i class="ti ti-first-aid-kit" aria-hidden="true"></i>Lesión</button>
-          </div>
-          <!-- Wellness y lesionados de un vistazo -->
-          <div class="indicadores-hoy">
-            <button type="button" class="indicador" id="ind-wellness" title="Ver el wellness de cada jugador"></button>
-            <button type="button" class="indicador" id="ind-lesiones" title="Ir a Lesiones"></button>
-          </div>
-          <button id="boton-pretemporada" class="boton secundario" type="button"><i class="ti ti-calendar-week" aria-hidden="true"></i> Pretemporada<span class="solo-ordenador">&nbsp;de serie</span></button>
-        </div>
-
         <div class="inicio-rejilla">
-          <div class="columna-principal">
-            <!-- La sesión de hoy (o la próxima), en grande -->
-            <article id="proxima-sesion" class="tarjeta proxima"></article>
-            <!-- Carga de la semana en barras (RPE × minutos) -->
-            <article id="carga-semana" class="tarjeta carga-semana"></article>
-          </div>
+          <!-- La sesión de hoy (o la próxima), en grande: 3/4 del ancho -->
+          <article id="proxima-sesion" class="tarjeta proxima"></article>
 
           <div class="columna-lateral">
-            <!-- Avisos de hoy (los 3 más importantes) -->
-            <aside class="tarjeta panel-estado">
-              <h3>Avisos de hoy <span class="contador-avisos" id="contador-avisos" hidden></span>
-                <button type="button" class="chip-wellness" id="chip-wellness" hidden title="Ver el wellness de cada jugador"></button></h3>
-              <div id="estado-hoy"></div>
-            </aside>
-
             <!-- Calendario del mes: cada día con el color de lo que toca -->
             <aside class="tarjeta calendario-mes">
               <div class="cal-cabecera">
@@ -252,6 +235,16 @@
                 <span><i class="cal-color descanso"></i>Descanso</span>
               </div>
             </aside>
+            <!-- Avisos de hoy (los 3 más importantes) -->
+            <aside class="tarjeta panel-estado">
+              <h3>Avisos de hoy <span class="contador-avisos" id="contador-avisos" hidden></span>
+                <button type="button" class="chip-wellness" id="chip-wellness" hidden title="Ver el wellness de cada jugador"></button></h3>
+              <div id="estado-hoy"></div>
+            </aside>
+
+            <!-- Carga de la semana en barras (RPE × minutos) -->
+            <article id="carga-semana" class="tarjeta carga-semana"></article>
+
 
           </div>
         </div>
