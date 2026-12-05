@@ -1081,14 +1081,14 @@ function avisoFlotante(texto, tipo = 'ok') {
 // ---------------------------------------------------------------------
 // ATAJOS: + Sesión hoy, + Jugador, + Lesión, y Duplicar sesión
 // ---------------------------------------------------------------------
-$('atajo-sesion').addEventListener('click', async () => {
+$('atajo-sesion')?.addEventListener('click', async () => {
   const hoy = fechaISO(new Date());
   await abrirSesionDia(hoy);
   abrirEditor(hoy, estado.sesionesDia ?? []);   // sesión nueva para hoy
 });
-$('atajo-jugador').addEventListener('click', () => $('boton-nuevo-jugador').click());
+$('atajo-jugador')?.addEventListener('click', () => $('boton-nuevo-jugador').click());
 
-$('atajo-lesion').addEventListener('click', () => abrirRegistrarLesion());
+$('atajo-lesion')?.addEventListener('click', () => abrirRegistrarLesion());
 function abrirRegistrarLesion() {
   const form = $('form-lesion');
   form.reset();
