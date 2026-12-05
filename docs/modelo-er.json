@@ -123,6 +123,7 @@
         "ID sesión",
         "ID equipo",
         "Fecha",
+        "Hora",
         "Duración",
         "Objetivo",
         "Tipo",
@@ -260,6 +261,38 @@
       "foranea": [],
       "x": 130,
       "y": 100
+    },
+    {
+      "id": "emxtact1ca01",
+      "nombre": "Tareas de táctica",
+      "atributos": [
+        "Nombre de la tarea",
+        "Explicación",
+        "Material",
+        "Vídeo"
+      ],
+      "clave": [
+        "Nombre de la tarea"
+      ],
+      "foranea": [],
+      "x": 510,
+      "y": 1260
+    },
+    {
+      "id": "emxtecn1ca01",
+      "nombre": "Tareas de técnica",
+      "atributos": [
+        "Nombre de la tarea",
+        "Explicación",
+        "Material",
+        "Vídeo"
+      ],
+      "clave": [
+        "Nombre de la tarea"
+      ],
+      "foranea": [],
+      "x": 1270,
+      "y": 1260
     }
   ],
   "correspondencias": [
@@ -664,6 +697,76 @@
         },
         {
           "entidad": "emxre4dapt01",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmxinctact01",
+      "nombre": "Incluye",
+      "atributos": [
+        "ID sesión",
+        "Nombre de la tarea",
+        "Tiempo",
+        "Bloques",
+        "Jugadores",
+        "Espacio",
+        "Contenido táctico"
+      ],
+      "clave": [
+        "ID sesión",
+        "Nombre de la tarea"
+      ],
+      "foranea": [
+        "ID sesión",
+        "Nombre de la tarea"
+      ],
+      "x": 700,
+      "y": 1120,
+      "conexiones": [
+        {
+          "entidad": "emwysfydx2i4",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emxtact1ca01",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "rmxinctecn01",
+      "nombre": "Incluye",
+      "atributos": [
+        "ID sesión",
+        "Nombre de la tarea",
+        "Tiempo",
+        "Series",
+        "Repeticiones",
+        "Espacio",
+        "Gesto técnico"
+      ],
+      "clave": [
+        "ID sesión",
+        "Nombre de la tarea"
+      ],
+      "foranea": [
+        "ID sesión",
+        "Nombre de la tarea"
+      ],
+      "x": 1080,
+      "y": 1120,
+      "conexiones": [
+        {
+          "entidad": "emwysfydx2i4",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emxtecn1ca01",
           "cardinalidad": "M",
           "obligatoria": false
         }
