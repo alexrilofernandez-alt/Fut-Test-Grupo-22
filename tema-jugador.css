@@ -635,3 +635,19 @@ body:is(.modo-jugador, .login-jugador) .tipo-test-opcion span {
 body:is(.modo-jugador, .login-jugador) .tipo-test-opcion input:checked + span {
   background: rgba(50, 171, 42, .14);
 }
+
+body:is(.modo-jugador, .login-jugador) .tipo-grande {
+  background: linear-gradient(160deg, rgba(44, 147, 77, .35), rgba(6, 26, 13, .4));
+}
+
+body:is(.modo-jugador, .login-jugador) .tipo-grande.partido {
+  background: linear-gradient(160deg, rgba(38, 130, 72, .7), rgba(6, 26, 13, .4));
+}
+
+body:is(.modo-jugador, .login-jugador) .contador-suave {
+  background: rgba(50, 171, 42, .14);
+}
+
+body:is(.modo-jugador, .login-jugador) .chip-ejercicio {
+  background: rgba(6, 26, 13, .35);
+}
