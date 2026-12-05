@@ -1219,10 +1219,8 @@ button.cuestionario:hover { background: rgba(59, 130, 246, .1); }
 .cuestionario strong { color: var(--texto-fuerte); font-size: .9rem; }
 .cuestionario span { color: var(--texto-suave); font-size: .8rem; }
 .cuestionario.pendiente { border-left-color: var(--medio); }
-.cuestionario.hecho { border-left-color: var(--bien); grid-template-columns: 1fr auto; align-items: center; }
-.cuestionario.hecho strong { grid-column: 1; }
-.cuestionario.hecho span { grid-column: 1; }
-.cuestionario.hecho .enlace-texto { grid-column: 2; grid-row: 1 / span 2; font-size: .82rem; }
+.cuestionario.hecho { border-left-color: var(--bien); grid-template-columns: auto 1fr auto; align-items: center; column-gap: .7rem; }
+.cuestionario.hecho .enlace-texto { font-size: .82rem; }
 .cuestionario.info { border-left-color: var(--azul-vivo); }
 .todo-hecho { margin: .2rem 0; color: var(--bien); font-weight: 700; }
 
@@ -1517,3 +1515,20 @@ button.cuestionario:hover { background: rgba(59, 130, 246, .1); }
   .barras-carga { height: 96px; gap: .35rem; }
 }
 @media (prefers-reduced-motion: reduce) { .barra-carga, .anillo-valor, .ficha-tarea, .indicador { transition: none; } }
+
+
+/* App del jugador más visual: iconos en "Para rellenar" y anillo del wellness */
+button.cuestionario { grid-template-columns: auto 1fr; align-items: center; column-gap: .7rem; }
+.icono-cuestionario { font-size: 1.5rem; width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border-radius: 12px; background: rgba(59, 130, 246, .15); color: var(--azul-vivo); }
+.cuestionario.pendiente .icono-cuestionario { background: var(--medio-fondo); color: var(--medio); }
+.cuestionario-textos { display: grid; gap: .1rem; min-width: 0; }
+.anillo-jugador .anillo { width: 46px; height: 46px; }
+.anillo-jugador.bien .anillo-valor { stroke: var(--bien); }
+.anillo-jugador.medio .anillo-valor { stroke: var(--medio); }
+.anillo-jugador.alto .anillo-valor { stroke: var(--alto); }
+.pregunta-wellness .pregunta .ti, .horas-sueno .ti { font-size: 1.1rem; color: var(--celeste); vertical-align: -3px; }
+.todo-hecho .ti { font-size: 1.2rem; vertical-align: -3px; }
+.proxima-fecha .ti { vertical-align: -2px; }
+.proxima-acciones .boton .ti { margin-right: .35rem; vertical-align: -2px; }
+.sesion-jugador .fichas-tarea { margin-top: .2rem; }
+.proxima-acciones .boton { white-space: nowrap; }

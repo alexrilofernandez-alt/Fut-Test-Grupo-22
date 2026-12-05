@@ -162,7 +162,11 @@ function tarjetaSesionJugador(s, tituloDia, grande = false) {
   const cont = crear('div', 'sesion-jugador' + (grande ? ' grande' : ''));
   const cab = crear('div', 'proxima-cuando');
   cab.append(crear('span', grande ? 'proxima-cuenta' : 'sesion-jugador-dia', tituloDia));
-  if (s.duracion_min) cab.appendChild(crear('span', 'proxima-fecha', `${s.duracion_min} min`));
+  if (s.duracion_min) {
+    const min = crear('span', 'proxima-fecha');
+    min.append(icono('ti-clock'), document.createTextNode(` ${s.duracion_min} min`));
+    cab.appendChild(min);
+  }
   cont.appendChild(cab);
 
   const etiquetas = crear('div', 'sesion-cabecera');
@@ -201,13 +205,15 @@ function tarjetaSesionJugador(s, tituloDia, grande = false) {
   if (tareasDeSesion(s).length) {
     const t = crear('div', 'proxima-tareas');
     if (lesionado) t.appendChild(crear('p', 'ayuda', 'Lo que hace el grupo:'));
-    t.appendChild(tareasAgrupadas(s, true));
+    // Iconos por tipo; al tocar uno se abre el detalle del día
+    t.appendChild(fichasTareas(s, () => abrirDiaJugador(s.fecha, J.sesiones.filter((x) => x.fecha === s.fecha))));
     cont.appendChild(t);
   }
   // RPE de esta sesión si ya pasó (o es hoy) y no lo ha puesto
   if (s.fecha <= fechaISO(new Date())) {
     const r = J.realiza.find((x) => x.id_sesion === s.id_sesion);
     const b = crear('button', r?.rpe != null ? 'boton secundario' : 'boton', r?.rpe != null ? `RPE ${r.rpe} · cambiar` : 'Poner mi RPE');
+    b.prepend(icono('ti-gauge'));
     b.type = 'button';
     b.addEventListener('click', () => abrirRpe(s));
     const acciones = crear('div', 'proxima-acciones');
@@ -226,6 +232,15 @@ function avisoOculto(texto) {
 // ---------------------------------------------------------------------
 // PARA RELLENAR: wellness de hoy, RPE pendientes y readaptación
 // ---------------------------------------------------------------------
+function textosCuestionario(titulo, detalle) {
+  const t = crear('span', 'cuestionario-textos');
+  t.append(crear('strong', null, titulo), crear('span', null, detalle));
+  return t;
+}
+
+// Icono de cada pregunta del wellness
+const ICONOS_WELLNESS = { sueno: 'ti-moon', fatiga: 'ti-battery-2', dolor_muscular: 'ti-bone', estres: 'ti-brain' };
+
 function pintarCuestionarios() {
   const caja = $('j-cuestionarios');
   caja.innerHTML = '';
@@ -240,8 +255,18 @@ function pintarCuestionarios() {
     const hecho = crear('div', 'cuestionario hecho');
     const h = J.bienestarHoy;
     const total = h.sueno + h.fatiga + h.dolor_muscular + h.estres;
-    hecho.append(crear('strong', null, '✓ Wellness de hoy'),
-      crear('span', null, `Índice ${total} de 28${h.horas_sueno ? ` · ${h.horas_sueno} h de sueño` : ''}`));
+    // Anillo con el índice de Hooper (4 = muy bien, 28 = muy mal)
+    const nivel = total >= UMBRALES.hooperAlto ? 'alto' : total >= UMBRALES.hooperMedio ? 'medio' : 'bien';
+    const r = 15, circ = 2 * Math.PI * r, pct = (28 - total) / 24;
+    const anillo = crear('span', 'anillo-jugador ' + nivel);
+    anillo.innerHTML = `<svg class="anillo" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="${r}" class="anillo-fondo"/>
+      <circle cx="18" cy="18" r="${r}" class="anillo-valor" stroke-dasharray="${(pct * circ).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 18 18)"/>
+      <text x="18" y="21" text-anchor="middle">${total}</text></svg>`;
+    const textos = crear('span', 'cuestionario-textos');
+    textos.append(crear('strong', null, 'Wellness de hoy hecho'),
+      crear('span', null, (nivel === 'bien' ? 'Te encuentras bien' : nivel === 'medio' ? 'Regular: cuídate hoy' : 'Te encuentras mal: avisa a tu entrenador') +
+        (h.horas_sueno ? ` · ${String(h.horas_sueno).replace('.', ',')} h de sueño` : '')));
+    hecho.append(anillo, textos);
     const cambiar = crear('button', 'enlace-texto', 'Cambiar');
     cambiar.type = 'button';
     cambiar.addEventListener('click', () => { caja.replaceChild(formularioWellness(h), hecho); });
@@ -257,7 +282,7 @@ function pintarCuestionarios() {
     const b = crear('button', 'cuestionario pendiente');
     b.type = 'button';
     const dia = s.fecha === hoyISO ? 'hoy' : 'del ' + aFecha(s.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' });
-    b.append(crear('strong', null, `RPE de la sesión ${dia}`), crear('span', null, s.objetivo || NOMBRES_TIPO_SESION[s.tipo]));
+    b.append(icono('ti-gauge', 'icono-cuestionario'), textosCuestionario(`RPE de la sesión ${dia}`, s.objetivo || NOMBRES_TIPO_SESION[s.tipo]));
     b.addEventListener('click', () => abrirRpe(s));
     caja.appendChild(b);
   }
@@ -268,7 +293,7 @@ function pintarCuestionarios() {
     pendientes++;
     const b = crear('button', 'cuestionario pendiente');
     b.type = 'button';
-    b.append(crear('strong', null, 'Completa tu ficha'), crear('span', null, 'Falta: ' + faltan.join(', ')));
+    b.append(icono('ti-id-badge-2', 'icono-cuestionario'), textosCuestionario('Completa tu ficha', 'Falta: ' + faltan.join(', ')));
     b.addEventListener('click', abrirFicha);
     caja.appendChild(b);
   }
@@ -277,12 +302,16 @@ function pintarCuestionarios() {
   if (J.lesion) {
     const b = crear('button', 'cuestionario info');
     b.type = 'button';
-    b.append(crear('strong', null, 'Tu readaptación'), crear('span', null, `${J.lesion.zona_corporal} · toca para ver tus ejercicios`));
+    b.append(icono('ti-first-aid-kit', 'icono-cuestionario'), textosCuestionario('Tu readaptación', `${J.lesion.zona_corporal} · toca para ver tus ejercicios`));
     b.addEventListener('click', () => jMostrarPestana('readaptacion'));
     caja.appendChild(b);
   }
 
-  if (!pendientes) caja.appendChild(crear('p', 'todo-hecho', 'Lo tienes todo al día.'));
+  if (!pendientes) {
+    const ok = crear('p', 'todo-hecho');
+    ok.append(icono('ti-circle-check'), document.createTextNode(' Lo tienes todo al día.'));
+    caja.appendChild(ok);
+  }
   const c = $('j-contador');
   c.hidden = !pendientes;
   c.textContent = pendientes;
@@ -297,7 +326,9 @@ function formularioWellness(previo = null) {
 
   for (const [campo, pregunta, bien, mal] of PREGUNTAS_WELLNESS) {
     const fila = crear('div', 'pregunta-wellness');
-    fila.appendChild(crear('span', 'pregunta', pregunta));
+    const p = crear('span', 'pregunta');
+    p.append(icono(ICONOS_WELLNESS[campo] ?? 'ti-point'), document.createTextNode(' ' + pregunta));
+    fila.appendChild(p);
     const botones = crear('div', 'botones-1-7');
     botones.setAttribute('role', 'radiogroup');
     botones.setAttribute('aria-label', pregunta);
@@ -323,7 +354,9 @@ function formularioWellness(previo = null) {
   }
 
   const horas = crear('label', 'horas-sueno');
-  horas.appendChild(document.createTextNode('Horas de sueño'));
+  const textoHoras = crear('span');
+  textoHoras.append(icono('ti-zzz'), document.createTextNode(' Horas de sueño'));
+  horas.appendChild(textoHoras);
   const input = document.createElement('input');
   input.type = 'number'; input.min = '0'; input.max = '24'; input.step = '0.5'; input.inputMode = 'decimal';
   input.value = previo?.horas_sueno ?? '';

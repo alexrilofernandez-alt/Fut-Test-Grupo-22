@@ -528,6 +528,25 @@ function cuandoEs(dia) {
   return `En ${faltan} días`;
 }
 
+// Un icono grande por tipo de tarea con cuántas hay (lo usan el entrenador y el jugador)
+function fichasTareas(s, alPulsar) {
+  const tareas = tareasDeSesion(s);
+  const fichas = crear('div', 'fichas-tarea');
+  for (const [tipo, info] of Object.entries(TIPOS_TAREA)) {
+    const suyas = tareas.filter((t) => t.tipo === tipo);
+    if (!suyas.length) continue;
+    const b = crear('button', 'ficha-tarea ' + tipo);
+    b.type = 'button';
+    b.title = suyas.map(resumenTarea).join('\n');
+    const circulo = crear('span', 'ficha-icono');
+    circulo.appendChild(icono(ICONOS_TAREA[tipo]));
+    b.append(circulo, crear('span', 'ficha-nombre', info.nombre), crear('span', 'ficha-num', suyas.length === 1 ? '1 tarea' : `${suyas.length} tareas`));
+    b.addEventListener('click', alPulsar);
+    fichas.appendChild(b);
+  }
+  return fichas;
+}
+
 // Junta las tareas de las 5 tablas en una sola lista: [{ tipo, nombre_tarea, ... }]
 function tareasDeSesion(sesion) {
   const lista = [];
@@ -650,20 +669,7 @@ function pintarProximaSesion(s) {
   const tareas = tareasDeSesion(s);
   const cuerpo = crear('div', 'proxima-tareas');
   if (tareas.length) {
-    const fichas = crear('div', 'fichas-tarea');
-    for (const [tipo, info] of Object.entries(TIPOS_TAREA)) {
-      const n = tareas.filter((t) => t.tipo === tipo).length;
-      if (!n) continue;
-      const b = crear('button', 'ficha-tarea ' + tipo);
-      b.type = 'button';
-      b.title = tareas.filter((t) => t.tipo === tipo).map(resumenTarea).join('\n');
-      const circulo = crear('span', 'ficha-icono');
-      circulo.appendChild(icono(ICONOS_TAREA[tipo]));
-      b.append(circulo, crear('span', 'ficha-nombre', info.nombre), crear('span', 'ficha-num', n === 1 ? '1 tarea' : `${n} tareas`));
-      b.addEventListener('click', () => abrirSesionDia(s.fecha));
-      fichas.appendChild(b);
-    }
-    cuerpo.appendChild(fichas);
+    cuerpo.appendChild(fichasTareas(s, () => abrirSesionDia(s.fecha)));
   } else {
     cuerpo.appendChild(crear('p', 'ayuda', 'Esta sesión todavía no tiene tareas. Pulsa «Editar» para añadirlas.'));
   }
