@@ -818,23 +818,23 @@ function pintarAvisosInicio(filas, rpe, partido) {
   const avisos = [];   // [nivel, título, detalle, acción opcional]
 
   if (!filas.length) {
-    avisos.push(['medio', 'Este equipo no tiene jugadores', 'Dalos de alta con «+ Jugador».']);
+    avisos.push(['medio', 'Sin jugadores', 'Añádelos en Plantilla']);
   }
 
   // Partido cerca: cuidar la carga
   if (partido) {
     const faltan = diasEntre(hoyISO, partido.fecha);
-    if (faltan === 1) avisos.push(['medio', 'Partido mañana', 'Hoy toca sesión de activación: poco volumen y nada de fuerza pesada.']);
-    else if (faltan === 2) avisos.push(['medio', `Partido el ${aFecha(partido.fecha).toLocaleDateString('es-ES', { weekday: 'long' })}`, 'Evita carga alta mañana.']);
+    if (faltan === 1) avisos.push(['medio', 'Partido mañana', 'Hoy activación: poco volumen']);
+    else if (faltan === 2) avisos.push(['medio', `Partido el ${aFecha(partido.fecha).toLocaleDateString('es-ES', { weekday: 'long' })}`, 'Mañana, poca carga']);
   }
 
   // Wellness muy malo y carga que sube demasiado (rojo)
   for (const f of filas) {
     if (f.hooper != null && f.hooper >= UMBRALES.hooperAlto) {
-      avisos.push(['alto', f.nombre_apellidos, `Wellness bajo hoy (Hooper ${f.hooper})`]);
+      avisos.push(['alto', f.nombre_apellidos, `Wellness bajo · ${f.hooper}/28`]);
     }
     if (!f.lesion && f.acwr != null && f.acwr > UMBRALES.acwrAlto) {
-      avisos.push(['alto', f.nombre_apellidos, `La carga ha subido mucho (A:C ${f.acwr.toFixed(2).replace('.', ',')})`]);
+      avisos.push(['alto', f.nombre_apellidos, `Carga muy alta · A:C ${f.acwr.toFixed(2).replace('.', ',')}`]);
     }
   }
 
@@ -842,9 +842,8 @@ function pintarAvisosInicio(filas, rpe, partido) {
   for (const f of filas) {
     if (!f.lesion) continue;
     const dias = diasEntre(f.lesion.fecha_lesion, hoyISO);
-    avisos.push(['medio', f.nombre_apellidos, dias > DIAS_BAJA_LARGA
-      ? `${dias} días de baja (${f.lesion.zona_corporal}). Revisa si ya puede volver.`
-      : `Lesionado/a: ${f.lesion.zona_corporal}, ${dias} ${dias === 1 ? 'día' : 'días'}`]);
+    avisos.push(['medio', f.nombre_apellidos, `${dias} ${dias === 1 ? 'día' : 'días'} de baja · ${f.lesion.zona_corporal.toLowerCase()}` +
+      (dias > DIAS_BAJA_LARGA ? ' · ¿alta?' : '')]);
   }
 
   // RPE de la última sesión: quién falta por marcarlo
@@ -854,8 +853,8 @@ function pintarAvisosInicio(filas, rpe, partido) {
     const faltan = disponibles.filter((f) => !marcados.has(f.dni));
     if (faltan.length) {
       const cuando = aFecha(rpe.sesion.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' });
-      avisos.push(['medio', `RPE del ${cuando}: ${disponibles.length - faltan.length} de ${disponibles.length}`,
-        'Faltan: ' + faltan.map((f) => f.nombre_apellidos).join(', ')]);
+      avisos.push(['medio', `RPE del ${cuando}: ${disponibles.length - faltan.length}/${disponibles.length}`,
+        'Faltan ' + nombresCortos(faltan)]);
     }
   }
 
@@ -863,8 +862,8 @@ function pintarAvisosInicio(filas, rpe, partido) {
   const sinWellness = filas.filter((f) => !f.wellness && !f.lesion);
   if (sinWellness.length) {
     const texto = `Buenos días. Recordad rellenar hoy el wellness en Fut-Test. Faltan: ${sinWellness.map((f) => f.nombre_apellidos).join(', ')}.`;
-    avisos.push(['medio', `${sinWellness.length} sin rellenar el wellness`,
-      sinWellness.map((f) => f.nombre_apellidos).join(', '), ['Recordar por WhatsApp', texto]]);
+    avisos.push(['medio', `Wellness: faltan ${sinWellness.length}`,
+      nombresCortos(sinWellness), ['Recordar por WhatsApp', texto]]);
   }
 
   // Primero los rojos
@@ -898,7 +897,7 @@ function pintarAvisosInicio(filas, rpe, partido) {
     if (n >= VISIBLES) li.hidden = true;   // el resto, al pulsar «Ver todos»
     lista.appendChild(li);
   });
-  if (!avisos.length) lista.appendChild(crear('li', 'bien', 'Todo en orden: sin avisos para hoy'));
+  if (!avisos.length) lista.appendChild(crear('li', 'bien', 'Todo en orden'));
   caja.appendChild(lista);
   if (avisos.length > VISIBLES) {
     const mas = crear('button', 'ver-todos', `Ver todos (${avisos.length})`);
@@ -910,6 +909,12 @@ function pintarAvisosInicio(filas, rpe, partido) {
     });
     caja.appendChild(mas);
   }
+}
+
+// "Lucas, Adrián, Noel +3": solo el nombre de pila y como mucho tres
+function nombresCortos(filas, max = 3) {
+  const nombres = filas.map((f) => f.nombre_apellidos.split(' ')[0]);
+  return nombres.slice(0, max).join(', ') + (nombres.length > max ? ` +${nombres.length - max}` : '');
 }
 
 // Icono de cada aviso según de qué va
