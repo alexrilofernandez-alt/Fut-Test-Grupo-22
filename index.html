@@ -197,8 +197,8 @@
           <span class="indicador-pestana" id="indicador-pestana" aria-hidden="true"></span>
           <!-- En el móvil estas pestañas se convierten en una barra fija abajo, con iconos -->
           <button type="button" data-pestana="inicio" class="activa"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></button>
-          <button type="button" data-pestana="sesion" id="pestana-sesion" hidden><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Sesión<span class="fecha-pestana" id="pestana-sesion-fecha"></span></span></button>
           <button type="button" data-pestana="plantilla"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.4 2 5 5.4"/></svg><span>Plantilla</span></button>
+          <button type="button" data-pestana="sesion" id="pestana-sesion"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Sesiones</span></button>
           <button type="button" data-pestana="test"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Test</span></button>
           <button type="button" data-pestana="lesiones"><svg class="icono-pestana" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg><span>Lesiones</span></button>
         </nav>
@@ -257,14 +257,106 @@
           <div class="acciones-seccion">
             <div class="navegar-dias">
               <button type="button" class="icono-redondo" id="boton-dia-anterior" aria-label="Día anterior">‹</button>
+              <button type="button" class="chip-boton" id="boton-ir-hoy">Hoy</button>
               <button type="button" class="icono-redondo" id="boton-dia-siguiente" aria-label="Día siguiente">›</button>
             </div>
-            <button type="button" class="icono-redondo" id="boton-volver-semana" title="Volver a Inicio" aria-label="Volver a Inicio"><i class="ti ti-home" aria-hidden="true"></i></button>
-            <button type="button" class="boton" id="boton-otra-sesion"><i class="ti ti-plus" aria-hidden="true"></i> Sesión</button>
+            <label class="boton secundario otro-dia" title="Programar otro día">
+              <i class="ti ti-calendar-plus" aria-hidden="true"></i> Otro día
+              <input type="date" id="elegir-otro-dia" aria-label="Elegir otro día">
+            </label>
           </div>
         </div>
+        <button type="button" class="boton grande boton-editar-dia" id="boton-editar-dia"><i class="ti ti-pencil" aria-hidden="true"></i> <span id="texto-editar-dia">Editar sesión de hoy</span></button>
         <div id="detalle-dia" class="detalle-dia"></div>
         <p class="mensaje" id="mensaje-dia"></p>
+      </section>
+
+      <!-- ============ EDITOR DE SESIONES (pantalla de la pestaña Sesiones) ============ -->
+      <section id="seccion-editor" class="seccion-editor" hidden>
+        <form id="form-sesion" novalidate>
+          <div class="titulo-seccion cabecera-editor">
+            <button type="button" class="icono-redondo" id="editor-volver" aria-label="Volver a Sesiones" title="Volver"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+            <div class="cabecera-editor-titulo">
+              <p class="antetitulo" id="dia-semana-dialogo"></p>
+              <h2 id="titulo-dialogo-dia"></h2>
+            </div>
+          </div>
+
+          <!-- Si el día tiene varias sesiones, se elige cuál editar -->
+          <div id="sesiones-del-dia" class="sesiones-del-dia"></div>
+
+          <!-- Paso 1: ¿entrenamiento o partido? -->
+          <div class="paso-editor" id="editor-paso-tipo">
+            <h3 class="pregunta-editor">¿Qué es?</h3>
+            <div class="elegir-tipo">
+              <button type="button" class="tipo-grande entrenamiento" data-elegir-tipo="entrenamiento">
+                <i class="ti ti-run" aria-hidden="true"></i><strong>Entrenamiento</strong>
+              </button>
+              <button type="button" class="tipo-grande partido" data-elegir-tipo="partido">
+                <i class="ti ti-ball-football" aria-hidden="true"></i><strong>Partido</strong>
+              </button>
+            </div>
+          </div>
+
+          <!-- Paso 2: los datos (todo opcional) y los ejercicios -->
+          <div class="paso-editor" id="editor-paso-datos" hidden>
+            <div class="segmentado tipo-sesion" id="tipo-sesion">
+              <label><input type="radio" name="tipo" value="entrenamiento" checked><span><i class="ti ti-run" aria-hidden="true"></i> Entrenamiento</span></label>
+              <label><input type="radio" name="tipo" value="partido"><span><i class="ti ti-ball-football" aria-hidden="true"></i> Partido</span></label>
+              <label id="opcion-individual" hidden><input type="radio" name="tipo" value="individual"><span>Individual</span></label>
+            </div>
+
+            <div class="tarjeta datos-editor">
+              <div class="rejilla-3">
+                <label id="campo-hora" hidden><span><i class="ti ti-clock-hour-4" aria-hidden="true"></i> Hora</span>
+                  <input type="time" name="hora">
+                </label>
+                <label><span><i class="ti ti-hourglass" aria-hidden="true"></i> Duración (min)</span>
+                  <input type="number" name="duracion_min" min="1" max="600" placeholder="90">
+                </label>
+                <label class="ocupa-resto"><span><i class="ti ti-target-arrow" aria-hidden="true"></i> <span id="etiqueta-objetivo">Objetivo</span></span>
+                  <input type="text" name="objetivo" placeholder="Fuerza + juego reducido">
+                </label>
+              </div>
+              <label class="interruptor" id="misma-hora" hidden>
+                <input type="checkbox" name="misma_hora">
+                <span class="pista-interruptor"></span>
+                <span id="texto-misma-hora">Usar esta hora todos los lunes</span>
+              </label>
+              <label class="interruptor">
+                <input type="checkbox" name="visible_jugadores">
+                <span class="pista-interruptor"></span>
+                <i class="ti ti-eye" aria-hidden="true"></i> Visible para los jugadores
+              </label>
+            </div>
+
+            <div class="tarjeta" id="bloque-ejercicios">
+              <h3 class="subtitulo-editor"><i class="ti ti-list-check" aria-hidden="true"></i> Ejercicios <span class="contador-suave" id="contador-ejercicios"></span></h3>
+              <div id="lista-tareas" class="lista-tareas"></div>
+              <p id="sin-tareas" class="vacio-mini"><i class="ti ti-list" aria-hidden="true"></i> Sin ejercicios</p>
+
+              <h4 class="subtitulo-repositorio"><i class="ti ti-books" aria-hidden="true"></i> Repositorio</h4>
+              <div class="segmentado tipos-repositorio" id="tipos-repositorio" role="radiogroup" aria-label="Tipo de ejercicio"></div>
+              <div class="repositorio" id="repositorio"></div>
+
+              <div class="anadir-tarea">
+                <select id="nueva-tarea-tipo" aria-label="Tipo de ejercicio"></select>
+                <input id="nueva-tarea-nombre" list="catalogo-tareas" placeholder="Otro ejercicio…">
+                <datalist id="catalogo-tareas"></datalist>
+                <button type="button" class="boton secundario" id="boton-anadir-tarea"><i class="ti ti-plus" aria-hidden="true"></i> Añadir</button>
+              </div>
+            </div>
+
+            <p class="mensaje" id="mensaje-sesion"></p>
+
+            <div class="acciones-editor">
+              <button type="button" class="boton peligro" id="boton-borrar-sesion"><i class="ti ti-trash" aria-hidden="true"></i> Eliminar</button>
+              <span class="hueco"></span>
+              <button type="button" class="boton secundario" id="editor-cancelar">Cancelar</button>
+              <button type="submit" class="boton" id="boton-guardar-sesion"><i class="ti ti-device-floppy" aria-hidden="true"></i> Guardar</button>
+            </div>
+          </div>
+        </form>
       </section>
 
       <!-- ============ PESTAÑA TEST ============ -->
@@ -345,66 +437,6 @@
   <!-- ================= VENTANAS (se abren encima) ================= -->
 
   <!-- Editar un día de la programación -->
-  <dialog id="dialogo-dia" class="dialogo ancho">
-    <form id="form-sesion" method="dialog">
-      <div class="dialogo-cabecera">
-        <div>
-          <p class="suave" id="dia-semana-dialogo"></p>
-          <h2 id="titulo-dialogo-dia"></h2>
-        </div>
-        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
-      </div>
-
-      <!-- Si el día tiene varias sesiones, se elige cuál editar -->
-      <div id="sesiones-del-dia" class="sesiones-del-dia"></div>
-
-      <div class="campo">
-        <span class="etiqueta-campo">Tipo de sesión</span>
-        <div class="segmentado" id="tipo-sesion">
-          <label><input type="radio" name="tipo" value="entrenamiento" checked><span>Entrenamiento</span></label>
-          <label><input type="radio" name="tipo" value="partido"><span>Partido</span></label>
-          <label id="opcion-individual" hidden><input type="radio" name="tipo" value="individual"><span>Individual</span></label>
-        </div>
-      </div>
-
-      <div class="rejilla-2">
-        <label>Objetivo
-          <input type="text" name="objetivo" placeholder="Fuerza + juego reducido">
-        </label>
-        <label>Duración (min)
-          <input type="number" name="duracion_min" min="1" max="600" placeholder="90">
-        </label>
-      </div>
-
-      <label class="interruptor">
-        <input type="checkbox" name="visible_jugadores">
-        <span class="pista-interruptor"></span>
-        <i class="ti ti-eye" aria-hidden="true"></i> Visible para los jugadores
-      </label>
-
-      <div class="campo">
-        <span class="etiqueta-campo">Tareas</span>
-        <div id="lista-tareas" class="lista-tareas"></div>
-        <p id="sin-tareas" class="vacio-mini"><i class="ti ti-list" aria-hidden="true"></i> Sin tareas</p>
-
-        <div class="anadir-tarea">
-          <select id="nueva-tarea-tipo" aria-label="Tipo de tarea"></select>
-          <input id="nueva-tarea-nombre" list="catalogo-tareas" placeholder="Tarea (Sentadilla…)">
-          <datalist id="catalogo-tareas"></datalist>
-          <button type="button" class="boton secundario solo-icono" id="boton-anadir-tarea" title="Añadir" aria-label="Añadir tarea"><i class="ti ti-plus" aria-hidden="true"></i></button>
-        </div>
-      </div>
-
-      <p class="mensaje" id="mensaje-sesion"></p>
-
-      <div class="dialogo-acciones">
-        <button type="button" class="boton peligro" id="boton-borrar-sesion"><i class="ti ti-trash" aria-hidden="true"></i> Eliminar</button>
-        <span class="hueco"></span>
-        <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
-        <button type="submit" class="boton" id="boton-guardar-sesion">Guardar</button>
-      </div>
-    </form>
-  </dialog>
 
   <!-- Pretemporada de serie: 4 semanas × 4 días -->
   <dialog id="dialogo-pretemporada" class="dialogo ancho">

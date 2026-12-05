@@ -1964,3 +1964,58 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
   /* Plantilla: sin la flechita del wellness, para que quepa el nombre */
   .boton-chip > .ti { display: none; }
 }
+
+/* =====================================================================
+   PESTAÑA SESIONES y EDITOR DE SESIONES (pantalla, no ventana)
+   ===================================================================== */
+.navegar-dias { display: flex; align-items: center; gap: .35rem; }
+.otro-dia { position: relative; overflow: hidden; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem; }
+.otro-dia input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; padding: 0; border: 0; }
+.boton-editar-dia { width: 100%; justify-content: center; margin: 0 0 1rem; display: flex; align-items: center; gap: .45rem; font-size: 1.05rem; }
+
+.seccion-editor form { display: grid; gap: 1rem; }
+.cabecera-editor { display: flex; align-items: center; gap: .8rem; justify-content: flex-start; margin-bottom: 0; }
+.cabecera-editor-titulo h2 { margin: 0; text-transform: none; }
+.cabecera-editor-titulo .antetitulo { text-transform: capitalize; }
+.pregunta-editor { text-align: center; font-size: 1.5rem; margin: .5rem 0 1rem; }
+.elegir-tipo { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 640px; margin: 0 auto; }
+.tipo-grande {
+  display: grid; justify-items: center; gap: .6rem; padding: 2rem 1rem; border-radius: 22px; cursor: pointer; color: var(--texto-fuerte);
+  border: 1px solid var(--borde-fuerte); background: linear-gradient(160deg, rgba(37, 99, 235, .35), rgba(4, 11, 28, .4));
+  transition: transform .15s, border-color .15s;
+}
+.tipo-grande.partido { background: linear-gradient(160deg, rgba(30, 58, 138, .7), rgba(4, 11, 28, .4)); }
+.tipo-grande:hover, .tipo-grande:focus-visible { transform: translateY(-3px); border-color: var(--celeste); }
+.tipo-grande .ti { font-size: 3rem; color: var(--celeste); }
+.tipo-grande strong { font-size: 1.2rem; }
+.tipo-sesion { max-width: 420px; }
+.datos-editor { display: grid; gap: .8rem; }
+.rejilla-3 { display: grid; grid-template-columns: 9rem 10rem 1fr; gap: .8rem; align-items: end; }
+.rejilla-3 label > span .ti { color: var(--celeste); }
+.subtitulo-editor { display: flex; align-items: center; gap: .45rem; margin: 0 0 .7rem; }
+.subtitulo-editor .ti, .subtitulo-repositorio .ti { color: var(--celeste); }
+.contador-suave { font-size: .85rem; padding: .05rem .5rem; border-radius: 999px; background: rgba(56, 189, 248, .14); color: var(--celeste); }
+.contador-suave:empty { display: none; }
+.subtitulo-repositorio { display: flex; align-items: center; gap: .4rem; margin: 1.1rem 0 .5rem; font-size: .9rem; color: var(--texto-suave); }
+.tipos-repositorio { margin-bottom: .6rem; flex-wrap: wrap; }
+.tipos-repositorio label span { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
+.repositorio { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: .8rem; max-height: 220px; overflow-y: auto; }
+.chip-ejercicio {
+  display: inline-flex; align-items: center; gap: .3rem; padding: .45rem .75rem; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: .88rem;
+  border: 1px solid var(--borde-fuerte); background: rgba(4, 11, 28, .35); color: var(--texto);
+}
+.chip-ejercicio:hover, .chip-ejercicio:focus-visible { border-color: var(--celeste); color: var(--texto-fuerte); }
+.chip-ejercicio .ti { font-size: .95rem; color: var(--celeste); }
+.anadir-tarea { display: grid; grid-template-columns: 11rem 1fr auto; gap: .5rem; }
+.acciones-editor { display: flex; align-items: center; gap: .6rem; position: sticky; bottom: 0; padding: .8rem 0; background: linear-gradient(transparent, var(--abismo) 35%); z-index: 3; }
+@media (max-width: 600px) {
+  .rejilla-3 { grid-template-columns: 1fr 1fr; }
+  .rejilla-3 .ocupa-resto { grid-column: 1 / -1; }
+  .elegir-tipo { gap: .7rem; }
+  .tipo-grande { padding: 1.6rem .6rem; }
+  .anadir-tarea { grid-template-columns: 1fr auto; }
+  .anadir-tarea select { grid-column: 1 / -1; }
+  .acciones-editor { bottom: calc(70px + env(safe-area-inset-bottom)); }
+  .titulo-seccion .acciones-seccion { flex-wrap: wrap; }
+}
+.acciones-editor .boton { white-space: nowrap; }

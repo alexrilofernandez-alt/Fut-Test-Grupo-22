@@ -34,6 +34,15 @@ jugador en cada sesión.
   la sesión de hoy en grande; el calendario del mes (entreno azul de la app, test azul clarito,
   partido azul oscuro y descanso blanco) y debajo el recuadro «Mañana» (lo planificado o un
   botón para crear la sesión). Ya no hay «Avisos de hoy».
+- Pestaña Sesiones (entre Plantilla y Test, en `app.js`): la sesión del día elegido (por
+  defecto hoy; «Hoy no hay sesión disponible» si no hay nada), con «Editar/Programar sesión de
+  hoy» y «Otro día». El editor es una pantalla (no una ventana): primero se elige entrenamiento
+  o partido y luego datos opcionales (hora, duración, objetivo/rival, visible) y ejercicios del
+  repositorio (catálogos `tarea_*`) u otros nuevos. Desde Inicio («Editar sesión de hoy», un día
+  del calendario o «Mañana») se llega a esta misma pestaña. Un día sin sesiones es descanso.
+- Hora de la sesión: necesita la migración 013 (`sesion.hora`, PENDIENTE de aprobar); hasta
+  entonces el campo no sale. «Usar esta hora todos los lunes» la pone en las sesiones de ese día
+  de la semana ya planificadas y la recuerda en el navegador para las nuevas.
 - Pestaña Plantilla (en `app.js`): una tabla de jugadores con dos vistas (Estado: lesión,
   wellness y RPE de la última sesión, con los avisos marcados en cada fila; al pulsar el
   wellness se ve el desglose de cada pregunta; Cargas: carga 7 días, A:C y últimas 4 semanas).
