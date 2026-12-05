@@ -1666,3 +1666,166 @@ button.cuestionario { grid-template-columns: auto 1fr; align-items: center; colu
   #tabla-estado.tabla-plantilla tr.con-aviso td:first-child { box-shadow: none; }
   .vistas-plantilla { max-width: none; }
 }
+
+/* =====================================================================
+   PANTALLAS MINIMALISTAS (dic 2026)
+   Menos texto: las explicaciones largas se esconden detrás de un ⓘ,
+   los estados se enseñan con iconos y las ventanas largas van por pasos.
+   La pantalla de Inicio del entrenador no cambia.
+   ===================================================================== */
+
+/* Texto solo para lectores de pantalla */
+.sr-solo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Botón ⓘ y su explicación (oculta hasta pulsarlo) */
+.boton-info {
+  display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; padding: 0; margin-left: .25rem;
+  border: 0; border-radius: 50%; background: transparent; color: var(--texto-tenue); cursor: pointer;
+  vertical-align: middle; font-size: 1rem;
+}
+.boton-info:hover, .boton-info[aria-expanded="true"] { color: var(--celeste); background: rgba(56, 189, 248, .1); }
+.boton-info .ti { font-size: 1.1rem; }
+.info-texto {
+  margin: .2rem 0 .8rem; padding: .55rem .75rem; border-radius: 12px; font-size: .82rem; line-height: 1.5;
+  color: var(--texto-suave); background: rgba(56, 189, 248, .07); border-left: 3px solid var(--celeste);
+  font-weight: 500; text-align: left;
+}
+span.info-texto { display: block; }
+
+/* Campos con icono dentro (email, contraseña, nombre…) */
+label.campo-icono { position: relative; display: block; }
+label.campo-icono > .ti {
+  position: absolute; left: .9rem; top: 50%; transform: translateY(-50%);
+  font-size: 1.15rem; color: var(--texto-tenue); pointer-events: none;
+}
+label.campo-icono input { padding-left: 2.7rem; width: 100%; }
+
+/* Botones que son solo un icono */
+.boton.solo-icono { padding: .55rem .7rem; line-height: 1; }
+.boton.solo-icono .ti { font-size: 1.15rem; }
+.boton .ti { vertical-align: -2px; }
+
+/* Huecos vacíos: un dibujo grande y poco texto */
+.dibujo-vacio { display: block; font-size: 3.2rem; line-height: 1; margin: 0 auto .5rem; color: var(--azul-vivo); opacity: .55; }
+.vacio-mini { display: flex; align-items: center; gap: .45rem; margin: .6rem 0; color: var(--texto-tenue); font-size: .9rem; font-weight: 600; }
+.vacio-mini .ti { font-size: 1.2rem; }
+
+/* Datos con iconos (duración, quién la ve…) */
+.datos-iconos { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .5rem; margin: .25rem 0 0; color: var(--texto-suave); font-size: .88rem; }
+.datos-iconos .ti { font-size: 1.05rem; color: var(--celeste); }
+.datos-iconos .ti + .ti { margin-left: .3rem; }
+
+/* Cabecera pequeña fuera de Inicio: solo el nombre del equipo y las pestañas */
+#vista-app[data-pestana]:not([data-pestana="inicio"]) :is(.saludo, .datos-equipo, .pastilla-partido, .cambiar-equipo, .portada-acciones) { display: none; }
+#vista-app[data-pestana]:not([data-pestana="inicio"]) .nombre-equipo { font-size: clamp(1.4rem, 3vw, 1.9rem); }
+#vista-app[data-pestana]:not([data-pestana="inicio"]) .portada { margin-top: .4rem; margin-bottom: .2rem; min-height: 0; }
+
+/* Puntitos de los pasos (ventanas en varias pantallas) */
+.pasos { display: flex; justify-content: center; gap: .4rem; margin: .2rem 0 1rem; padding: 0; list-style: none; }
+.pasos li { width: 8px; height: 8px; border-radius: 999px; background: var(--borde-fuerte); font-size: 0; transition: width .2s, background .2s; }
+.pasos li.activo { width: 22px; background: var(--celeste); }
+.dialogo-cabecera .pasos { margin: .6rem 0 0; flex: 1; justify-content: flex-start; }
+
+/* Plantilla */
+.fila-vistas { display: flex; align-items: center; gap: .4rem; }
+.fila-vistas .segmentado { flex: 1; }
+.th-icono .ti { font-size: 1.15rem; color: var(--celeste); vertical-align: -3px; }
+.etiqueta.chip { gap: .25rem; padding: .25rem .5rem; font-weight: 800; }
+.etiqueta.chip .ti { font-size: 1.05rem; }
+.resumen-plantilla { font-weight: 600; }
+@media (max-width: 600px) {
+  /* Estado: una línea por jugador → dorsal · nombre · 3 iconos · papelera */
+  #tabla-estado.tabla-plantilla[data-vista="general"] tr { flex-wrap: nowrap; gap: .45rem; }
+  #tabla-estado.tabla-plantilla[data-vista="general"] td:nth-child(2) { flex: 1 1 auto; }
+  #tabla-estado.tabla-plantilla[data-vista="general"] td:nth-child(n+3):not(.col-acciones) {
+    flex: none; display: block; padding: 0; border-top: 0; order: 0;
+  }
+  #tabla-estado.tabla-plantilla[data-vista="general"] td:nth-child(n+3)::before { content: none; }
+  #tabla-estado.tabla-plantilla .jugador-datos { display: none; }
+  #tabla-estado.tabla-plantilla td.col-acciones { order: 0; }
+}
+
+/* Lesiones */
+.lesionado-info .etiqueta { margin-top: .35rem; gap: .25rem; }
+.resumen-readap strong { display: inline-flex; align-items: center; gap: .35rem; }
+.acciones-lesion .boton .ti { margin-right: .1rem; }
+
+/* Wellness del equipo: cuadritos con icono en el móvil */
+.resumen-wellness { display: flex; gap: .6rem; margin: .2rem 0 .8rem; }
+.resumen-dato { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .65rem; border-radius: 999px; font-weight: 800; background: var(--bien-fondo); color: var(--bien); }
+.resumen-dato.alto { background: var(--alto-fondo); color: var(--alto); }
+.w-items-movil { gap: .3rem; flex-wrap: wrap; margin-top: .3rem; }
+@media (max-width: 600px) { .w-items-movil { display: flex; } }
+.w-item { display: inline-flex; align-items: center; gap: .2rem; padding: .12rem .4rem; border-radius: 7px; font-size: .78rem; font-weight: 800; }
+.w-item.bien { background: var(--bien-fondo); color: var(--bien); }
+.w-item.medio { background: var(--medio-fondo); color: var(--medio); }
+.w-item.alto { background: var(--alto-fondo); color: var(--alto); }
+.w-item .ti { font-size: .9rem; }
+
+/* Test: tarjetas de cifras con icono */
+.cifra-titulo .ti { font-size: 1rem; vertical-align: -2px; margin-right: .15rem; }
+.ficha-test summary { display: flex; align-items: center; gap: .4rem; }
+.ficha-test summary .ti { font-size: 1.1rem; }
+#permiso-test-jugadores .ti { font-size: 1.25rem; color: var(--texto-suave); }
+#jugadores-ven-test:checked ~ .ti { color: var(--celeste); }
+
+/* Test cruzados: cajas que se abren al pulsarlas (no confundir con los indicadores de la cabecera) */
+.rejilla-indicadores .indicador {
+  display: grid; align-content: start; gap: .15rem; padding: .8rem .9rem; border-radius: 14px; text-align: left;
+  background: rgba(4, 11, 28, .3); border: 1px solid var(--borde); border-top: 3px solid var(--borde-fuerte);
+}
+.rejilla-indicadores .indicador.bien { border-top-color: var(--bien); }
+.rejilla-indicadores .indicador.medio { border-top-color: var(--medio); }
+.rejilla-indicadores .indicador.alto { border-top-color: var(--alto); }
+.rejilla-indicadores button.indicador .indicador-texto { display: none; }
+.rejilla-indicadores button.indicador.abierto .indicador-texto { display: block; }
+.indicador-cambio { display: inline-flex; align-items: center; gap: .25rem; font-size: .88rem; font-weight: 800; }
+.indicador-cambio.mejora { color: var(--bien); }
+.indicador-cambio.empeora { color: var(--medio); }
+.indicador-cambio.igual { color: var(--texto-suave); }
+
+/* Wellness del jugador: una pregunta por pantalla */
+.wj-contenido { display: grid; justify-items: center; text-align: center; padding: .4rem 0; }
+.wj-dibujo { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 26px; margin-bottom: .6rem;
+  background: rgba(56, 189, 248, .12); color: var(--celeste); font-size: 2.8rem; }
+.wj-pregunta { font-size: 1.3rem; margin: .2rem 0 1.2rem; }
+.wj-contenido .botones-1-7 { width: 100%; }
+.wj-contenido .extremos { width: 100%; display: flex; justify-content: space-between; margin-top: .4rem; font-size: .8rem; color: var(--texto-suave); }
+.wj-contenido .extremos .ti { font-size: 1.1rem; vertical-align: -3px; }
+.wj-contenido .dialogo-acciones { width: 100%; margin-top: 1.4rem; }
+.wj-horas { display: flex; align-items: center; gap: 1.2rem; margin: .4rem 0 .4rem; }
+.wj-horas .icono-redondo { width: 52px; height: 52px; font-size: 1.6rem; }
+.wj-horas-valor { font-family: var(--display); font-size: 2.6rem; font-weight: 800; color: var(--texto-fuerte); min-width: 5ch; }
+
+/* Readaptación del jugador: «Cómo se hace» plegado */
+.como-se-hace summary { cursor: pointer; color: var(--celeste); font-size: .85rem; font-weight: 600; list-style: none; margin-top: .2rem; }
+.como-se-hace summary::-webkit-details-marker { display: none; }
+.como-se-hace .explicacion { display: block; margin-top: .3rem; }
+.lista-detalle .datos-iconos { margin: 0; }
+
+/* Cabeceras de ventanas y tarjetas: iconos junto a las etiquetas */
+label > span .ti, .etiqueta-campo .ti, .subtitulo-dialogo .ti { color: var(--celeste); vertical-align: -2px; }
+.readap-dia-cabecera h3 .ti, h3 > .ti:first-child { color: var(--celeste); vertical-align: -2px; }
+#ayuda-staff, #ayuda-jugador { text-align: center; }
+
+@media print { .boton-info { display: none !important; } }
+@media (max-width: 600px) {
+  /* Estado: el nombre en una línea; el aviso ya lo marca el borde rojo de la fila */
+  #tabla-estado.tabla-plantilla[data-vista="general"] .marca-aviso { display: none; }
+  #tabla-estado.tabla-plantilla[data-vista="general"] .jugador-nombre { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #tabla-estado.tabla-plantilla[data-vista="general"] td:nth-child(2) { min-width: 0; flex-basis: 0; }
+
+  /* Test y Cargas: una tabla compacta que se desliza de lado (en vez de tarjetas con etiquetas) */
+  #tabla-estado.tabla-plantilla:is([data-vista="test"], [data-vista="cargas"]) { display: table; min-width: 100%; }
+  #tabla-estado.tabla-plantilla:is([data-vista="test"], [data-vista="cargas"]) thead { display: table-header-group; }
+  #tabla-estado.tabla-plantilla:is([data-vista="test"], [data-vista="cargas"]) tbody { display: table-row-group; }
+  #tabla-estado.tabla-plantilla:is([data-vista="test"], [data-vista="cargas"]) tr { display: table-row; padding: 0; margin: 0; border: 0; background: none; box-shadow: none; }
+  #tabla-estado.tabla-plantilla:is([data-vista="test"], [data-vista="cargas"]) :is(td, th) {
+    display: table-cell !important; padding: .5rem .45rem !important; border-top: 0 !important; border-bottom: 1px solid var(--borde); font-size: .85rem; white-space: nowrap; vertical-align: middle;
+  }
+  #tabla-estado.tabla-plantilla:is([data-vista="test"], [data-vista="cargas"]) td::before { content: none !important; }
+  #tabla-estado.tabla-plantilla:is([data-vista="test"], [data-vista="cargas"]) th { font-size: .68rem; }
+  #tabla-estado.tabla-plantilla:is([data-vista="test"], [data-vista="cargas"]) td:nth-child(2) { position: sticky; left: 0; background: var(--marino); z-index: 1; max-width: 8.5rem; overflow: hidden; text-overflow: ellipsis; }
+  #tabla-estado.tabla-plantilla:is([data-vista="test"], [data-vista="cargas"]) .marca-aviso { display: none; }
+  .tarjeta-plantilla .tabla-contenedor { overflow-x: auto; }
+}

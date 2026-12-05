@@ -181,6 +181,34 @@ function etiqueta(texto, color) {
   return span;
 }
 
+// Botón ⓘ: la explicación larga queda oculta hasta que se pulsa.
+// Devuelve [boton, texto]: el botón va junto al título y el texto debajo.
+function info(texto, etiquetaAria = 'Más información') {
+  const t = crear('p', 'info-texto', texto);
+  t.hidden = true;
+  const b = crear('button', 'boton-info');
+  b.type = 'button';
+  b.setAttribute('aria-label', etiquetaAria);
+  b.setAttribute('aria-expanded', 'false');
+  b.appendChild(icono('ti-info-circle'));
+  b.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    t.hidden = !t.hidden;
+    b.setAttribute('aria-expanded', String(!t.hidden));
+  });
+  return [b, t];
+}
+// Los botones ⓘ escritos en index.html dicen qué texto abren con data-info="id"
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-info]');
+  if (!b) return;
+  e.preventDefault();
+  const t = document.getElementById(b.dataset.info);
+  if (!t) return;
+  t.hidden = !t.hidden;
+  b.setAttribute('aria-expanded', String(!t.hidden));
+});
+
 // Crea un elemento con clase y texto en una línea
 function crear(etiquetaHtml, clase, texto) {
   const el = document.createElement(etiquetaHtml);
@@ -209,8 +237,8 @@ function pintarLogin() {
   $('ayuda-jugador').hidden = !jugador;
   $('repetir-password').hidden = !creandoCuenta;
   $('form-login').elements.password2.required = creandoCuenta;
-  $('boton-login').textContent = creandoCuenta ? 'Crear mi cuenta' : 'Entrar';
-  $('boton-crear-cuenta').textContent = creandoCuenta ? '¿Ya tienes cuenta? Entra' : '¿Primera vez? Crea tu cuenta';
+  $('boton-login').textContent = creandoCuenta ? 'Crear cuenta' : 'Entrar';
+  $('boton-crear-cuenta').textContent = creandoCuenta ? 'Ya tengo cuenta' : 'Crear cuenta';
   document.body.classList.toggle('login-jugador', jugador);   // la pantalla de entrada se pone verde
   mensaje('mensaje-login', '');
 }
@@ -418,6 +446,7 @@ $('form-equipo').addEventListener('submit', async (e) => {
 // ---------------------------------------------------------------------
 async function mostrarPestana(nombre) {
   estado.pestana = nombre;
+  $('vista-app').dataset.pestana = nombre;   // el CSS encoge la cabecera fuera de Inicio
   for (const boton of document.querySelectorAll('#pestanas button[data-pestana]')) {
     boton.classList.toggle('activa', boton.dataset.pestana === nombre);
   }
@@ -1092,6 +1121,27 @@ $('atajo-sesion')?.addEventListener('click', async () => {
 });
 $('atajo-jugador')?.addEventListener('click', () => $('boton-nuevo-jugador').click());
 
+// Ventanas en varios pasos: enseña el paso n (1, 2...) y marca los puntitos de arriba
+function irAPaso(dialogo, n) {
+  for (const p of dialogo.querySelectorAll('.paso[data-paso]')) p.hidden = Number(p.dataset.paso) !== n;
+  dialogo.querySelectorAll('.pasos li').forEach((li, i) => li.classList.toggle('activo', i < n));
+  dialogo.dataset.paso = n;
+}
+
+// Nueva lesión: 1) quién, cuándo y dónde  2) detalles (opcionales)
+function pasoLesion(n) {
+  irAPaso($('dialogo-lesion'), n);
+  $('lesion-atras').hidden = n === 1;
+  $('lesion-siguiente').hidden = n !== 1;
+  $('lesion-guardar').hidden = n === 1;
+}
+$('lesion-siguiente').addEventListener('click', () => {
+  const obligatorios = $('dialogo-lesion').querySelectorAll('.paso[data-paso="1"] [required]');
+  for (const campo of obligatorios) if (!campo.reportValidity()) return;
+  pasoLesion(2);
+});
+$('lesion-atras').addEventListener('click', () => pasoLesion(1));
+
 $('atajo-lesion')?.addEventListener('click', () => abrirRegistrarLesion());
 function abrirRegistrarLesion() {
   const form = $('form-lesion');
@@ -1111,6 +1161,7 @@ function abrirRegistrarLesion() {
     select.appendChild(o);
   }
   pintarCuerpo($('cuerpo-lesion'), { alElegir: elegirZonaLesion });   // está en lesiones.js
+  pasoLesion(1);
   $('dialogo-lesion').showModal();
 }
 
@@ -1259,9 +1310,9 @@ function pintarDia() {
 
   if (!sesiones.length) {
     const vacio = crear('div', 'tarjeta vacio');
-    vacio.append(crear('h3', null, 'Día de descanso'),
-      crear('p', 'suave', 'No hay ninguna sesión planificada este día.'));
-    const boton = crear('button', 'boton', '+ Planificar sesión');
+    vacio.append(icono('ti-zzz', 'dibujo-vacio'), crear('h3', null, 'Descanso'));
+    const boton = crear('button', 'boton', ' Planificar');
+    boton.prepend(icono('ti-plus'));
     boton.type = 'button';
     boton.addEventListener('click', () => abrirEditor(estado.diaSesion, []));
     vacio.appendChild(boton);
@@ -1281,17 +1332,24 @@ function pintarDia() {
     const etiquetas = crear('div', 'sesion-cabecera');
     etiquetas.appendChild(crear('span', 'tipo ' + s.tipo, NOMBRES_TIPO_SESION[s.tipo] ?? s.tipo));
     if (esSesionDeTest(s)) etiquetas.appendChild(crear('span', 'tipo test', 'Día de test'));
-    if (sesiones.length > 1) etiquetas.appendChild(crear('span', 'sesion-meta', `Sesión ${n + 1} de ${sesiones.length}`));
+    if (sesiones.length > 1) etiquetas.appendChild(crear('span', 'sesion-meta', `${n + 1}/${sesiones.length}`));
     titulos.append(etiquetas, crear('h3', null, s.objetivo || 'Sesión sin título'));
-    const datos = [];
-    if (s.duracion_min) datos.push(`${s.duracion_min} min`);
-    datos.push(s.visible_jugadores ? 'La ven los jugadores' : 'Solo la ve el cuerpo técnico');
-    titulos.appendChild(crear('p', 'suave', datos.join(' · ')));
+    // Duración y quién la ve, con iconos
+    const datos = crear('p', 'datos-iconos');
+    if (s.duracion_min) { datos.append(icono('ti-clock'), document.createTextNode(` ${s.duracion_min}′`)); }
+    const ojo = icono(s.visible_jugadores ? 'ti-eye' : 'ti-eye-off');
+    ojo.title = s.visible_jugadores ? 'La ven los jugadores' : 'Solo la ve el cuerpo técnico';
+    datos.appendChild(ojo);
+    titulos.appendChild(datos);
 
-    const editar = crear('button', 'boton secundario', 'Editar');
+    const editar = crear('button', 'boton secundario', ' Editar');
+    editar.prepend(icono('ti-pencil'));
     editar.type = 'button';
     editar.addEventListener('click', () => abrirEditor(estado.diaSesion, sesiones, s));
-    const duplicar = crear('button', 'boton secundario', 'Duplicar');
+    const duplicar = crear('button', 'boton secundario solo-icono');
+    duplicar.appendChild(icono('ti-copy'));
+    duplicar.title = 'Duplicar en otro día';
+    duplicar.setAttribute('aria-label', 'Duplicar en otro día');
     duplicar.type = 'button';
     duplicar.addEventListener('click', () => abrirDuplicar(s));
     const botones = crear('div', 'botones-sesion');
@@ -1304,7 +1362,9 @@ function pintarDia() {
     // Tareas agrupadas por tipo
     const tareas = tareasDeSesion(s);
     if (!tareas.length) {
-      tarjeta.appendChild(crear('p', 'ayuda', 'Esta sesión todavía no tiene tareas. Pulsa «Editar» para añadirlas.'));
+      const sin = crear('p', 'vacio-mini', ' Sin tareas');
+      sin.prepend(icono('ti-list'));
+      tarjeta.appendChild(sin);
     }
     tarjeta.appendChild(tareasAgrupadas(s));
     caja.appendChild(tarjeta);
@@ -1319,8 +1379,11 @@ function pintarReadapDia(caja) {
   if (lesionados.length) {
     const t = crear('article', 'tarjeta readap-dia');
     const cab = crear('div', 'readap-dia-cabecera');
-    cab.append(crear('h3', null, 'Lesionados: readaptación'),
-      crear('p', 'suave', (estado.sesionesDia?.length ? 'Lo que hace cada lesionado mientras el grupo entrena.' : 'Lo que hace cada lesionado este día.') + ' Se cambia en la pestaña Lesiones.'));
+    const h = crear('h3', null, ' Readaptación');
+    h.prepend(icono('ti-first-aid-kit'));
+    const [bInfo, tInfo] = info('Lo que hace cada lesionado este día. Se cambia en la pestaña Lesiones.');
+    h.appendChild(bInfo);
+    cab.append(h, tInfo);
     t.appendChild(cab);
     const lista = crear('div', 'readap-dia-lista');
     for (const l of lesionados) {
@@ -1331,8 +1394,8 @@ function pintarReadapDia(caja) {
       bloque.appendChild(nombre);
       const ejercicios = l.se_prescribe ?? [];
       if (!ejercicios.length) {
-        const sin = crear('p', 'suave', 'Sin readaptación mandada. ');
-        const ir = crear('button', 'enlace-texto', 'Mandarla');
+        const sin = crear('p', 'suave', 'Sin ejercicios · ');
+        const ir = crear('button', 'enlace-texto', 'Mandar');
         ir.type = 'button';
         ir.addEventListener('click', () => mostrarPestana('lesiones'));
         sin.appendChild(ir);
@@ -1342,7 +1405,7 @@ function pintarReadapDia(caja) {
         for (const e of ejercicios) {
           const li = crear('li', null, e.nombre_tarea);
           if (e.series) li.appendChild(crear('span', 'dosis-readap', ` ${e.series} × ${e.repeticiones ?? '?'}`));
-          if (!e.visible_jugador) li.appendChild(crear('span', 'suave', ' (el jugador no lo ve)'));
+          if (!e.visible_jugador) { const o = icono('ti-eye-off', 'suave'); o.title = 'El jugador no lo ve'; li.append(' ', o); }
           ul.appendChild(li);
         }
         bloque.appendChild(ul);
@@ -1654,7 +1717,7 @@ async function cargarPlantilla() {
 function pintarResumenPlantilla(filas) {
   const total = filas.length;
   const disponibles = filas.filter((f) => !f.lesion).length;
-  $('resumen-plantilla').textContent = total ? `${disponibles} disponibles de ${total} jugadores` : '';
+  $('resumen-plantilla').textContent = total ? `${disponibles}/${total} disponibles` : '';
 }
 
 // Cambiar de vista
@@ -1721,10 +1784,20 @@ function estadoIcono(texto, color, nombreIcono) {
   return e;
 }
 
+// Ficha pequeña: icono + número (la frase entera sale al pasar el ratón)
+function chip(texto, color, nombreIcono, titulo) {
+  const e = etiqueta(texto === '' || texto == null ? '' : String(texto), color + ' chip');
+  e.prepend(icono(nombreIcono));
+  e.title = titulo;
+  e.setAttribute('aria-label', titulo + (texto !== '' && texto != null ? ': ' + texto : ''));
+  return e;
+}
+
 // VISTA 1 · Estado: lesión, wellness de hoy, RPE de la última sesión
 function pintarPlantillaGeneral(p) {
   const textoRpe = p.sesionRpe ? 'RPE ' + aFecha(p.sesionRpe.fecha).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }) : 'RPE';
-  const etiquetas = prepararTabla([['#'], ['Jugador'], ['Estado'], ['Wellness hoy'], [textoRpe], ['', 'col-acciones']]);
+  const cab = (nombreIcono, texto) => { const s = crear('span', 'th-icono'); s.title = texto; s.append(icono(nombreIcono), crear('span', 'sr-solo', texto)); return s; };
+  const etiquetas = prepararTabla([['#'], ['Jugador'], [cab('ti-activity', 'Estado')], [cab('ti-heart', 'Wellness hoy')], [cab('ti-gauge', textoRpe)], ['', 'col-acciones']]);
   const cuerpo = $('tabla-estado').querySelector('tbody');
   const hoyISO = fechaISO(new Date());
 
@@ -1744,39 +1817,38 @@ function pintarPlantillaGeneral(p) {
 
     if (f.lesion) {
       const dias = diasEntre(f.lesion.fecha_lesion, hoyISO);
-      const e = estadoIcono(`Lesionado · ${f.lesion.zona_corporal.toLowerCase()} · ${dias} d`, 'alto', 'ti-first-aid-kit');
-      celda(e);
+      celda(chip(`${dias} d`, 'alto', 'ti-first-aid-kit', `Lesionado · ${f.lesion.zona_corporal.toLowerCase()} · ${dias} días`));
     } else if (f.acwr != null && f.acwr > UMBRALES.acwrAlto) {
-      celda(estadoIcono('Carga muy alta', 'alto', 'ti-trending-up'));
+      celda(chip('', 'alto', 'ti-trending-up', 'Carga muy alta'));
     } else {
-      celda(estadoIcono('Disponible', 'bien', 'ti-circle-check'));
+      celda(chip('', 'bien', 'ti-circle-check', 'Disponible'));
     }
 
     // Wellness: a los lesionados no se les pide
     if (f.lesion) celda('—', 'suave');
-    else if (!f.wellness) celda(estadoIcono('Sin cubrir', 'medio', 'ti-alert-circle'));
+    else if (!f.wellness) celda(chip('', 'medio', 'ti-alert-circle', 'Wellness sin rellenar'));
     else {
       const nivel = f.hooper >= UMBRALES.hooperAlto ? 'alto' : f.hooper >= UMBRALES.hooperMedio ? 'medio' : 'bien';
-      const e = estadoIcono(`Cubierto · ${f.hooper}`, nivel, nivel === 'alto' ? 'ti-mood-sad' : 'ti-check');
-      e.title = 'Índice de Hooper (4 = muy bien, 28 = muy mal)';
-      celda(e);
+      celda(chip(f.hooper, nivel, 'ti-heart', 'Índice de Hooper (4 = muy bien, 28 = muy mal)'));
     }
 
     // RPE de la última sesión
     const r = p.rpe.get(f.dni);
     if (!p.sesionRpe || f.lesion) celda('—', 'suave');
-    else if (r == null) celda(estadoIcono('Sin cubrir', 'medio', 'ti-alert-circle'));
-    else celda(estadoIcono(`Cubierto · ${r}`, 'bien', 'ti-check'));
+    else if (r == null) celda(chip('', 'medio', 'ti-alert-circle', 'RPE sin poner'));
+    else celda(chip(r, 'bien', 'ti-gauge', 'RPE de la última sesión'));
 
-    const borrar = crear('button', 'icono-boton', '✕');
+    const borrar = crear('button', 'icono-boton');
+    borrar.appendChild(icono('ti-trash'));
     borrar.type = 'button';
     borrar.title = 'Borrar jugador';
+    borrar.setAttribute('aria-label', 'Borrar a ' + f.nombre_apellidos);
     borrar.addEventListener('click', () => borrarJugador(f));
     celda(borrar, 'col-acciones');
     cuerpo.appendChild(tr);
   }
   $('leyenda-plantilla').textContent = 'Arriba salen los jugadores con algo que mirar (el número rojo junto al nombre). ' +
-    'Wellness: índice de Hooper de hoy, de 4 (muy bien) a 28 (muy mal).' +
+    'Columnas: estado, wellness (índice de Hooper de hoy, de 4 = muy bien a 28 = muy mal) y RPE.' +
     (p.sesionRpe ? ` RPE: de la sesión del ${aFecha(p.sesionRpe.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })}.` : ' Aún no hay sesiones pasadas para el RPE.');
 }
 
@@ -2019,8 +2091,23 @@ function abrirPretemporada() {
   $('pretemporada-inicio').value = proximoLunes();
   $('form-pretemporada').elements.plantilla.value = String(estado.plantilla);
   elegirPlantilla(estado.plantilla);
+  pasoPretemporada(1);
   $('dialogo-pretemporada').showModal();
 }
+
+// Pretemporada: 1) días y fecha  2) ver y quitar sesiones
+function pasoPretemporada(n) {
+  irAPaso($('dialogo-pretemporada'), n);
+  $('pretemporada-atras').hidden = n === 1;
+  $('pretemporada-siguiente').hidden = n !== 1;
+  $('boton-crear-pretemporada').hidden = n === 1;
+  mensaje('mensaje-pretemporada', '');
+}
+$('pretemporada-siguiente').addEventListener('click', () => {
+  if (!fechasPretemporada()) return mensaje('mensaje-pretemporada', `Elige el primer día y ${plantilla().dias} días.`);
+  pasoPretemporada(2);
+});
+$('pretemporada-atras').addEventListener('click', () => pasoPretemporada(1));
 $('boton-pretemporada').addEventListener('click', abrirPretemporada);
 
 // Fecha de cada sesión: semana s, día d -> "AAAA-MM-DD".

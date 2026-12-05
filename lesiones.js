@@ -213,11 +213,11 @@ function pintarLesionados() {
   caja.innerHTML = '';
   const hoy = fechaISO(new Date());
   const n = L.lesiones.length;
-  $('resumen-lesiones').textContent = n ? `${n} ${n === 1 ? 'jugador lesionado' : 'jugadores lesionados'} ahora` : '';
+  $('resumen-lesiones').textContent = n ? `${n} ${n === 1 ? 'lesionado' : 'lesionados'}` : '';
 
   if (!n) {
     const vacio = crear('div', 'tarjeta vacio');
-    vacio.append(crear('h3', null, 'Nadie lesionado'), crear('p', 'suave', 'Toda la plantilla está disponible. Si alguien se lesiona, pulsa «+ Registrar lesión».'));
+    vacio.append(icono('ti-mood-happy', 'dibujo-vacio'), crear('h3', null, 'Nadie lesionado'));
     caja.appendChild(vacio);
     return;
   }
@@ -234,33 +234,39 @@ function pintarLesionados() {
     cab.append(crear('span', 'dorsal-lesion', l.jugador.dorsal ?? '–'), crear('h3', null, l.jugador.nombre_apellidos));
     info.appendChild(cab);
     info.appendChild(crear('p', 'lesion-zona', `${l.zona_corporal}${l.lado && l.lado !== 'bilateral' ? ' ' + l.lado : ''}`));
+    // Tipo, mecanismo y contexto: solo con pasar el ratón (o en la ficha de la lesión)
     const datos = [NOMBRES_TIPO_LESION[l.tipo], l.mecanismo === 'contacto' ? 'con contacto' : l.mecanismo === 'sin_contacto' ? 'sin contacto' : null,
-      l.contexto ? 'en ' + l.contexto : null, l.recaida ? 'recaída' : null].filter(Boolean).join(' · ');
-    if (datos) info.appendChild(crear('p', 'suave lesion-datos', datos));
+      l.contexto ? 'en ' + l.contexto : null, l.recaida ? 'recaída' : null, l.observaciones].filter(Boolean).join(' · ');
+    if (datos) info.title = datos;
+    if (l.recaida) { const r = etiqueta(' Recaída', 'medio'); r.prepend(icono('ti-repeat')); info.appendChild(r); }
     if (l.observaciones) info.appendChild(crear('p', 'suave lesion-datos', l.observaciones));
 
     const baja = crear('div', 'dias-baja');
-    baja.append(crear('span', 'dias-num', dias), crear('span', 'dias-texto', (dias === 1 ? 'día' : 'días') + ' de baja'),
-      crear('span', 'dias-desde', 'desde el ' + aFecha(l.fecha_lesion).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })));
-    if (dias > DIAS_BAJA_LARGA) baja.appendChild(etiqueta('Baja larga: revisar', 'medio'));
+    baja.title = 'Desde el ' + aFecha(l.fecha_lesion).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+    baja.append(crear('span', 'dias-num', dias), crear('span', 'dias-texto', dias === 1 ? 'día' : 'días'));
+    if (dias > DIAS_BAJA_LARGA) { const e = etiqueta('', 'medio'); e.prepend(icono('ti-hourglass-high')); e.title = 'Baja larga: revisar'; baja.appendChild(e); }
 
     const readap = crear('div', 'resumen-readap');
     const p = l.se_prescribe ?? [];
-    readap.appendChild(crear('strong', null, p.length ? `Readaptación · ${p.length} ${p.length === 1 ? 'ejercicio' : 'ejercicios'}` : 'Sin readaptación todavía'));
+    const tituloReadap = crear('strong', null, p.length ? ` ${p.length}` : ' Sin ejercicios');
+    tituloReadap.prepend(icono('ti-first-aid-kit'));
+    readap.appendChild(tituloReadap);
     if (p.length) {
       const ul = crear('ul');
       for (const e of p.slice(0, 3)) {
-        ul.appendChild(crear('li', null, e.nombre_tarea + (e.series ? ` · ${e.series}×${e.repeticiones ?? '?'}` : '') + (e.visible_jugador ? '' : ' (oculto)')));
+        ul.appendChild(crear('li', null, e.nombre_tarea + (e.series ? ` · ${e.series}×${e.repeticiones ?? '?'}` : '')));
       }
-      if (p.length > 3) ul.appendChild(crear('li', 'suave', `y ${p.length - 3} más`));
+      if (p.length > 3) ul.appendChild(crear('li', 'suave', `+${p.length - 3}`));
       readap.appendChild(ul);
     }
 
     const acciones = crear('div', 'acciones-lesion');
-    const bReadap = crear('button', 'boton', p.length ? 'Editar readaptación' : 'Mandar readaptación');
+    const bReadap = crear('button', 'boton', ' Readaptación');
+    bReadap.prepend(icono(p.length ? 'ti-pencil' : 'ti-plus'));
     bReadap.type = 'button';
     bReadap.addEventListener('click', () => abrirReadaptacion(l));
-    const bAlta = crear('button', 'boton secundario', 'Dar el alta');
+    const bAlta = crear('button', 'boton secundario', ' Alta');
+    bAlta.prepend(icono('ti-circle-check'));
     bAlta.type = 'button';
     bAlta.addEventListener('click', () => darAlta(l));
     acciones.append(bReadap, bAlta);
@@ -317,14 +323,14 @@ function pintarReadaptacion() {
   const prescritos = l.se_prescribe ?? [];
   const ul = $('readap-prescritos');
   ul.innerHTML = '';
-  if (!prescritos.length) ul.appendChild(crear('li', 'suave vacio-prescritos', 'Aún no le has mandado ningún ejercicio. Elígelos de la lista de abajo.'));
+  if (!prescritos.length) ul.appendChild(crear('li', 'suave vacio-prescritos', 'Ninguno todavía'));
 
   for (const p of prescritos) {
     const li = crear('li', 'prescrito');
     const nombre = crear('div', 'prescrito-nombre');
     nombre.appendChild(crear('strong', null, p.nombre_tarea));
     const def = L.catalogo.find((c) => c.nombre_tarea === p.nombre_tarea);
-    if (def?.explicacion) nombre.appendChild(crear('span', 'suave', def.explicacion));
+    if (def?.explicacion) nombre.title = def.explicacion;
 
     const dosis = crear('div', 'dosis');
     const series = numeroPequeno(p.series, 'Series');
@@ -339,9 +345,13 @@ function pintarReadaptacion() {
     check.type = 'checkbox';
     check.checked = p.visible_jugador;
     check.addEventListener('change', () => actualizarPrescrito(p, { visible_jugador: check.checked }));
-    ver.append(check, crear('span', 'pista-interruptor'), document.createTextNode('Lo ve el jugador'));
+    ver.title = 'Lo ve el jugador';
+    ver.append(check, crear('span', 'pista-interruptor'), icono('ti-eye'));
 
-    const quitar = crear('button', 'quitar-prescrito', 'Quitar');
+    const quitar = crear('button', 'quitar-prescrito');
+    quitar.appendChild(icono('ti-trash'));
+    quitar.title = 'Quitar';
+    quitar.setAttribute('aria-label', 'Quitar ' + p.nombre_tarea);
     quitar.type = 'button';
     quitar.addEventListener('click', async () => {
       const { error } = await db.from('se_prescribe').delete().eq('id_lesion', l.id).eq('nombre_tarea', p.nombre_tarea);
@@ -389,7 +399,7 @@ function pintarCatalogoReadap() {
     });
   }
   if (!lista.length) {
-    ul.appendChild(crear('li', 'suave', soloZona ? 'No hay más ejercicios de serie para esta zona. Mira en «Todos» o crea uno.' : 'Ya le has mandado todos.'));
+    ul.appendChild(crear('li', 'suave', soloZona ? 'No hay más para esta zona' : 'Ya están todos'));
     return;
   }
   for (const c of lista) {
@@ -397,7 +407,8 @@ function pintarCatalogoReadap() {
     const b = crear('button', 'ejercicio-catalogo');
     b.type = 'button';
     const texto = crear('span');
-    texto.append(crear('strong', null, c.nombre_tarea), crear('span', 'suave', [c.material, c.explicacion].filter((x) => x && x !== '—').join(' · ')));
+    texto.appendChild(crear('strong', null, c.nombre_tarea));
+    texto.title = [c.material, c.explicacion].filter((x) => x && x !== '—').join(' · ');
     b.append(texto, crear('span', 'mas', '+'));
     b.addEventListener('click', () => mandarEjercicio(c.nombre_tarea));
     li.appendChild(b);
@@ -482,9 +493,20 @@ async function abrirWellness() {
   const disponibles = filas.filter((f) => !f.lesion);
   const faltan = disponibles.filter((f) => !porJugador.get(f.dni)?.get(hoyISO));
   const malos = disponibles.filter((f) => nivelHooper(hooperDe(porJugador.get(f.dni)?.get(hoyISO))) === 'alto');
-  $('wellness-resumen').textContent = `Hoy lo han rellenado ${disponibles.length - faltan.length} de ${disponibles.length}` +
-    (malos.length ? ` · ${malos.length} con valores malos` : '') + '.';
+  const resumen = $('wellness-resumen');
+  resumen.innerHTML = '';
+  const hechos = crear('span', 'resumen-dato');
+  hechos.append(icono('ti-checks'), document.createTextNode(` ${disponibles.length - faltan.length}/${disponibles.length}`));
+  hechos.title = 'Lo han rellenado hoy';
+  resumen.appendChild(hechos);
+  if (malos.length) {
+    const m = crear('span', 'resumen-dato alto');
+    m.append(icono('ti-mood-sad'), document.createTextNode(' ' + malos.length));
+    m.title = 'Con valores malos';
+    resumen.appendChild(m);
+  }
 
+  const ICONOS_ITEM_WELLNESS = { sueno: 'ti-moon', fatiga: 'ti-battery-2', dolor_muscular: 'ti-bone', estres: 'ti-brain' };
   const tabla = crear('table', 'tabla-wellness');
   const cab = crear('tr');
   cab.append(crear('th', null, 'Jugador'));
@@ -499,8 +521,22 @@ async function abrirWellness() {
     const tdNombre = crear('td', 'w-nombre');
     tdNombre.appendChild(crear('strong', null, (f.dorsal ? f.dorsal + ' · ' : '') + f.nombre_apellidos));
     // En el móvil las 4 respuestas van debajo del nombre
-    if (hoyB) tdNombre.appendChild(crear('span', 'w-items-movil', ITEMS_WELLNESS.map(([k, n]) => `${n} ${hoyB[k]}`).join(' · ') + (hoyB.horas_sueno != null ? ` · ${String(hoyB.horas_sueno).replace('.', ',')} h` : '')));
-    else tdNombre.appendChild(f.lesion ? etiqueta('Lesionado', 'nada') : etiqueta('Sin rellenar', 'medio'));
+    if (hoyB) {
+      // Cuatro cuadritos con icono y color (1 = muy bien, 7 = muy mal)
+      const items = crear('span', 'w-items-movil');
+      for (const [k, n] of ITEMS_WELLNESS) {
+        const c = crear('span', 'w-item ' + nivelItem(hoyB[k]));
+        c.title = `${n}: ${hoyB[k]}`;
+        c.append(icono(ICONOS_ITEM_WELLNESS[k] ?? 'ti-point'), document.createTextNode(hoyB[k]));
+        items.appendChild(c);
+      }
+      tdNombre.appendChild(items);
+    } else {
+      const e = f.lesion ? etiqueta('', 'nada') : etiqueta('', 'medio');
+      e.appendChild(icono(f.lesion ? 'ti-first-aid-kit' : 'ti-alert-circle'));
+      e.title = f.lesion ? 'Lesionado' : 'Sin rellenar';
+      tdNombre.appendChild(e);
+    }
     tr.appendChild(tdNombre);
 
     for (const [k] of ITEMS_WELLNESS) {

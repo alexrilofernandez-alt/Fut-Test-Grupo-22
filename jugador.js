@@ -144,7 +144,7 @@ function pintarHoyJugador() {
     cab.append(crear('span', 'proxima-cuenta', titulo(hoyISO)),
       crear('span', 'proxima-fecha', ocultaHoy ? 'Hoy hay sesión' : 'Hoy no tienes sesión'));
     caja.appendChild(cab);
-    if (ocultaHoy) caja.appendChild(avisoOculto('Tu entrenador tiene la sesión de hoy oculta. Cuando la haga visible, la verás aquí.'));
+    if (ocultaHoy) caja.appendChild(avisoOculto('Sesión oculta por tu entrenador'));
     if (proxima) {
       caja.appendChild(crear('h4', 'proxima-siguiente', 'Tu próxima sesión'));
       caja.appendChild(tarjetaSesionJugador(proxima, titulo(proxima.fecha)));
@@ -250,7 +250,11 @@ function pintarCuestionarios() {
   // Wellness de hoy
   if (!J.bienestarHoy) {
     pendientes++;
-    caja.appendChild(formularioWellness());
+    const b = crear('button', 'cuestionario pendiente');
+    b.type = 'button';
+    b.append(icono('ti-heart-rate-monitor', 'icono-cuestionario'), textosCuestionario('Wellness de hoy', '4 preguntas · 20 s'));
+    b.addEventListener('click', () => abrirWellnessJugador());
+    caja.appendChild(b);
   } else {
     const hecho = crear('div', 'cuestionario hecho');
     const h = J.bienestarHoy;
@@ -263,13 +267,16 @@ function pintarCuestionarios() {
       <circle cx="18" cy="18" r="${r}" class="anillo-valor" stroke-dasharray="${(pct * circ).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 18 18)"/>
       <text x="18" y="21" text-anchor="middle">${total}</text></svg>`;
     const textos = crear('span', 'cuestionario-textos');
-    textos.append(crear('strong', null, 'Wellness de hoy hecho'),
-      crear('span', null, (nivel === 'bien' ? 'Te encuentras bien' : nivel === 'medio' ? 'Regular: cuídate hoy' : 'Te encuentras mal: avisa a tu entrenador') +
-        (h.horas_sueno ? ` · ${String(h.horas_sueno).replace('.', ',')} h de sueño` : '')));
+    textos.append(crear('strong', null, 'Wellness hecho'),
+      crear('span', null, (nivel === 'bien' ? 'Bien' : nivel === 'medio' ? 'Regular' : 'Mal: avisa a tu entrenador') +
+        (h.horas_sueno ? ` · ${String(h.horas_sueno).replace('.', ',')} h` : '')));
     hecho.append(anillo, textos);
-    const cambiar = crear('button', 'enlace-texto', 'Cambiar');
+    const cambiar = crear('button', 'icono-boton');
+    cambiar.appendChild(icono('ti-pencil'));
+    cambiar.title = 'Cambiar';
+    cambiar.setAttribute('aria-label', 'Cambiar el wellness de hoy');
     cambiar.type = 'button';
-    cambiar.addEventListener('click', () => { caja.replaceChild(formularioWellness(h), hecho); });
+    cambiar.addEventListener('click', () => abrirWellnessJugador(h));
     hecho.appendChild(cambiar);
     caja.appendChild(hecho);
   }
@@ -281,8 +288,8 @@ function pintarCuestionarios() {
     pendientes++;
     const b = crear('button', 'cuestionario pendiente');
     b.type = 'button';
-    const dia = s.fecha === hoyISO ? 'hoy' : 'del ' + aFecha(s.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' });
-    b.append(icono('ti-gauge', 'icono-cuestionario'), textosCuestionario(`RPE de la sesión ${dia}`, s.objetivo || NOMBRES_TIPO_SESION[s.tipo]));
+    const dia = s.fecha === hoyISO ? 'hoy' : aFecha(s.fecha).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' });
+    b.append(icono('ti-gauge', 'icono-cuestionario'), textosCuestionario(`RPE · ${dia}`, s.objetivo || NOMBRES_TIPO_SESION[s.tipo]));
     b.addEventListener('click', () => abrirRpe(s));
     caja.appendChild(b);
   }
@@ -293,7 +300,8 @@ function pintarCuestionarios() {
     pendientes++;
     const b = crear('button', 'cuestionario pendiente');
     b.type = 'button';
-    b.append(icono('ti-id-badge-2', 'icono-cuestionario'), textosCuestionario('Completa tu ficha', 'Falta: ' + faltan.join(', ')));
+    b.append(icono('ti-id-badge-2', 'icono-cuestionario'), textosCuestionario('Tu ficha', `Faltan ${faltan.length} ${faltan.length === 1 ? 'dato' : 'datos'}`));
+    b.title = 'Falta: ' + faltan.join(', ');
     b.addEventListener('click', abrirFicha);
     caja.appendChild(b);
   }
@@ -302,14 +310,14 @@ function pintarCuestionarios() {
   if (J.lesion) {
     const b = crear('button', 'cuestionario info');
     b.type = 'button';
-    b.append(icono('ti-first-aid-kit', 'icono-cuestionario'), textosCuestionario('Tu readaptación', `${J.lesion.zona_corporal} · toca para ver tus ejercicios`));
+    b.append(icono('ti-first-aid-kit', 'icono-cuestionario'), textosCuestionario('Readaptación', J.lesion.zona_corporal));
     b.addEventListener('click', () => jMostrarPestana('readaptacion'));
     caja.appendChild(b);
   }
 
   if (!pendientes) {
     const ok = crear('p', 'todo-hecho');
-    ok.append(icono('ti-circle-check'), document.createTextNode(' Lo tienes todo al día.'));
+    ok.append(icono('ti-circle-check'), document.createTextNode(' Todo al día'));
     caja.appendChild(ok);
   }
   const c = $('j-contador');
@@ -317,7 +325,104 @@ function pintarCuestionarios() {
   c.textContent = pendientes;
 }
 
-// Formulario del wellness: 4 preguntas con botones del 1 al 7 y horas de sueño
+// Wellness de hoy en su ventana: una pregunta en cada pantalla, con dibujos.
+// Al elegir un número pasa sola a la siguiente; la última son las horas de sueño.
+const CARA_WELLNESS = (n) => n <= 2 ? 'ti-mood-happy' : n === 3 ? 'ti-mood-smile' : n === 4 ? 'ti-mood-empty' : n === 5 ? 'ti-mood-sad' : 'ti-mood-cry';
+function abrirWellnessJugador(previo = null) {
+  const valores = { ...(previo ?? {}) };
+  let horas = previo?.horas_sueno ?? 8;
+  let paso = 0;
+  const total = PREGUNTAS_WELLNESS.length + 1;
+  const puntos = $('wj-pasos');
+  puntos.innerHTML = '';
+  for (let i = 0; i < total; i++) puntos.appendChild(crear('li', null, ''));
+
+  const botonAtras = () => {
+    const b = crear('button', 'boton secundario', ' Atrás');
+    b.prepend(icono('ti-arrow-left'));
+    b.type = 'button';
+    b.hidden = paso === 0;
+    b.addEventListener('click', () => { paso--; pintar(); });
+    return b;
+  };
+
+  function pintar() {
+    [...puntos.children].forEach((li, i) => li.classList.toggle('activo', i <= paso));
+    const c = $('wj-contenido');
+    c.innerHTML = '';
+    mensaje('mensaje-wj', '');
+    const nav = crear('div', 'dialogo-acciones');
+
+    if (paso < PREGUNTAS_WELLNESS.length) {
+      const [campo, pregunta, bien, mal] = PREGUNTAS_WELLNESS[paso];
+      const dibujo = crear('div', 'wj-dibujo');
+      dibujo.appendChild(icono(ICONOS_WELLNESS[campo] ?? 'ti-point'));
+      const botones = crear('div', 'botones-1-7');
+      botones.setAttribute('role', 'radiogroup');
+      botones.setAttribute('aria-label', pregunta);
+      for (let n = 1; n <= 7; n++) {
+        const b = crear('button', 'valor-wellness v' + n + (valores[campo] === n ? ' elegido' : ''), n);
+        b.type = 'button';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(valores[campo] === n));
+        b.addEventListener('click', () => {
+          valores[campo] = n;
+          for (const o of botones.children) o.classList.toggle('elegido', o === b);
+          setTimeout(() => { paso++; pintar(); }, 220);
+        });
+        botones.appendChild(b);
+      }
+      const extremos = crear('div', 'extremos');
+      const izq = crear('span', null, ' ' + bien); izq.prepend(icono('ti-mood-happy'));
+      const der = crear('span', null, mal + ' '); der.appendChild(icono('ti-mood-cry'));
+      extremos.append(izq, der);
+      c.append(dibujo, crear('h2', 'wj-pregunta', pregunta), botones, extremos);
+      if (paso > 0) { nav.appendChild(botonAtras()); c.appendChild(nav); }
+      return;
+    }
+
+    // Último paso: horas de sueño, con botones − y +
+    const dibujo = crear('div', 'wj-dibujo');
+    dibujo.appendChild(icono('ti-zzz'));
+    const contador = crear('div', 'wj-horas');
+    const menos = crear('button', 'icono-redondo', '−');
+    const mas = crear('button', 'icono-redondo', '+');
+    menos.type = mas.type = 'button';
+    menos.setAttribute('aria-label', 'Media hora menos');
+    mas.setAttribute('aria-label', 'Media hora más');
+    const valor = crear('span', 'wj-horas-valor');
+    const pinta = () => { valor.textContent = String(horas).replace('.', ',') + ' h'; };
+    menos.addEventListener('click', () => { horas = Math.max(0, horas - 0.5); pinta(); });
+    mas.addEventListener('click', () => { horas = Math.min(24, horas + 0.5); pinta(); });
+    pinta();
+    contador.append(menos, valor, mas);
+
+    const enviar = crear('button', 'boton', ' Enviar');
+    enviar.prepend(icono('ti-send'));
+    enviar.type = 'button';
+    enviar.addEventListener('click', async () => {
+      if (PREGUNTAS_WELLNESS.some(([k]) => !valores[k])) return mensaje('mensaje-wj', 'Responde las 4 preguntas.');
+      enviar.disabled = true;
+      const fila = { dni: J.jugador.dni, fecha: fechaISO(new Date()), sueno: valores.sueno, fatiga: valores.fatiga,
+        dolor_muscular: valores.dolor_muscular, estres: valores.estres, horas_sueno: horas };
+      const { error } = await db.from('bienestar').upsert(fila, { onConflict: 'dni,fecha' });
+      enviar.disabled = false;
+      if (error) return mensaje('mensaje-wj', explicarError(error));
+      J.bienestarHoy = fila;
+      $('dialogo-wellness-jugador').close();
+      avisoFlotante('Wellness guardado. ¡Gracias!');
+      pintarCuestionarios();
+    });
+    nav.append(botonAtras(), crear('span', 'hueco'), enviar);
+    c.append(dibujo, crear('h2', 'wj-pregunta', '¿Cuántas horas has dormido?'), contador, nav);
+  }
+
+  pintar();
+  $('dialogo-wellness-jugador').showModal();
+}
+
+// Formulario antiguo del wellness (todas las preguntas juntas). Ya no se usa en
+// Inicio: se deja por si se quiere volver a él.
 function formularioWellness(previo = null) {
   const form = document.createElement('form');
   form.className = 'cuestionario wellness';
@@ -570,8 +675,8 @@ async function jCargarTest() {
   if (J.pestana !== 'test') return;
   if (errEq || !eq?.jugadores_ven_test) {
     caja.appendChild(avisoOculto(faltaMigracion(errEq)
-      ? 'Tus estadísticas todavía no están disponibles: falta un cambio en la base de datos que tiene que aprobar el grupo.'
-      : 'Tu entrenador tiene desactivadas las estadísticas de test. Cuando las active, verás aquí tus resultados.'));
+      ? 'Todavía no disponible'
+      : 'Tu entrenador las tiene ocultas'));
     return;
   }
   const { data, error } = await db.from('resultado')
@@ -579,7 +684,7 @@ async function jCargarTest() {
     .eq('dni', J.jugador.dni);
   if (J.pestana !== 'test') return;
   if (error) return caja.appendChild(crear('p', 'mensaje error', explicarError(error)));
-  if (!data.length) return caja.appendChild(vacioTest('Todavía no tienes test', 'Cuando tu entrenador apunte tus resultados, los verás aquí.'));
+  if (!data.length) return caja.appendChild(vacioTest('Sin test todavía', 'Cuando tu entrenador apunte tus resultados, los verás aquí.'));
 
   // (los resultados de una sesión oculta no traen la fecha: esos no se pueden ordenar y no se enseñan)
   const tomas = agruparTomas(data.filter((r) => r.sesion?.fecha).map((r) => ({ ...r, dni: J.jugador.dni })));
@@ -593,13 +698,17 @@ async function jCargarTest() {
     const tarjeta = crear('div', 'indicador ' + (deEste.length > 1 ? ((mejoraPct(pri.valor, ult.valor, def) ?? 0) >= 0 ? 'bien' : 'medio') : 'neutro'));
     tarjeta.append(crear('span', 'indicador-nombre', n), crear('span', 'indicador-valor', conUnidad(ult.valor, def)));
     const cambio = deEste.length > 1 ? mejoraPct(pri.valor, ult.valor, def) : null;
-    tarjeta.appendChild(crear('span', 'indicador-texto', cambio == null
-      ? `Primera toma: ${fechaCorta(ult.fecha)}`
-      : `${cambio >= 0 ? 'Has mejorado' : 'Has bajado'} un ${Math.abs(cambio).toLocaleString('es-ES', { maximumFractionDigits: 1 })} % desde el ${fechaCorta(pri.fecha)} (${conUnidad(pri.valor, def)})`));
+    const pct = cambio == null ? null : Math.abs(cambio).toLocaleString('es-ES', { maximumFractionDigits: 1 });
+    tarjeta.title = cambio == null ? `Primera toma: ${fechaCorta(ult.fecha)}`
+      : `${cambio >= 0 ? 'Has mejorado' : 'Has bajado'} un ${pct} % desde el ${fechaCorta(pri.fecha)} (${conUnidad(pri.valor, def)})`;
+    const nota = crear('span', 'indicador-cambio ' + (cambio == null ? 'igual' : cambio >= 0 ? 'mejora' : 'empeora'));
+    if (cambio == null) nota.append(icono('ti-point'), document.createTextNode(' 1.ª toma'));
+    else nota.append(icono(cambio >= 0 ? 'ti-trending-up' : 'ti-trending-down'), document.createTextNode(` ${pct} %`));
+    tarjeta.appendChild(nota);
     rejilla.appendChild(tarjeta);
   }
   const t = crear('div', 'tarjeta');
-  t.append(crear('h3', null, 'Tus últimos resultados'), rejilla);
+  t.appendChild(rejilla);
   caja.appendChild(t);
 }
 
@@ -619,28 +728,42 @@ async function jCargarReadaptacion() {
 
   const activa = lesion.data[0];
   if (!activa) {
-    caja.appendChild(vacioTest('No tienes ninguna lesión activa', 'Si te lesionas, aquí verás los ejercicios que te mande el cuerpo técnico.'));
+    const v = vacioTest('Sin lesiones', 'Si te lesionas, aquí verás los ejercicios que te mande el cuerpo técnico.');
+    v.querySelector('.dibujo-vacio')?.classList.replace('ti-chart-bar-off', 'ti-mood-happy');
+    caja.appendChild(v);
     return;
   }
   const dias = diasEntre(activa.fecha_lesion, fechaISO(new Date()));
   const cab = crear('div', 'tarjeta');
-  cab.append(crear('h3', null, `${activa.zona_corporal}${activa.lado && activa.lado !== 'bilateral' ? ' ' + activa.lado : ''}`),
-    crear('p', 'suave', `Lesión del ${fechaCorta(activa.fecha_lesion)} · ${dias} ${dias === 1 ? 'día' : 'días'} de baja`));
+  const baja = crear('p', 'datos-iconos');
+  baja.append(icono('ti-calendar'), document.createTextNode(` ${dias} ${dias === 1 ? 'día' : 'días'}`));
+  baja.title = 'Desde el ' + fechaCorta(activa.fecha_lesion);
+  const titulo = crear('h3', null, ` ${activa.zona_corporal}${activa.lado && activa.lado !== 'bilateral' ? ' ' + activa.lado : ''}`);
+  titulo.prepend(icono('ti-first-aid-kit'));
+  cab.append(titulo, baja);
   caja.appendChild(cab);
 
   const mios = ejercicios.data.filter((e) => e.id_lesion === activa.id);
   if (!mios.length) {
-    caja.appendChild(avisoOculto('No tienes ejercicios visibles. Si tu cuerpo técnico te los ha mandado, puede que los tenga ocultos todavía.'));
+    caja.appendChild(avisoOculto('Sin ejercicios visibles'));
     return;
   }
   const lista = crear('div', 'tarjeta');
-  lista.appendChild(crear('h3', null, 'Tus ejercicios'));
   const ul = crear('ul', 'lista-detalle');
   for (const e of mios) {
     const li = crear('li');
-    const dosis = [e.series && e.repeticiones ? `${e.series} series × ${e.repeticiones} rep` : null, e.tarea_readaptacion?.material].filter(Boolean).join(' · ');
-    li.append(crear('strong', null, e.nombre_tarea), crear('span', null, dosis || '—'));
-    if (e.tarea_readaptacion?.explicacion) li.appendChild(crear('span', 'explicacion', e.tarea_readaptacion.explicacion));
+    const dosis = crear('span', 'datos-iconos');
+    if (e.series && e.repeticiones) dosis.append(icono('ti-repeat'), document.createTextNode(` ${e.series} × ${e.repeticiones}`));
+    if (e.tarea_readaptacion?.material) dosis.append(icono('ti-tool'), document.createTextNode(' ' + e.tarea_readaptacion.material));
+    li.append(crear('strong', null, e.nombre_tarea), dosis);
+    // Cómo se hace: plegado, se abre al tocarlo
+    if (e.tarea_readaptacion?.explicacion) {
+      const d = crear('details', 'como-se-hace');
+      const sum = crear('summary', null, ' Cómo se hace');
+      sum.prepend(icono('ti-info-circle'));
+      d.append(sum, crear('span', 'explicacion', e.tarea_readaptacion.explicacion));
+      li.appendChild(d);
+    }
     if (e.tarea_readaptacion?.video_url) {
       const a = crear('a', 'enlace-video', 'Ver vídeo');
       a.href = e.tarea_readaptacion.video_url; a.target = '_blank'; a.rel = 'noopener';
