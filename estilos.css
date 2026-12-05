@@ -1809,6 +1809,18 @@ label > span .ti, .etiqueta-campo .ti, .subtitulo-dialogo .ti { color: var(--cel
 #ayuda-staff, #ayuda-jugador { text-align: center; }
 
 @media print { .boton-info { display: none !important; } }
+
+/* Leyendas de iconos: qué significa cada uno, siempre a la vista */
+.leyenda-iconos { display: flex; flex-wrap: wrap; gap: .35rem .9rem; margin: .5rem .2rem .2rem; font-size: .78rem; color: var(--texto-suave); font-weight: 600; }
+.leyenda-icono { display: inline-flex; align-items: center; gap: .25rem; }
+.leyenda-icono .ti { font-size: 1rem; color: var(--celeste); }
+.leyenda-icono.bien .ti { color: var(--bien); }
+.leyenda-icono.medio .ti { color: var(--medio); }
+.leyenda-icono.alto .ti { color: var(--alto); }
+.resumen-wellness { flex-wrap: wrap; align-items: center; }
+.resumen-wellness .leyenda-iconos { width: 100%; margin: .2rem 0 0; }
+@media (min-width: 601px) { .solo-movil { display: none !important; } }
+.th-icono { white-space: nowrap; }
 @media (max-width: 600px) {
   /* Estado: el nombre en una línea; el aviso ya lo marca el borde rojo de la fila */
   #tabla-estado.tabla-plantilla[data-vista="general"] .marca-aviso { display: none; }

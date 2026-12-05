@@ -244,11 +244,11 @@ function pintarLesionados() {
     const baja = crear('div', 'dias-baja');
     baja.title = 'Desde el ' + aFecha(l.fecha_lesion).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
     baja.append(crear('span', 'dias-num', dias), crear('span', 'dias-texto', dias === 1 ? 'día' : 'días'));
-    if (dias > DIAS_BAJA_LARGA) { const e = etiqueta('', 'medio'); e.prepend(icono('ti-hourglass-high')); e.title = 'Baja larga: revisar'; baja.appendChild(e); }
+    if (dias > DIAS_BAJA_LARGA) { const e = etiqueta(' Baja larga', 'medio'); e.prepend(icono('ti-hourglass-high')); baja.appendChild(e); }
 
     const readap = crear('div', 'resumen-readap');
     const p = l.se_prescribe ?? [];
-    const tituloReadap = crear('strong', null, p.length ? ` ${p.length}` : ' Sin ejercicios');
+    const tituloReadap = crear('strong', null, p.length ? ` Readaptación · ${p.length} ${p.length === 1 ? 'ejercicio' : 'ejercicios'}` : ' Sin readaptación');
     tituloReadap.prepend(icono('ti-first-aid-kit'));
     readap.appendChild(tituloReadap);
     if (p.length) {
@@ -345,8 +345,7 @@ function pintarReadaptacion() {
     check.type = 'checkbox';
     check.checked = p.visible_jugador;
     check.addEventListener('change', () => actualizarPrescrito(p, { visible_jugador: check.checked }));
-    ver.title = 'Lo ve el jugador';
-    ver.append(check, crear('span', 'pista-interruptor'), icono('ti-eye'));
+    ver.append(check, crear('span', 'pista-interruptor'), icono('ti-eye'), document.createTextNode(' Lo ve'));
 
     const quitar = crear('button', 'quitar-prescrito');
     quitar.appendChild(icono('ti-trash'));
@@ -442,6 +441,8 @@ $('dialogo-readaptacion').addEventListener('close', () => { if (estado.pestana =
 // 5. WELLNESS DEL EQUIPO (se abre desde Inicio)
 // ---------------------------------------------------------------------
 const ITEMS_WELLNESS = [['sueno', 'Sueño'], ['fatiga', 'Fatiga'], ['dolor_muscular', 'Dolor'], ['estres', 'Estrés']];
+// Icono de cada pregunta del wellness (cuadritos del móvil y su leyenda)
+const ICONOS_ITEM_WELLNESS = { sueno: 'ti-moon', fatiga: 'ti-battery-2', dolor_muscular: 'ti-bone', estres: 'ti-brain' };
 const nivelItem = (v) => (v == null ? 'nada' : v >= UMBRALES.itemMalo ? 'alto' : v >= 4 ? 'medio' : 'bien');
 const nivelHooper = (h) => (h == null ? 'nada' : h >= UMBRALES.hooperAlto ? 'alto' : h >= UMBRALES.hooperMedio ? 'medio' : 'bien');
 
@@ -496,17 +497,22 @@ async function abrirWellness() {
   const resumen = $('wellness-resumen');
   resumen.innerHTML = '';
   const hechos = crear('span', 'resumen-dato');
-  hechos.append(icono('ti-checks'), document.createTextNode(` ${disponibles.length - faltan.length}/${disponibles.length}`));
-  hechos.title = 'Lo han rellenado hoy';
+  hechos.append(icono('ti-checks'), document.createTextNode(` ${disponibles.length - faltan.length}/${disponibles.length} rellenado`));
   resumen.appendChild(hechos);
   if (malos.length) {
     const m = crear('span', 'resumen-dato alto');
-    m.append(icono('ti-mood-sad'), document.createTextNode(' ' + malos.length));
-    m.title = 'Con valores malos';
+    m.append(icono('ti-mood-sad'), document.createTextNode(` ${malos.length} mal`));
     resumen.appendChild(m);
   }
+  // Qué es cada cuadrito (en el móvil no hay cabeceras de columna)
+  const ley = crear('span', 'leyenda-iconos solo-movil');
+  for (const [k, n] of ITEMS_WELLNESS) {
+    const e = crear('span', 'leyenda-icono');
+    e.append(icono(ICONOS_ITEM_WELLNESS[k] ?? 'ti-point'), document.createTextNode(' ' + n));
+    ley.appendChild(e);
+  }
+  resumen.appendChild(ley);
 
-  const ICONOS_ITEM_WELLNESS = { sueno: 'ti-moon', fatiga: 'ti-battery-2', dolor_muscular: 'ti-bone', estres: 'ti-brain' };
   const tabla = crear('table', 'tabla-wellness');
   const cab = crear('tr');
   cab.append(crear('th', null, 'Jugador'));
