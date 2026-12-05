@@ -43,6 +43,11 @@ jugador en cada sesión.
 - Hora de la sesión: columna `sesion.hora` (migración 013, aplicada); si no existiera, el campo
   no sale. «Usar esta hora todos los lunes» la pone en las sesiones de ese día
   de la semana ya planificadas y la recuerda en el navegador para las nuevas.
+- `pizarra.js`: pizarra de los ejercicios de técnica-táctica (conos, jugadores de dos equipos,
+  comodines, porteros, balón, porterías, zonas, pases, carreras y conducciones sobre un campo de
+  100 × 64). Se abre con «Pizarra/Dibujar» en el editor de sesiones; las miniaturas salen en
+  Sesiones y en la app del jugador (al tocarlas, en grande). Los ejercicios de serie traen su
+  pizarra (`ESQUEMAS_DE_SERIE`, se guarda sola si falta).
 - Pestaña Plantilla (en `app.js`): una tabla de jugadores con dos vistas (Estado: lesión,
   wellness y RPE de la última sesión, con los avisos marcados en cada fila; al pulsar el
   wellness se ve el desglose de cada pregunta; Cargas: carga 7 días, A:C y últimas 4 semanas).
@@ -109,15 +114,17 @@ La **secret key** NO se apunta aquí ni en ningún otro sitio del repositorio.
   - 012 (ficha del jugador: función `actualizar_mi_ficha()`, solo cambia fecha de nacimiento,
     dorsal, posición, pierna, altura y peso de su propia ficha): aprobada por el grupo y
     aplicada el 04/12/2026.
-  - 013 (`sesion.hora`, opcional) y 014 (tareas de táctica y de técnica: `tarea_tactica`,
-    `tarea_tecnica`, `incluye_tactica`, `incluye_tecnica`, con ejercicios de serie): aprobadas
+  - 013 (`sesion.hora`, opcional) y 014 (tablas de táctica y de técnica por separado): aprobadas
     por Alejandro y aplicadas el 05/12/2026.
+  - 015 (una sola tabla de técnica y táctica con pizarra: `tarea_tecnico_tactica` e
+    `incluye_tecnico_tactica`; borra las tablas de la 014): aprobada por Alejandro y aplicada el
+    05/12/2026.
 
 ## Modelo de datos (resumen)
 
 El modelo E-R está en `docs/modelo-er.json` (se abre con el Editor E-R del grupo).
 `docs/modelo-er.png` es el diagrama antiguo. Este resumen describe la base de datos
-tal y como está en Supabase (hasta la migración 014). Todos los nombres van en español, en
+tal y como está en Supabase (hasta la migración 015). Todos los nombres van en español, en
 minúsculas y sin tildes.
 
 | Tabla | Clave primaria | Qué guarda |
@@ -130,8 +137,9 @@ minúsculas y sin tildes.
 | `sesion` | `id_sesion` | Sesiones de un equipo: fecha, hora (opcional), duración, objetivo, tipo (entrenamiento, partido o individual) y si la ven los jugadores |
 | `resultado` | `dni` + `nombre_test` + `id_sesion` + `parametro` + `lado` | Resultado de un jugador en un test, dentro de una sesión (valor, unidad de medida y lado) |
 | `realiza` | `id_sesion` + `dni` | Qué jugadores hacen cada sesión, su RPE y sus minutos (carga = RPE × minutos) (N:M jugador–sesión) |
-| `tarea_resistencia`, `tarea_fuerza`, `tarea_salto`, `tarea_cambio_direccion`, `tarea_sprint`, `tarea_tactica`, `tarea_tecnica` | `nombre_tarea` | Catálogos de tareas por tipo |
-| `incluye_resistencia`, `incluye_fuerza`, `incluye_salto`, `incluye_cambio_direccion`, `incluye_sprint`, `incluye_tactica`, `incluye_tecnica` | `id_sesion` + `nombre_tarea` | Qué tareas tiene cada sesión y con qué carga (N:M sesión–tarea). Táctica: minutos, bloques, jugadores, espacio y contenido táctico. Técnica: minutos, series, repeticiones, espacio y gesto técnico |
+| `tarea_resistencia`, `tarea_fuerza`, `tarea_salto`, `tarea_cambio_direccion`, `tarea_sprint` | `nombre_tarea` | Catálogos de tareas físicas por tipo |
+| `tarea_tecnico_tactica` | `nombre_tarea` | Catálogo de técnica y táctica: orientación (técnica, táctica o mixta), explicación, material, vídeo y esquema (pizarra en JSON) |
+| `incluye_resistencia`, `incluye_fuerza`, `incluye_salto`, `incluye_cambio_direccion`, `incluye_sprint`, `incluye_tecnico_tactica` | `id_sesion` + `nombre_tarea` | Qué tareas tiene cada sesión y con qué carga (N:M sesión–tarea). Técnica-táctica: minutos, series, repeticiones, jugadores, espacio, contenido y observaciones |
 | `lesion` | `id` | Lesiones de cada jugador: fechas de lesión y alta, zona, lado, tipo, mecanismo, contexto y si es recaída |
 | `bienestar` | `dni` + `fecha` | Wellness que el jugador rellena cada mañana (sueño, fatiga, dolor muscular y estrés de 1 a 7, y horas de sueño) |
 | `tarea_readaptacion` | `nombre_tarea` | Catálogo de ejercicios de readaptación |

@@ -264,35 +264,21 @@
     },
     {
       "id": "emxtact1ca01",
-      "nombre": "Tareas de táctica",
+      "nombre": "Tareas de técnica y táctica",
       "atributos": [
         "Nombre de la tarea",
+        "Orientación",
         "Explicación",
         "Material",
-        "Vídeo"
+        "Vídeo",
+        "Esquema"
       ],
       "clave": [
         "Nombre de la tarea"
       ],
       "foranea": [],
       "x": 1650,
-      "y": 290
-    },
-    {
-      "id": "emxtecn1ca01",
-      "nombre": "Tareas de técnica",
-      "atributos": [
-        "Nombre de la tarea",
-        "Explicación",
-        "Material",
-        "Vídeo"
-      ],
-      "clave": [
-        "Nombre de la tarea"
-      ],
-      "foranea": [],
-      "x": 510,
-      "y": 1000
+      "y": 270
     }
   ],
   "correspondencias": [
@@ -709,10 +695,12 @@
         "ID sesión",
         "Nombre de la tarea",
         "Tiempo",
-        "Bloques",
+        "Series",
+        "Repeticiones",
         "Jugadores",
         "Espacio",
-        "Contenido táctico"
+        "Contenido",
+        "Observaciones"
       ],
       "clave": [
         "ID sesión",
@@ -723,7 +711,7 @@
         "Nombre de la tarea"
       ],
       "x": 1270,
-      "y": 330,
+      "y": 290,
       "conexiones": [
         {
           "entidad": "emwysfydx2i4",
@@ -732,41 +720,6 @@
         },
         {
           "entidad": "emxtact1ca01",
-          "cardinalidad": "M",
-          "obligatoria": false
-        }
-      ]
-    },
-    {
-      "id": "rmxinctecn01",
-      "nombre": "Incluye",
-      "atributos": [
-        "ID sesión",
-        "Nombre de la tarea",
-        "Tiempo",
-        "Series",
-        "Repeticiones",
-        "Espacio",
-        "Gesto técnico"
-      ],
-      "clave": [
-        "ID sesión",
-        "Nombre de la tarea"
-      ],
-      "foranea": [
-        "ID sesión",
-        "Nombre de la tarea"
-      ],
-      "x": 700,
-      "y": 1000,
-      "conexiones": [
-        {
-          "entidad": "emwysfydx2i4",
-          "cardinalidad": "N",
-          "obligatoria": false
-        },
-        {
-          "entidad": "emxtecn1ca01",
           "cardinalidad": "M",
           "obligatoria": false
         }

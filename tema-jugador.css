@@ -651,3 +651,35 @@ body:is(.modo-jugador, .login-jugador) .contador-suave {
 body:is(.modo-jugador, .login-jugador) .chip-ejercicio {
   background: rgba(6, 26, 13, .35);
 }
+
+body:is(.modo-jugador, .login-jugador) .pz-jugador {
+  stroke: rgba(6, 26, 13, .8);
+}
+
+body:is(.modo-jugador, .login-jugador) .pz-num {
+  fill: #08360d;
+}
+
+body:is(.modo-jugador, .login-jugador) .pz-flecha.pase {
+  stroke: #e2fce3;
+}
+
+body:is(.modo-jugador, .login-jugador) .herramienta {
+  background: rgba(6, 26, 13, .35);
+}
+
+body:is(.modo-jugador, .login-jugador) .herramienta.activa {
+  background: rgba(50, 171, 42, .16);
+}
+
+body:is(.modo-jugador, .login-jugador) .h-jugador-a .ti {
+  color: #32ab2a;
+}
+
+body:is(.modo-jugador, .login-jugador) .h-pase .ti {
+  color: #e2fce3;
+}
+
+body:is(.modo-jugador, .login-jugador) .filtro-orientacion .chip-boton.activo {
+  background: rgba(50, 171, 42, .16);
+}

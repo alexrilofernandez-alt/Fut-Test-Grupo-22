@@ -761,6 +761,31 @@
   </dialog>
 
   <!-- Wellness del equipo (se abre desde Inicio; lesiones.js) -->
+  <!-- Pizarra de un ejercicio de técnica y táctica (pizarra.js) -->
+  <dialog id="dialogo-pizarra" class="dialogo ancho dialogo-pizarra">
+    <div class="dialogo-contenido">
+      <div class="dialogo-cabecera">
+        <div>
+          <p class="suave"><i class="ti ti-chalkboard" aria-hidden="true"></i> Pizarra</p>
+          <h2 id="pizarra-titulo"></h2>
+        </div>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <p class="ayuda" id="pizarra-explicacion" hidden></p>
+      <div class="pizarra-herramientas" id="pizarra-herramientas" role="toolbar" aria-label="Herramientas"></div>
+      <div class="pizarra-campo" id="pizarra-campo"></div>
+      <p class="vacio-mini" id="pizarra-vacia" hidden><i class="ti ti-chalkboard-off" aria-hidden="true"></i> Este ejercicio aún no tiene pizarra</p>
+      <p class="mensaje" id="mensaje-pizarra"></p>
+      <div class="dialogo-acciones" id="pizarra-acciones">
+        <button type="button" class="boton secundario" id="pizarra-deshacer"><i class="ti ti-arrow-back-up" aria-hidden="true"></i> Deshacer</button>
+        <button type="button" class="boton secundario" id="pizarra-vaciar"><i class="ti ti-trash" aria-hidden="true"></i> Vaciar</button>
+        <span class="hueco"></span>
+        <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
+        <button type="button" class="boton" id="pizarra-guardar"><i class="ti ti-device-floppy" aria-hidden="true"></i> Guardar</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Desglose del wellness de hoy de un jugador (Plantilla) -->
   <dialog id="dialogo-wellness-detalle" class="dialogo">
     <div class="dialogo-contenido">
@@ -895,6 +920,7 @@
 
   <script src="pretemporada.js"></script>
   <script src="app.js"></script>
+  <script src="pizarra.js"></script>
   <script src="test.js"></script>
   <script src="lesiones.js"></script>
   <script src="jugador.js"></script>
