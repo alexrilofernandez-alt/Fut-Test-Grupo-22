@@ -30,6 +30,9 @@ jugador en cada sesión.
   `app.js` (lógica y conexión a Supabase) y `pretemporada.js` (plantillas de las
   pretemporadas de serie: 4 semanas con 3, 4 o 5 días de entreno; se cambian editando
   ese archivo). La justificación de las plantillas está en `docs/pretemporadas.pdf`.
+- Pestaña Plantilla (en `app.js`): una tabla de jugadores con tres vistas (Estado: lesión,
+  wellness y RPE de la última sesión, con los avisos marcados en cada fila; Test: último
+  valor de cada test; Cargas: carga 7 días, A:C y últimas 4 semanas).
 - `test.js`: pestaña Test (batería de test de serie, apuntar resultados, análisis y
   gráficas). La batería se añade sola al catálogo `test` si falta algún test.
 - `lesiones.js`: pestaña Lesiones del cuerpo técnico (lesionados ahora, registrar lesión
