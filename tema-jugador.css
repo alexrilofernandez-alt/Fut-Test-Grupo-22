@@ -555,3 +555,7 @@ body:is(.modo-jugador, .login-jugador) .punto.partido {
 body:is(.modo-jugador, .login-jugador) .punto.prevista {
   border: 2px dashed rgba(68, 212, 91, .6);
 }
+
+body:is(.modo-jugador, .login-jugador) .icono-cuestionario {
+  background: rgba(43, 170, 76, .15);
+}
