@@ -1571,3 +1571,32 @@ button.cuestionario { grid-template-columns: auto 1fr; align-items: center; colu
   /* "+ Nuevo equipo" va junto a los datos del equipo, para dejar la derecha a las acciones */
   .portada .cambiar-equipo { position: static; display: inline-flex; margin: 0 0 0 .4rem; vertical-align: middle; }
 }
+
+/* Cabecera más baja en ordenador: las acciones a la derecha del nombre del equipo,
+   en la misma altura, para que en Inicio quepa todo sin bajar (también la carga) */
+@media (min-width: 601px) {
+  .portada { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-top: .4rem; }
+  .portada-acciones { margin-left: auto; }
+}
+@media (min-width: 1200px) {
+  #seccion-inicio .inicio-rejilla { min-height: 0; height: max(400px, calc(100dvh - 250px)); }
+  #seccion-inicio .columna-lateral { min-height: 0; }
+  #seccion-inicio .panel-estado { min-height: 90px; }
+}
+@media (min-width: 1200px) and (max-height: 760px) {
+  .saludo { display: none; }
+  .nombre-equipo { font-size: 2.4rem; }
+  .pestanas { margin-top: .5rem; }
+  main { padding-top: .6rem; }
+  #seccion-inicio .inicio-rejilla { height: max(360px, calc(100dvh - 200px)); }
+  #seccion-inicio .cal-rejilla { grid-auto-rows: 20px; gap: 2px; }
+  #seccion-inicio .cal-dia { height: 20px; font-size: .72rem; }
+  #seccion-inicio .cal-semana { font-size: .65rem; }
+  #seccion-inicio .calendario-mes { padding: .55rem .8rem; gap: .25rem; }
+  #seccion-inicio .cal-leyenda { display: none; }
+  #seccion-inicio .barras-carga { height: 40px; }
+  #seccion-inicio .carga-semana { padding: .55rem .8rem .5rem; gap: .3rem; }
+  #seccion-inicio .panel-estado { padding: .6rem .8rem; gap: .4rem; }
+  #seccion-inicio .proxima { padding: 1.1rem 1.3rem; gap: .7rem; }
+  #seccion-inicio .proxima-cuenta { font-size: 2.3rem; }
+}
