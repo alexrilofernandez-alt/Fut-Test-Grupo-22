@@ -202,7 +202,8 @@ body:is(.modo-jugador, .login-jugador) .etiqueta.nada {
 }
 
 body:is(.modo-jugador, .login-jugador) input,
-body:is(.modo-jugador, .login-jugador) select {
+body:is(.modo-jugador, .login-jugador) select,
+body:is(.modo-jugador, .login-jugador) textarea {
   background: rgba(6, 26, 13, .45);
 }
 
@@ -428,17 +429,20 @@ body:is(.modo-jugador, .login-jugador) .cal-color.entreno {
 
 body:is(.modo-jugador, .login-jugador) .cal-dia.test,
 body:is(.modo-jugador, .login-jugador) .cal-color.test {
-  background: #e2fce3;
+  background: #3ed038;
+  color: #08360d;
 }
 
 body:is(.modo-jugador, .login-jugador) .cal-dia.partido,
 body:is(.modo-jugador, .login-jugador) .cal-color.partido {
-  background: #3ccc8a;
+  background: #268248;
+  color: #e2fded;
+  border-color: #368d5b;
 }
 
 body:is(.modo-jugador, .login-jugador) .cal-dia.descanso,
 body:is(.modo-jugador, .login-jugador) .cal-color.descanso {
-  background: rgba(6, 26, 13, .4);
+  color: #0e3017;
 }
 
 body:is(.modo-jugador, .login-jugador) .pastilla-partido {
@@ -587,4 +591,47 @@ body:is(.modo-jugador, .login-jugador) .rejilla-indicadores .indicador {
 
 body:is(.modo-jugador, .login-jugador) .wj-dibujo {
   background: rgba(50, 171, 42, .12);
+}
+
+body:is(.modo-jugador, .login-jugador) .manana-sesion {
+  background: rgba(44, 147, 77, .12);
+}
+
+body:is(.modo-jugador, .login-jugador) .manana-crear:hover,
+body:is(.modo-jugador, .login-jugador) .manana-crear:focus-visible {
+  background: rgba(50, 171, 42, .06);
+}
+
+body:is(.modo-jugador, .login-jugador) .wd-barra {
+  background: rgba(6, 26, 13, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) .tarjeta-test {
+  background: linear-gradient(160deg, rgba(44, 147, 77, .16), rgba(6, 26, 13, .35));
+}
+
+body:is(.modo-jugador, .login-jugador) .tarjeta-test-icono {
+  background: rgba(50, 171, 42, .15);
+}
+
+body:is(.modo-jugador, .login-jugador) .tarjeta-test.salto .tarjeta-test-icono {
+  background: rgba(65, 207, 191, .18);
+  color: #baf8ee;
+}
+
+body:is(.modo-jugador, .login-jugador) .tarjeta-test.fuerza .tarjeta-test-icono {
+  background: rgba(47, 195, 75, .18);
+  color: #44d45b;
+}
+
+body:is(.modo-jugador, .login-jugador) .tarjeta-test.nuevo .tarjeta-test-icono {
+  background: rgba(50, 171, 42, .12);
+}
+
+body:is(.modo-jugador, .login-jugador) .tipo-test-opcion span {
+  background: rgba(6, 26, 13, .3);
+}
+
+body:is(.modo-jugador, .login-jugador) .tipo-test-opcion input:checked + span {
+  background: rgba(50, 171, 42, .14);
 }

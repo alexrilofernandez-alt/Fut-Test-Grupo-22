@@ -488,9 +488,6 @@ const CONSULTA_SESION = 'id_sesion, fecha, tipo, objetivo, duracion_min, visible
 
 // ¿Pantalla de ordenador grande? (para aprovechar el espacio y no dejar huecos)
 const hayEspacio = () => window.matchMedia('(min-width: 1200px) and (min-height: 1000px)').matches;
-// Cuántos avisos caben sin bajar: en ordenador, según la altura de la pantalla
-// En ordenador se ven todos (el panel se desplaza por dentro si hay muchos)
-const avisosQueCaben = () => window.matchMedia('(min-width: 1200px)').matches ? Infinity : 3;
 
 // Cuántas sesiones se enseñan en Inicio: la próxima (en grande) y 4 más
 const SESIONES_EN_INICIO = 5;
@@ -504,7 +501,8 @@ async function cargarInicio() {
   const hoy = new Date();
   const hoyISO = fechaISO(hoy);
 
-  const [proximas, rango, equipo, resultadosRango] = await Promise.all([
+  const mananaISO = fechaISO(sumarDias(hoy, 1));
+  const [proximas, rango, equipo, resultadosRango, manana] = await Promise.all([
     // Las próximas sesiones, con sus tareas
     db.from('sesion').select(CONSULTA_SESION)
       .eq('id_equipo', idEquipo).gte('fecha', hoyISO)
@@ -520,7 +518,9 @@ async function cargarInicio() {
     // Resultados de test del mismo rango: para marcar los días de test
     db.from('resultado').select('id_sesion, nombre_test, dni, sesion!inner(id_equipo, fecha)')
       .eq('sesion.id_equipo', idEquipo)
-      .gte('sesion.fecha', fechaISO(sumarDias(hoy, -35))).lte('sesion.fecha', fechaISO(sumarDias(hoy, 35)))
+      .gte('sesion.fecha', fechaISO(sumarDias(hoy, -35))).lte('sesion.fecha', fechaISO(sumarDias(hoy, 35))),
+    // Las sesiones de mañana, con sus tareas (recuadro de debajo del calendario)
+    db.from('sesion').select(CONSULTA_SESION).eq('id_equipo', idEquipo).eq('fecha', mananaISO).order('id_sesion')
   ]);
 
   // Si mientras cargaba se cambió de equipo o de pestaña, no pintamos nada
@@ -544,7 +544,8 @@ async function cargarInicio() {
   pintarProximaSesion(proximas.data[0]);
   const partido = rango.data.find((s) => s.tipo === 'partido' && s.fecha >= hoyISO);
   pintarProximoPartido(partido);
-  pintarAvisosInicio(equipo.filas, rpe, partido);
+  pintarIndicadoresHoy(equipo.filas);
+  pintarManana(mananaISO, manana.error ? [] : manana.data);
   animarEntrada();
 }
 
@@ -839,104 +840,43 @@ function pintarProximoPartido(partido) {
   if (partido.objetivo) caja.appendChild(crear('span', null, partido.objetivo));
 }
 
-// Avisos de hoy: RPE de la última sesión, wellness, carga, lesiones y partidos
-function pintarAvisosInicio(filas, rpe, partido) {
-  const caja = $('estado-hoy');
+// ---------------------------------------------------------------------
+// MAÑANA: lo que hay planificado para mañana (debajo del calendario).
+// Si no hay nada, todo el recuadro es un botón para crear la sesión.
+// ---------------------------------------------------------------------
+function pintarManana(dia, sesiones) {
+  const caja = $('panel-manana');
   caja.innerHTML = '';
-  const hoyISO = fechaISO(new Date());
-  const avisos = [];   // [nivel, título, detalle, acción opcional]
+  const fecha = aFecha(dia).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' });
+  const cab = crear('div', 'manana-cabecera');
+  const h = crear('h3', null, ' Mañana');
+  h.prepend(icono('ti-calendar-event'));
+  cab.append(h, crear('span', 'manana-fecha', fecha));
+  caja.appendChild(cab);
+  caja.classList.toggle('vacia', !sesiones.length);
 
-  if (!filas.length) {
-    avisos.push(['medio', 'Sin jugadores', 'Añádelos en Plantilla']);
+  if (!sesiones.length) {
+    const crearSesion = crear('button', 'manana-crear');
+    crearSesion.type = 'button';
+    crearSesion.append(icono('ti-plus'), crear('strong', null, 'Crear sesión'), crear('span', null, 'No hay nada planificado'));
+    crearSesion.addEventListener('click', () => abrirEditor(dia, [], null));
+    caja.appendChild(crearSesion);
+    return;
   }
 
-  // Partido cerca: cuidar la carga
-  if (partido) {
-    const faltan = diasEntre(hoyISO, partido.fecha);
-    if (faltan === 1) avisos.push(['medio', 'Partido mañana', 'Hoy activación: poco volumen']);
-    else if (faltan === 2) avisos.push(['medio', `Partido el ${aFecha(partido.fecha).toLocaleDateString('es-ES', { weekday: 'long' })}`, 'Mañana, poca carga']);
-  }
-
-  // Wellness muy malo y carga que sube demasiado (rojo)
-  for (const f of filas) {
-    if (f.hooper != null && f.hooper >= UMBRALES.hooperAlto) {
-      avisos.push(['alto', f.nombre_apellidos, `Wellness bajo · ${f.hooper}/28`]);
-    }
-    if (!f.lesion && f.acwr != null && f.acwr > UMBRALES.acwrAlto) {
-      avisos.push(['alto', f.nombre_apellidos, `Carga muy alta · A:C ${f.acwr.toFixed(2).replace('.', ',')}`]);
-    }
-  }
-
-  // Lesionados (los de baja larga, con un recordatorio)
-  for (const f of filas) {
-    if (!f.lesion) continue;
-    const dias = diasEntre(f.lesion.fecha_lesion, hoyISO);
-    avisos.push(['medio', f.nombre_apellidos, `${dias} ${dias === 1 ? 'día' : 'días'} de baja · ${f.lesion.zona_corporal.toLowerCase()}` +
-      (dias > DIAS_BAJA_LARGA ? ' · ¿alta?' : '')]);
-  }
-
-  // RPE de la última sesión: quién falta por marcarlo
-  if (rpe && filas.length) {
-    const marcados = new Set(rpe.filas.filter((r) => r.rpe != null).map((r) => r.dni));
-    const disponibles = filas.filter((f) => !f.lesion);
-    const faltan = disponibles.filter((f) => !marcados.has(f.dni));
-    if (faltan.length) {
-      const cuando = aFecha(rpe.sesion.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' });
-      avisos.push(['medio', `RPE del ${cuando}: ${disponibles.length - faltan.length}/${disponibles.length}`,
-        'Faltan ' + nombresCortos(faltan)]);
-    }
-  }
-
-  // Sin wellness hoy, con botón para mandar un recordatorio por WhatsApp
-  const sinWellness = filas.filter((f) => !f.wellness && !f.lesion);
-  if (sinWellness.length) {
-    const texto = `Buenos días. Recordad rellenar hoy el wellness en Fut-Test. Faltan: ${sinWellness.map((f) => f.nombre_apellidos).join(', ')}.`;
-    avisos.push(['medio', `Wellness: faltan ${sinWellness.length}`,
-      nombresCortos(sinWellness), ['Recordar por WhatsApp', texto]]);
-  }
-
-  // Primero los rojos
-  avisos.sort((a, b) => (a[0] === 'alto' ? 0 : 1) - (b[0] === 'alto' ? 0 : 1));
-
-  pintarIndicadoresHoy(filas);
-
-  const contador = $('contador-avisos');
-  contador.hidden = !avisos.length;
-  contador.textContent = avisos.length;
-  contador.classList.toggle('grave', avisos.some((a) => a[0] === 'alto'));
-
-  const lista = crear('ul', 'mini-avisos');
-  const VISIBLES = avisosQueCaben();   // en pantallas grandes caben más avisos
-  avisos.forEach(([nivel, titulo, detalle, accion], n) => {
-    const li = crear('li', nivel);
-    const boton = crear('button');
-    boton.type = 'button';
-    const textos = crear('span', 'aviso-textos');
-    textos.append(crear('strong', null, titulo), crear('span', null, detalle));
-    boton.append(icono(iconoAviso(titulo, detalle), 'aviso-icono'), textos);
-    boton.addEventListener('click', () => (/wellness/i.test(titulo + detalle) ? abrirWellness() : mostrarPestana(/lesionad|baja/i.test(detalle) ? 'lesiones' : 'plantilla')));
-    li.appendChild(boton);
-    if (accion) {
-      const enlace = crear('a', 'accion-aviso', accion[0]);
-      enlace.href = 'https://wa.me/?text=' + encodeURIComponent(accion[1]);
-      enlace.target = '_blank';
-      enlace.rel = 'noopener';
-      li.appendChild(enlace);
-    }
-    if (n >= VISIBLES) li.hidden = true;   // el resto, al pulsar «Ver todos»
-    lista.appendChild(li);
-  });
-  if (!avisos.length) lista.appendChild(crear('li', 'bien', 'Todo en orden'));
-  caja.appendChild(lista);
-  if (avisos.length > VISIBLES) {
-    const mas = crear('button', 'ver-todos', `Ver todos (${avisos.length})`);
-    mas.type = 'button';
-    mas.addEventListener('click', () => {
-      const abiertos = mas.classList.toggle('abierto');
-      lista.querySelectorAll('li').forEach((li, n) => { if (n >= VISIBLES) li.hidden = !abiertos; });
-      mas.textContent = abiertos ? 'Ver menos' : `Ver todos (${avisos.length})`;
-    });
-    caja.appendChild(mas);
+  for (const s of sesiones) {
+    // Un recuadro que se puede pulsar (no un <button>: dentro van las fichas de tareas, que también lo son)
+    const b = crear('div', 'manana-sesion');
+    b.tabIndex = 0;
+    b.setAttribute('role', 'button');
+    b.addEventListener('keydown', (e) => { if (e.key === 'Enter') abrirSesionDia(dia); });
+    const linea = crear('div', 'manana-linea');
+    linea.appendChild(crear('span', 'tipo ' + (esSesionDeTest(s) ? 'test' : s.tipo), esSesionDeTest(s) ? 'Test' : NOMBRES_TIPO_SESION[s.tipo] ?? s.tipo));
+    if (s.duracion_min) { const d = crear('span', 'manana-dato'); d.append(icono('ti-clock'), document.createTextNode(` ${s.duracion_min}′`)); linea.appendChild(d); }
+    b.append(linea, crear('strong', 'manana-titulo', s.objetivo || 'Sesión sin título'));
+    if (tareasDeSesion(s).length) b.appendChild(fichasTareas(s, () => abrirSesionDia(dia)));
+    b.addEventListener('click', () => abrirSesionDia(dia));
+    caja.appendChild(b);
   }
 }
 
@@ -946,22 +886,9 @@ function nombresCortos(filas, max = 3) {
   return nombres.slice(0, max).join(', ') + (nombres.length > max ? ` +${nombres.length - max}` : '');
 }
 
-// Icono de cada aviso según de qué va
-function iconoAviso(titulo, detalle) {
-  const t = titulo + ' ' + detalle;
-  if (/partido/i.test(t)) return 'ti-ball-football';
-  if (/wellness bajo/i.test(t)) return 'ti-mood-sad';
-  if (/wellness/i.test(t)) return 'ti-heart-rate-monitor';
-  if (/carga/i.test(t)) return 'ti-trending-up';
-  if (/lesion|baja/i.test(t)) return 'ti-bandage';
-  if (/RPE/.test(t)) return 'ti-clipboard-list';
-  if (/jugadores/i.test(t)) return 'ti-user-plus';
-  return 'ti-alert-circle';
-}
-
 // Wellness (anillo) y lesionados, arriba a la derecha de Inicio
 function pintarIndicadoresHoy(filas) {
-  const disponibles = filas.filter((f) => !f.lesion);
+  const disponibles = filas;   // los lesionados también rellenan el wellness
   const hechos = disponibles.filter((f) => f.wellness).length;
   const malos = disponibles.filter((f) => f.hooper != null && f.hooper >= UMBRALES.hooperAlto).length;
   const total = disponibles.length;
@@ -989,6 +916,22 @@ function pintarIndicadoresHoy(filas) {
     crear('span', null, lesionados.length ? [...new Set(lesionados.map((f) => f.lesion.zona_corporal))].join(' · ') : 'Plantilla completa'));
   l.append(circulo, tl);
   l.onclick = () => mostrarPestana('lesiones');
+
+  // Carga alta: agudo:crónico por encima del umbral (antes estaba en «Avisos de hoy»)
+  const altos = filas.filter((f) => !f.lesion && f.acwr != null && f.acwr > UMBRALES.acwrAlto);
+  const c = $('ind-carga');
+  c.innerHTML = '';
+  const circuloC = crear('span', 'indicador-icono' + (altos.length ? ' rojo' : ''));
+  circuloC.appendChild(icono(altos.length ? 'ti-trending-up' : 'ti-activity'));
+  const tc = crear('span', 'indicador-textos');
+  tc.append(crear('strong', null, altos.length ? `${altos.length} con carga alta` : 'Carga bien'),
+    crear('span', null, altos.length ? nombresCortos(altos) : 'Nadie por encima de lo normal'));
+  c.append(circuloC, tc);
+  c.onclick = () => {
+    // Abre Plantilla directamente en la vista Cargas
+    estado.plantilla = { ...(estado.plantilla ?? {}), vista: 'cargas' };
+    mostrarPestana('plantilla');
+  };
 }
 
 // Carga de la semana (de lunes a domingo): media de RPE × minutos de los
@@ -1705,7 +1648,7 @@ async function cargarPlantilla() {
   estado.plantilla = {
     ...datos, sesionRpe, rpe,
     tomas: resultados.error ? [] : agruparTomas(resultados.data),   // agruparTomas está en test.js
-    vista: estado.plantilla?.vista ?? 'general',
+    vista: ['general', 'cargas'].includes(estado.plantilla?.vista) ? estado.plantilla.vista : 'general',
   };
   estado.filasEquipo = datos.filas;
   pintarResumenPlantilla(datos.filas);
@@ -1735,8 +1678,7 @@ function pintarVistaPlantilla() {
   tabla.dataset.vista = p.vista;
   tabla.hidden = p.filas.length === 0;
   $('sin-plantilla').hidden = p.filas.length > 0;
-  if (p.vista === 'test') pintarPlantillaTest(p);
-  else if (p.vista === 'cargas') pintarPlantillaCargas(p);
+  if (p.vista === 'cargas') pintarPlantillaCargas(p);
   else pintarPlantillaGeneral(p);
 }
 
@@ -1792,6 +1734,38 @@ function chip(texto, color, nombreIcono, titulo) {
   return e;
 }
 
+// Desglose del wellness de hoy de un jugador: sueño, fatiga, dolor y estrés (1-7) y horas
+function abrirDesgloseWellness(f) {
+  const w = f.wellness;
+  $('wd-nombre').textContent = (f.dorsal ? f.dorsal + ' · ' : '') + f.nombre_apellidos;
+  $('wd-fecha').textContent = 'Wellness de hoy';
+  const caja = $('wd-contenido');
+  caja.innerHTML = '';
+  const nombres = { sueno: 'Sueño', fatiga: 'Fatiga', dolor_muscular: 'Dolor muscular', estres: 'Estrés' };
+  for (const [k, nombre] of Object.entries(nombres)) {
+    const v = w[k];
+    const nivel = nivelItem(v);   // está en lesiones.js
+    const fila = crear('div', 'wd-fila ' + nivel);
+    const barra = crear('span', 'wd-barra');
+    const relleno = crear('span', 'wd-relleno');
+    relleno.style.width = `${(v / 7) * 100}%`;
+    barra.appendChild(relleno);
+    fila.append(icono(ICONOS_ITEM_WELLNESS[k], 'wd-icono'), crear('span', 'wd-nombre', nombre), barra, crear('strong', 'wd-valor', v));
+    caja.appendChild(fila);
+  }
+  if (w.horas_sueno != null) {
+    const fila = crear('div', 'wd-fila');
+    fila.append(icono('ti-zzz', 'wd-icono'), crear('span', 'wd-nombre', 'Horas de sueño'), crear('span', 'wd-barra vacia'),
+      crear('strong', 'wd-valor', String(w.horas_sueno).replace('.', ',') + ' h'));
+    caja.appendChild(fila);
+  }
+  const total = crear('div', 'wd-total ' + nivelHooper(f.hooper));
+  total.append(crear('span', null, 'Índice de Hooper'), crear('strong', null, `${f.hooper} / 28`));
+  caja.appendChild(total);
+  caja.appendChild(crear('p', 'pista-wd', '1 = muy bien · 7 = muy mal'));
+  $('dialogo-wellness-detalle').showModal();
+}
+
 // VISTA 1 · Estado: lesión, wellness de hoy, RPE de la última sesión
 function pintarPlantillaGeneral(p) {
   const textoRpe = p.sesionRpe ? 'RPE ' + aFecha(p.sesionRpe.fecha).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }) : 'RPE';
@@ -1812,11 +1786,10 @@ function pintarPlantillaGeneral(p) {
 
   // Primero los que tienen algo que mirar
   const avisosDe = (f) => {
-    if (f.lesion) return 1;
-    let n = 0;
+    let n = f.lesion ? 1 : 0;
     if (!f.wellness || f.hooper >= UMBRALES.hooperAlto) n++;
-    if (p.sesionRpe && p.rpe.get(f.dni) == null) n++;
-    if (f.acwr != null && f.acwr > UMBRALES.acwrAlto) n++;
+    if (!f.lesion && p.sesionRpe && p.rpe.get(f.dni) == null) n++;
+    if (!f.lesion && f.acwr != null && f.acwr > UMBRALES.acwrAlto) n++;
     return n;
   };
   const ordenadas = [...p.filas].sort((a, b) => avisosDe(b) - avisosDe(a));
@@ -1833,12 +1806,16 @@ function pintarPlantillaGeneral(p) {
       celda(chip('', 'bien', 'ti-circle-check', 'Disponible'));
     }
 
-    // Wellness: a los lesionados no se les pide
-    if (f.lesion) celda('—', 'suave');
-    else if (!f.wellness) celda(chip('', 'medio', 'ti-alert-circle', 'Wellness sin rellenar'));
+    // Wellness (también los lesionados): al pulsarlo se ve qué ha marcado en cada pregunta
+    if (!f.wellness) celda(chip('', 'medio', 'ti-alert-circle', 'Wellness sin rellenar'));
     else {
       const nivel = f.hooper >= UMBRALES.hooperAlto ? 'alto' : f.hooper >= UMBRALES.hooperMedio ? 'medio' : 'bien';
-      celda(chip(f.hooper, nivel, 'ti-heart', 'Índice de Hooper (4 = muy bien, 28 = muy mal)'));
+      const b = crear('button', 'boton-chip');
+      b.type = 'button';
+      b.appendChild(chip(f.hooper, nivel, 'ti-heart', 'Ver el desglose del wellness'));
+      b.appendChild(icono('ti-chevron-right', 'suave'));
+      b.addEventListener('click', () => abrirDesgloseWellness(f));
+      celda(b);
     }
 
     // RPE de la última sesión
@@ -1859,48 +1836,6 @@ function pintarPlantillaGeneral(p) {
   $('leyenda-plantilla').textContent = 'Arriba salen los jugadores con algo que mirar (el número rojo junto al nombre). ' +
     'Columnas: estado, wellness (índice de Hooper de hoy, de 4 = muy bien a 28 = muy mal) y RPE.' +
     (p.sesionRpe ? ` RPE: de la sesión del ${aFecha(p.sesionRpe.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })}.` : ' Aún no hay sesiones pasadas para el RPE.');
-}
-
-// VISTA 2 · Test: último valor de cada test, con flecha si mejora o empeora
-function pintarPlantillaTest(p) {
-  $('leyenda-iconos').hidden = true;
-  const hechos = new Set(p.tomas.map((t) => t.test));
-  const tests = BATERIA.filter((t) => hechos.has(t.nombre)).map((t) => t.nombre)
-    .concat([...hechos].filter((n) => !BATERIA_POR_NOMBRE.has(n)));
-  if (!tests.length) {
-    prepararTabla([['#'], ['Jugador']]);
-    for (const f of p.filas) $('tabla-estado').querySelector('tbody').appendChild(filaJugador(f, ['#', 'Jugador']).tr);
-    $('leyenda-plantilla').textContent = 'Todavía no hay resultados de test. Apúntalos en la pestaña Test.';
-    return;
-  }
-  const columnas = [['#'], ['Jugador']].concat(tests.map((n) => {
-    const def = definicionTest(n);
-    return [`${n}${def.unidad ? ' (' + def.unidad + ')' : ''}`, 'col-test'];
-  }));
-  const etiquetas = prepararTabla(columnas);
-  const cuerpo = $('tabla-estado').querySelector('tbody');
-  for (const f of p.filas) {
-    const { tr, celda } = filaJugador(f, etiquetas);
-    for (const n of tests) {
-      const def = definicionTest(n);
-      const suyas = p.tomas.filter((t) => t.test === n && t.dni === f.dni && t.valor != null);
-      if (!suyas.length) { celda('—', 'col-test suave'); continue; }
-      const ultima = suyas[suyas.length - 1];
-      const anterior = suyas.length > 1 ? suyas[suyas.length - 2] : null;
-      const caja = crear('span', 'valor-test');
-      caja.appendChild(document.createTextNode(formatoValor(ultima.valor, def)));
-      const pct = anterior ? mejoraPct(anterior.valor, ultima.valor, def) : null;
-      if (pct != null && Math.abs(pct) >= 0.5) {
-        const flecha = icono(pct > 0 ? 'ti-arrow-up-right' : 'ti-arrow-down-right', pct > 0 ? 'mejora' : 'empeora');
-        flecha.title = `${pct > 0 ? 'Mejora' : 'Empeora'} un ${Math.abs(pct).toFixed(1).replace('.', ',')} % respecto a la toma anterior`;
-        caja.appendChild(flecha);
-      }
-      caja.title = 'Última toma: ' + aFecha(ultima.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-      celda(caja, 'col-test');
-    }
-    cuerpo.appendChild(tr);
-  }
-  $('leyenda-plantilla').textContent = 'Último resultado de cada test. La flecha compara con la toma anterior: verde si mejora, roja si empeora.';
 }
 
 // VISTA 3 · Cargas: semana, agudo:crónico y las 4 últimas semanas
@@ -1961,7 +1896,7 @@ async function calcularEstadoEquipo(idEquipo) {
       : SIN_DATOS,
     // Wellness rellenado hoy
     hayJugadores
-      ? db.from('bienestar').select('dni, sueno, fatiga, dolor_muscular, estres')
+      ? db.from('bienestar').select('dni, sueno, fatiga, dolor_muscular, estres, horas_sueno')
           .in('dni', dnis).eq('fecha', hoyISO)
       : SIN_DATOS,
     // RPE y minutos de las sesiones del equipo de los últimos 28 días

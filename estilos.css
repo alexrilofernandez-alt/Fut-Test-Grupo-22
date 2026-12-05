@@ -394,7 +394,7 @@ td.numero { font-variant-numeric: tabular-nums; }
 form { display: grid; gap: 1rem; }
 label { display: grid; gap: .35rem; font-size: .85rem; font-weight: 600; color: var(--texto-suave); }
 
-input, select {
+input, select, textarea {
   font: inherit; font-weight: 500; color: var(--texto-fuerte);
   padding: .68rem .85rem;
   border: 1px solid var(--borde-fuerte);
@@ -1039,10 +1039,12 @@ h2 { font-weight: 800; font-size: 1.9rem; letter-spacing: 0; }
 }
 .cal-dia:hover { transform: scale(1.1); filter: brightness(1.1); }
 .cal-dia:focus-visible { outline: 2px solid var(--celeste); outline-offset: 2px; }
+/* Colores del calendario: entreno = azul de la app, test = azul clarito,
+   partido = azul oscuro, descanso = blanco */
 .cal-dia.entreno, .cal-color.entreno { background: #2563eb; color: #eef4ff; }
-.cal-dia.test, .cal-color.test { background: #e0f2fe; color: var(--abismo); }
-.cal-dia.partido, .cal-color.partido { background: #818cf8; color: var(--abismo); }
-.cal-dia.descanso, .cal-color.descanso { background: rgba(4, 11, 28, .4); color: var(--texto-suave); border-color: var(--borde); }
+.cal-dia.test, .cal-color.test { background: #7dd3fc; color: #04203a; }
+.cal-dia.partido, .cal-color.partido { background: #1e3a8a; color: #e0e7ff; border-color: #3b5bdb; }
+.cal-dia.descanso, .cal-color.descanso { background: #ffffff; color: #0b1a33; border-color: #ffffff; }
 .cal-dia.pasado { opacity: .45; }
 .cal-dia.hoy { outline: 2px solid var(--celeste); outline-offset: 2px; opacity: 1; }
 .cal-leyenda { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .76rem; color: var(--texto-suave); }
@@ -1840,4 +1842,125 @@ label > span .ti, .etiqueta-campo .ti, .subtitulo-dialogo .ti { color: var(--cel
   #tabla-estado.tabla-plantilla:is([data-vista="test"], [data-vista="cargas"]) td:nth-child(2) { position: sticky; left: 0; background: var(--marino); z-index: 1; max-width: 8.5rem; overflow: hidden; text-overflow: ellipsis; }
   #tabla-estado.tabla-plantilla:is([data-vista="test"], [data-vista="cargas"]) .marca-aviso { display: none; }
   .tarjeta-plantilla .tabla-contenedor { overflow-x: auto; }
+}
+
+
+/* =====================================================================
+   REFORMA (dic 2026): sesión de mañana, carga alta, desglose del wellness
+   y catálogo de test
+   ===================================================================== */
+
+/* Inicio: recuadro «Mañana» (donde antes estaban los avisos) */
+.panel-manana { display: flex; flex-direction: column; gap: .6rem; }
+.manana-cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.manana-cabecera h3 { margin: 0; display: flex; align-items: center; gap: .4rem; }
+.manana-cabecera h3 .ti { color: var(--celeste); }
+.manana-fecha { font-size: .82rem; color: var(--texto-suave); text-transform: capitalize; white-space: nowrap; }
+.manana-sesion {
+  display: grid; gap: .45rem; padding: .75rem .85rem; border-radius: 14px; cursor: pointer; text-align: left;
+  background: rgba(37, 99, 235, .12); border: 1px solid var(--borde); color: inherit;
+}
+.manana-sesion:hover, .manana-sesion:focus-visible { border-color: var(--celeste); }
+.manana-linea { display: flex; align-items: center; gap: .5rem; }
+.manana-dato { display: inline-flex; align-items: center; gap: .2rem; font-size: .82rem; color: var(--texto-suave); }
+.manana-titulo { font-size: 1.02rem; color: var(--texto-fuerte); }
+.manana-sesion .fichas-tarea { gap: .35rem; }
+.manana-sesion .ficha-tarea { padding: .35rem .5rem; }
+.manana-crear {
+  flex: 1; min-height: 110px; display: grid; place-items: center; align-content: center; gap: .2rem;
+  border: 2px dashed var(--borde-fuerte); border-radius: 14px; background: transparent; color: var(--texto-suave); cursor: pointer;
+}
+.manana-crear:hover, .manana-crear:focus-visible { border-color: var(--celeste); color: var(--celeste); background: rgba(56, 189, 248, .06); }
+.manana-crear .ti { font-size: 1.9rem; color: var(--celeste); }
+.manana-crear strong { font-size: 1.05rem; color: var(--texto-fuerte); }
+.manana-crear span { font-size: .8rem; }
+
+/* Plantilla: el wellness se puede pulsar */
+.boton-chip { display: inline-flex; align-items: center; gap: .15rem; padding: 0; border: 0; background: none; cursor: pointer; color: inherit; }
+.boton-chip:hover .etiqueta, .boton-chip:focus-visible .etiqueta { outline: 2px solid var(--celeste); outline-offset: 1px; }
+.boton-chip > .ti { font-size: .95rem; }
+.marca-lesion { color: var(--alto); margin-left: .35rem; font-size: 1rem; vertical-align: -2px; }
+
+/* Desglose del wellness de un jugador */
+.wd-contenido { display: grid; gap: .55rem; }
+.wd-fila { display: grid; grid-template-columns: 1.6rem 7.5rem 1fr 3rem; align-items: center; gap: .6rem; }
+.wd-icono { font-size: 1.3rem; color: var(--celeste); }
+.wd-nombre { font-weight: 600; }
+.wd-barra { height: 10px; border-radius: 999px; background: rgba(4, 11, 28, .45); overflow: hidden; }
+.wd-barra.vacia { background: none; }
+.wd-relleno { display: block; height: 100%; border-radius: inherit; background: var(--bien); }
+.wd-fila.medio .wd-relleno { background: var(--medio); }
+.wd-fila.alto .wd-relleno { background: var(--alto); }
+.wd-valor { text-align: right; font-size: 1.15rem; color: var(--texto-fuerte); }
+.wd-fila.medio .wd-valor { color: var(--medio); }
+.wd-fila.alto .wd-valor { color: var(--alto); }
+.wd-total { display: flex; justify-content: space-between; align-items: center; margin-top: .4rem; padding: .7rem .9rem; border-radius: 14px; font-weight: 700; background: var(--bien-fondo); color: var(--bien); }
+.wd-total.medio { background: var(--medio-fondo); color: var(--medio); }
+.wd-total.alto { background: var(--alto-fondo); color: var(--alto); }
+.wd-total strong { font-size: 1.3rem; }
+.pista-wd { margin: 0; text-align: center; font-size: .8rem; color: var(--texto-tenue); }
+@media (max-width: 420px) { .wd-fila { grid-template-columns: 1.4rem 6rem 1fr 2.6rem; gap: .45rem; } }
+
+/* Test: catálogo en tarjetas + «Nuevo test» */
+.catalogo-test { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: .8rem; }
+.tarjeta-test {
+  display: grid; justify-items: start; align-content: start; gap: .3rem; padding: 1rem; min-height: 150px; text-align: left;
+  border-radius: 18px; border: 1px solid var(--borde); background: linear-gradient(160deg, rgba(37, 99, 235, .16), rgba(4, 11, 28, .35));
+  color: inherit; cursor: pointer; transition: transform .15s, border-color .15s;
+}
+.tarjeta-test:hover, .tarjeta-test:focus-visible { transform: translateY(-2px); border-color: var(--celeste); }
+.tarjeta-test-icono { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; margin-bottom: .3rem; background: rgba(56, 189, 248, .15); color: var(--celeste); font-size: 1.5rem; }
+.tarjeta-test.salto .tarjeta-test-icono { background: rgba(167, 139, 250, .18); color: #c4b5fd; }
+.tarjeta-test.velocidad .tarjeta-test-icono { background: rgba(250, 204, 21, .15); color: #fde047; }
+.tarjeta-test.cambio_direccion .tarjeta-test-icono { background: rgba(52, 211, 153, .15); color: #6ee7b7; }
+.tarjeta-test.resistencia .tarjeta-test-icono { background: rgba(248, 113, 113, .15); color: #fca5a5; }
+.tarjeta-test.fuerza .tarjeta-test-icono { background: rgba(96, 165, 250, .18); color: #93c5fd; }
+.tarjeta-test-nombre { font-size: 1.08rem; color: var(--texto-fuerte); }
+.tarjeta-test-tipo { font-size: .78rem; color: var(--texto-suave); }
+.tarjeta-test-datos { display: flex; align-items: center; gap: .25rem; margin-top: auto; padding-top: .4rem; font-size: .8rem; font-weight: 700; color: var(--celeste); }
+.tarjeta-test-datos .ti + .ti, .tarjeta-test-datos .ti:not(:first-child) { margin-left: .4rem; }
+.tarjeta-test.sin-datos .tarjeta-test-datos { color: var(--texto-tenue); font-weight: 600; }
+.tarjeta-test.nuevo { border: 2px dashed var(--borde-fuerte); background: transparent; justify-items: center; align-content: center; text-align: center; }
+.tarjeta-test.nuevo .tarjeta-test-icono { background: rgba(56, 189, 248, .12); color: var(--celeste); }
+
+/* Pantalla de un test */
+.cabecera-test { display: flex; align-items: center; gap: .8rem; margin-bottom: .9rem; }
+.cabecera-test-titulo { flex: 1; min-width: 0; }
+.cabecera-test-titulo h2 { margin: 0; }
+.cabecera-test-titulo .antetitulo { display: inline-flex; align-items: center; gap: .3rem; }
+.ficha-test.abierta { display: grid; gap: .4rem; }
+.ficha-objetivo { margin: 0; font-size: 1.02rem; font-weight: 600; color: var(--texto-fuerte); }
+.ficha-test.abierta .ayuda { margin: 0; }
+@media (max-width: 600px) {
+  .cabecera-test { flex-wrap: wrap; }
+  .cabecera-test .boton { width: 100%; justify-content: center; }
+  .catalogo-test { grid-template-columns: repeat(2, 1fr); gap: .6rem; }
+  .tarjeta-test { min-height: 135px; padding: .85rem; }
+}
+
+/* Ventana «Nuevo test»: tipos con icono */
+.tipos-test { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.tipo-test-opcion { position: relative; }
+.tipo-test-opcion input { position: absolute; opacity: 0; }
+.tipo-test-opcion span {
+  display: flex; align-items: center; justify-content: center; gap: .3rem; padding: .55rem .4rem; border-radius: 12px; font-size: .82rem; font-weight: 600;
+  border: 1px solid var(--borde); background: rgba(4, 11, 28, .3); cursor: pointer; text-align: center;
+}
+.tipo-test-opcion input:checked + span { border-color: var(--celeste); background: rgba(56, 189, 248, .14); color: var(--texto-fuerte); }
+.tipo-test-opcion input:focus-visible + span { outline: 2px solid var(--celeste); }
+@media (max-width: 420px) { .tipos-test { grid-template-columns: repeat(2, 1fr); } }
+
+/* Tres indicadores arriba en Inicio */
+.indicadores-hoy { flex-wrap: wrap; }
+
+textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
+.cal-dia.pasado { opacity: .6; }
+@media (max-width: 600px) {
+  /* Tres indicadores en una fila: solo el título, sin la línea pequeña */
+  .indicadores-hoy, .portada-acciones .indicadores-hoy { grid-template-columns: repeat(3, 1fr) !important; gap: .4rem; }
+  .indicadores-hoy .indicador { padding: .45rem .5rem; gap: .4rem; min-width: 0; }
+  .indicadores-hoy .indicador-textos > span { display: none; }
+  .indicadores-hoy .indicador-textos strong { font-size: .78rem; line-height: 1.15; white-space: normal; }
+  /* Plantilla: sin la flechita del wellness, para que quepa el nombre */
+  .boton-chip > .ti { display: none; }
 }

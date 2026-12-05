@@ -99,13 +99,14 @@ function mejoraPct(a, b, def) {
 // ---------------------------------------------------------------------
 // 2. CARGAR DATOS
 // ---------------------------------------------------------------------
-async function cargarTest() {
+async function cargarTest(mantenerAbierto = false) {
   const idEquipo = estado.equipoActual;
   mensaje('mensaje-test', '');
   cargarPermisoTestJugadores(idEquipo);
   const error = await prepararTest(idEquipo);
   if (estado.equipoActual !== idEquipo || estado.pestana !== 'test') return;
   if (error) return mensaje('mensaje-test', explicarError(error));
+  if (!mantenerAbierto) estado.test.abierto = null;   // al entrar en la pestaña se ven todos los test
   pintarVistaTest();
 }
 
@@ -188,7 +189,10 @@ function tomasPorJugador(nombreTest) {
 // Sub-pestañas: Por test · Antes / después · Por jugador · Equipo
 // ---------------------------------------------------------------------
 for (const input of document.querySelectorAll('#subpestanas-test input')) {
-  input.addEventListener('change', () => pintarVistaTest());
+  input.addEventListener('change', () => {
+    if (input.value === 'test' && estado.test) estado.test.abierto = null;   // «Test» = todos los test
+    pintarVistaTest();
+  });
 }
 const vistaTest = () => document.querySelector('#subpestanas-test input:checked').value;
 
@@ -201,9 +205,109 @@ function pintarVistaTest() {
     return;
   }
   const vista = vistaTest();
-  if (vista === 'test') pintarPorTest(caja);
-  else VISTAS_TEST[vista](caja);   // las otras vistas están más abajo
+  if (vista === 'test') {
+    // Primero todos los test en tarjetas; al pulsar uno, su pantalla
+    if (estado.test.abierto) pintarPorTest(caja);
+    else pintarCatalogoTest(caja);
+  } else VISTAS_TEST[vista](caja);   // las otras vistas están más abajo
 }
+
+// ---------------------------------------------------------------------
+// CATÁLOGO: todos los test disponibles + «Nuevo test»
+// ---------------------------------------------------------------------
+const TIPOS_DE_TEST = {
+  salto: ['Salto', 'ti-arrow-big-up-lines'],
+  velocidad: ['Velocidad', 'ti-bolt'],
+  cambio_direccion: ['Cambio de dirección', 'ti-arrows-shuffle'],
+  resistencia: ['Resistencia', 'ti-heartbeat'],
+  fuerza: ['Fuerza', 'ti-barbell'],
+  otra: ['Otro', 'ti-clipboard-data']
+};
+const tipoDeTest = (categoria) => TIPOS_DE_TEST[categoria] ?? TIPOS_DE_TEST.otra;
+
+function nombresDeTest() {
+  return [...new Set([...BATERIA.map((t) => t.nombre), ...estado.test.catalogo.map((t) => t.nombre_test)])];
+}
+
+function pintarCatalogoTest(caja) {
+  const rejilla = crear('div', 'catalogo-test');
+  for (const nombre of nombresDeTest()) {
+    const def = definicionTest(nombre);
+    const [tipo, ic] = tipoDeTest(def.categoria);
+    const tomas = estado.test.tomas.filter((t) => t.test === nombre);
+    const jugadores = new Set(tomas.map((t) => t.dni)).size;
+    const ultima = tomas.map((t) => t.fecha).sort().at(-1);
+
+    const b = crear('button', 'tarjeta-test ' + (def.categoria ?? 'otra') + (jugadores ? '' : ' sin-datos'));
+    b.type = 'button';
+    const circulo = crear('span', 'tarjeta-test-icono');
+    circulo.appendChild(icono(ic));
+    const datos = crear('span', 'tarjeta-test-datos');
+    if (jugadores) {
+      datos.append(icono('ti-users'), document.createTextNode(` ${jugadores}`));
+      if (ultima) datos.append(icono('ti-calendar'), document.createTextNode(' ' + fechaCorta(ultima)));
+    } else datos.textContent = 'Sin resultados';
+    b.append(circulo, crear('strong', 'tarjeta-test-nombre', nombre), crear('span', 'tarjeta-test-tipo', tipo), datos);
+    b.addEventListener('click', () => { estado.test.elegido = nombre; estado.test.abierto = nombre; pintarVistaTest(); window.scrollTo({ top: 0 }); });
+    rejilla.appendChild(b);
+  }
+  // Último hueco: crear un test nuevo
+  const nuevo = crear('button', 'tarjeta-test nuevo');
+  nuevo.type = 'button';
+  const mas = crear('span', 'tarjeta-test-icono');
+  mas.appendChild(icono('ti-plus'));
+  nuevo.append(mas, crear('strong', 'tarjeta-test-nombre', 'Nuevo test'), crear('span', 'tarjeta-test-tipo', 'Añadir al catálogo'));
+  nuevo.addEventListener('click', abrirNuevoTest);
+  rejilla.appendChild(nuevo);
+  caja.appendChild(rejilla);
+}
+
+// Ventana «Nuevo test»: se guarda en el catálogo (tabla test) y se abre su pantalla
+function abrirNuevoTest() {
+  const form = $('form-nuevo-test');
+  form.reset();
+  mensaje('mensaje-nuevo-test', '');
+  const tipos = $('tipos-test');
+  tipos.innerHTML = '';
+  for (const [clave, [nombre, ic]] of Object.entries(TIPOS_DE_TEST)) {
+    const l = crear('label', 'tipo-test-opcion');
+    const r = document.createElement('input');
+    r.type = 'radio'; r.name = 'categoria'; r.value = clave; r.checked = clave === 'salto';
+    const caja = crear('span');
+    caja.append(icono(ic), document.createTextNode(' ' + nombre));
+    l.append(r, caja);
+    tipos.appendChild(l);
+  }
+  $('dialogo-nuevo-test').showModal();
+}
+
+$('form-nuevo-test').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const nombre = f.nombre_test.value.trim();
+  if (!nombre) return;
+  if (nombresDeTest().some((n) => n.toLowerCase() === nombre.toLowerCase())) {
+    return mensaje('mensaje-nuevo-test', 'Ya hay un test con ese nombre.');
+  }
+  const boton = f.querySelector('button[type=submit]');
+  boton.disabled = true;
+  const { error } = await db.from('test').insert({
+    nombre_test: nombre,
+    categoria: f.categoria.value,
+    objetivo: f.objetivo.value.trim() || null,
+    explicacion: f.explicacion.value.trim() || null,
+    material: f.material.value.trim() || null,
+    mas_es_mejor: f.mas_es_mejor.value === 'true'
+  });
+  boton.disabled = false;
+  if (error) return mensaje('mensaje-nuevo-test', explicarError(error));
+  $('dialogo-nuevo-test').close();
+  await prepararTest();
+  estado.test.elegido = nombre;
+  estado.test.abierto = nombre;
+  pintarVistaTest();
+  avisoFlotante(`Test «${nombre}» creado`);
+});
 
 // Hueco vacío: un dibujo y un título corto (la explicación, al pasar el ratón)
 function vacioTest(titulo, texto, boton) {
@@ -433,7 +537,7 @@ $('form-apuntar').addEventListener('submit', async (e) => {
     const jugadores = new Set(guardar.map((g) => g.dni)).size;
     avisoFlotante(`${def.nombre}: resultados de ${jugadores} ${jugadores === 1 ? 'jugador' : 'jugadores'} guardados`);
     // Vuelve a cargar lo que se esté viendo (Test, Inicio o el día)
-    if (estado.pestana === 'test') await cargarTest();
+    if (estado.pestana === 'test') await cargarTest(true);
     else { await prepararTest(); await refrescar(); }
   } catch (error) {
     mensaje('mensaje-apuntar', error.message && !error.code ? error.message : explicarError(error));
@@ -446,17 +550,36 @@ $('form-apuntar').addEventListener('submit', async (e) => {
 // 4. VISTA «POR TEST»
 // ---------------------------------------------------------------------
 function pintarPorTest(caja) {
-  const def = definicionTest(estado.test.elegido);
-  caja.appendChild(selectorTests(pintarVistaTest));
+  const def = definicionTest(estado.test.abierto ?? estado.test.elegido);
 
-  // Qué mide y cómo se hace
-  const info = crear('details', 'tarjeta ficha-test');
-  const resumen = crear('summary');
-  resumen.append(crear('strong', null, def.nombre), icono('ti-info-circle', 'suave'));
-  info.appendChild(resumen);
-  if (def.objetivo) info.appendChild(crear('p', 'ayuda', def.objetivo));
+  // Cabecera: volver a todos los test, nombre y botón para apuntar
+  const cab = crear('div', 'cabecera-test');
+  const volver = crear('button', 'icono-redondo');
+  volver.type = 'button';
+  volver.setAttribute('aria-label', 'Volver a todos los test');
+  volver.title = 'Todos los test';
+  volver.appendChild(icono('ti-arrow-left'));
+  volver.addEventListener('click', () => { estado.test.abierto = null; pintarVistaTest(); });
+  const [tipo, ic] = tipoDeTest(def.categoria);
+  const titulo = crear('div', 'cabecera-test-titulo');
+  const antes = crear('span', 'antetitulo');
+  antes.append(icono(ic), document.createTextNode(' ' + tipo));
+  titulo.append(antes, crear('h2', null, def.nombre));
+  const apuntar = crear('button', 'boton', ' Añadir resultados');
+  apuntar.prepend(icono('ti-plus'));
+  apuntar.type = 'button';
+  apuntar.addEventListener('click', () => abrirApuntar(def.nombre));
+  cab.append(volver, titulo, apuntar);
+  caja.appendChild(cab);
+
+  // Descripción corta: qué mide, cómo se hace y material
+  const info = crear('div', 'tarjeta ficha-test abierta');
+  if (def.objetivo) info.appendChild(crear('p', 'ficha-objetivo', def.objetivo));
   if (def.explicacion) info.appendChild(crear('p', 'ayuda', def.explicacion));
-  if (def.material) info.appendChild(crear('p', 'ayuda', 'Material: ' + def.material));
+  const extra = crear('p', 'datos-iconos');
+  if (def.material) extra.append(icono('ti-tool'), document.createTextNode(' ' + def.material));
+  extra.append(icono(def.mas_es_mejor ? 'ti-arrow-up' : 'ti-arrow-down'), document.createTextNode(def.mas_es_mejor ? ' Más es mejor' : ' Menos es mejor'));
+  info.appendChild(extra);
   caja.appendChild(info);
 
   const porDni = tomasPorJugador(def.nombre);
