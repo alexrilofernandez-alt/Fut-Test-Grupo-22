@@ -48,7 +48,9 @@ jugador en cada sesión.
   resto desde "Mi ficha" (función `actualizar_mi_ficha()`, migración 012, aplicada).
 - La migración 011 (aplicada) activa en la app del jugador: calendario con los días
   ocultos, RPE sin fila previa en `realiza` y el permiso "jugadores ven sus test".
-- Diseño: tema oscuro, todo en tonos de azul (sin blanco); los colores están como
+- Diseño: tema oscuro en tonos de azul (sin blanco), letra Manrope, logotipo propio
+  (`logo.svg` y dibujado dentro de la cabecera) e iconos Tabler (CDN, licencia MIT): se
+  prefiere enseñar con iconos y gráficas pequeñas antes que con texto. Los colores están como
   variables al principio de `estilos.css`.
 
 ### Conexión a Supabase

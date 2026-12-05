@@ -6,7 +6,10 @@
   <title>Fut-Test · Grupo 22</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Iconos (Tabler Icons, licencia MIT) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="estilos.css">
   <link rel="stylesheet" href="tema-jugador.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -15,14 +18,14 @@
 
   <!-- Mientras se comprueba si hay sesión iniciada -->
   <section id="vista-cargando" class="pantalla-centro">
-    <div class="logo grande">FT</div>
+    <div class="logo grande"><svg class="logo-dibujo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="18" r="9.5"/><path class="logo-balon" d="M20 11.6l4.6 3.3-1.8 5.4h-5.6l-1.8-5.4z"/><path class="logo-linea" d="M6 31.5l7-5.5 5 2.8 8-8 8 4.7"/></svg></div>
     <p class="suave">Cargando…</p>
   </section>
 
   <!-- 1) INICIO DE SESIÓN -->
   <section id="vista-login" class="pantalla-centro" hidden>
     <div class="tarjeta acceso">
-      <div class="logo grande">FT</div>
+      <div class="logo grande"><svg class="logo-dibujo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="18" r="9.5"/><path class="logo-balon" d="M20 11.6l4.6 3.3-1.8 5.4h-5.6l-1.8-5.4z"/><path class="logo-linea" d="M6 31.5l7-5.5 5 2.8 8-8 8 4.7"/></svg></div>
       <h1>Fut-Test</h1>
       <p class="suave">Planifica, mide y cuida a tu plantilla</p>
       <!-- ¿Quién entra? Cambia los textos y, si es jugador, deja crear cuenta -->
@@ -54,7 +57,7 @@
   <!-- 2) PRIMERA VEZ: completar la ficha del cuerpo técnico -->
   <section id="vista-perfil" class="pantalla-centro" hidden>
     <div class="tarjeta acceso">
-      <div class="logo grande">FT</div>
+      <div class="logo grande"><svg class="logo-dibujo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="18" r="9.5"/><path class="logo-balon" d="M20 11.6l4.6 3.3-1.8 5.4h-5.6l-1.8-5.4z"/><path class="logo-linea" d="M6 31.5l7-5.5 5 2.8 8-8 8 4.7"/></svg></div>
       <h1>Bienvenido/a</h1>
       <p class="suave">Es la primera vez que entras. Dinos tu nombre para completar tu ficha.</p>
       <form id="form-perfil">
@@ -72,7 +75,7 @@
     <header class="cabecera">
       <div class="cabecera-dentro">
         <div class="barra-superior">
-          <div class="marca"><span class="logo">FT</span> Fut-Test</div>
+          <div class="marca"><span class="logo"><svg class="logo-dibujo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="18" r="9.5"/><path class="logo-balon" d="M20 11.6l4.6 3.3-1.8 5.4h-5.6l-1.8-5.4z"/><path class="logo-linea" d="M6 31.5l7-5.5 5 2.8 8-8 8 4.7"/></svg></span> Fut-Test</div>
           <div class="usuario">
             <button type="button" class="boton fantasma" id="j-mi-ficha">Mi ficha</button>
             <span class="avatar" id="j-avatar"></span>
@@ -151,7 +154,7 @@
       <div class="foco" aria-hidden="true"></div>
       <div class="cabecera-dentro">
         <div class="barra-superior">
-          <div class="marca"><span class="logo">FT</span> Fut-Test</div>
+          <div class="marca"><span class="logo"><svg class="logo-dibujo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="18" r="9.5"/><path class="logo-balon" d="M20 11.6l4.6 3.3-1.8 5.4h-5.6l-1.8-5.4z"/><path class="logo-linea" d="M6 31.5l7-5.5 5 2.8 8-8 8 4.7"/></svg></span> Fut-Test</div>
           <div class="usuario">
             <span class="avatar" id="avatar"></span>
             <button id="boton-salir" class="boton fantasma">Salir</button>
@@ -203,16 +206,25 @@
         <!-- Atajos -->
         <div class="barra-inicio">
           <div class="atajos">
-            <button type="button" class="atajo" id="atajo-sesion"><span class="atajo-mas">+</span>Sesión hoy</button>
-            <button type="button" class="atajo" id="atajo-jugador"><span class="atajo-mas">+</span>Jugador</button>
-            <button type="button" class="atajo" id="atajo-lesion"><span class="atajo-mas">+</span>Lesión</button>
+            <button type="button" class="atajo" id="atajo-sesion"><i class="ti ti-calendar-plus" aria-hidden="true"></i>Sesión hoy</button>
+            <button type="button" class="atajo" id="atajo-jugador"><i class="ti ti-user-plus" aria-hidden="true"></i>Jugador</button>
+            <button type="button" class="atajo" id="atajo-lesion"><i class="ti ti-first-aid-kit" aria-hidden="true"></i>Lesión</button>
           </div>
-          <button id="boton-pretemporada" class="boton secundario" type="button">Pretemporada<span class="solo-ordenador">&nbsp;de serie</span></button>
+          <!-- Wellness y lesionados de un vistazo -->
+          <div class="indicadores-hoy">
+            <button type="button" class="indicador" id="ind-wellness" title="Ver el wellness de cada jugador"></button>
+            <button type="button" class="indicador" id="ind-lesiones" title="Ir a Lesiones"></button>
+          </div>
+          <button id="boton-pretemporada" class="boton secundario" type="button"><i class="ti ti-calendar-week" aria-hidden="true"></i> Pretemporada<span class="solo-ordenador">&nbsp;de serie</span></button>
         </div>
 
         <div class="inicio-rejilla">
-          <!-- La sesión de hoy (o la próxima), en grande -->
-          <article id="proxima-sesion" class="tarjeta proxima"></article>
+          <div class="columna-principal">
+            <!-- La sesión de hoy (o la próxima), en grande -->
+            <article id="proxima-sesion" class="tarjeta proxima"></article>
+            <!-- Carga de la semana en barras (RPE × minutos) -->
+            <article id="carga-semana" class="tarjeta carga-semana"></article>
+          </div>
 
           <div class="columna-lateral">
             <!-- Avisos de hoy (los 3 más importantes) -->
