@@ -42,7 +42,8 @@ const estado = {
 
 // Los 5 tipos de tarea. "campos" son las columnas de su tabla incluye_*.
 // Icono de cada tipo de tarea (Tabler Icons)
-const ICONOS_TAREA = { fuerza: 'ti-barbell', resistencia: 'ti-heartbeat', salto: 'ti-jump-rope', cambio_direccion: 'ti-arrows-shuffle', sprint: 'ti-bolt' };
+const ICONOS_TAREA = { fuerza: 'ti-barbell', resistencia: 'ti-heartbeat', salto: 'ti-jump-rope', cambio_direccion: 'ti-arrows-shuffle', sprint: 'ti-bolt',
+  tactica: 'ti-chess-knight', tecnica: 'ti-ball-football' };
 const icono = (nombre, clase = '') => { const i = document.createElement('i'); i.className = `ti ${nombre} ${clase}`.trim(); i.setAttribute('aria-hidden', 'true'); return i; };
 
 const TIPOS_TAREA = {
@@ -82,6 +83,27 @@ const TIPOS_TAREA = {
       { col: 'distancia_m', texto: 'Distancia (m)', numero: true },
       { col: 'carga_kg', texto: 'Carga (kg)', numero: true },
       { col: 'descanso_seg', texto: 'Descanso (s)', numero: true }
+    ]
+  },
+  // Migración 014
+  tactica: {
+    nombre: 'Táctica',
+    campos: [
+      { col: 'tiempo_min', texto: 'Minutos', numero: true },
+      { col: 'series', texto: 'Bloques', numero: true },
+      { col: 'jugadores', texto: 'Jugadores', ejemplo: '7 vs 7 + 2 comodines' },
+      { col: 'espacio', texto: 'Espacio', ejemplo: '40 × 30 m' },
+      { col: 'contenido', texto: 'Contenido táctico', ejemplo: 'Salida de balón' }
+    ]
+  },
+  tecnica: {
+    nombre: 'Técnica',
+    campos: [
+      { col: 'tiempo_min', texto: 'Minutos', numero: true },
+      { col: 'series', texto: 'Series', numero: true },
+      { col: 'repeticiones', texto: 'Repeticiones', numero: true },
+      { col: 'espacio', texto: 'Espacio', ejemplo: '20 × 15 m' },
+      { col: 'gesto', texto: 'Gesto técnico', ejemplo: 'Control orientado' }
     ]
   }
 };
@@ -1253,6 +1275,10 @@ function detalleTarea(t) {
   if (t.carga_kg) partes.push(`${t.carga_kg} kg`);
   if (t.descanso_seg) partes.push(`descanso ${t.descanso_seg} s`);
   if (t.prescripcion_intensidad) partes.push(t.prescripcion_intensidad);
+  if (t.jugadores) partes.push(t.jugadores);
+  if (t.espacio) partes.push(t.espacio);
+  if (t.contenido) partes.push(t.contenido);
+  if (t.gesto) partes.push(t.gesto);
   return partes.join(' · ');
 }
 

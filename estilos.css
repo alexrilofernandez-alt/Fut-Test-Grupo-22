@@ -2019,3 +2019,9 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
   .titulo-seccion .acciones-seccion { flex-wrap: wrap; }
 }
 .acciones-editor .boton { white-space: nowrap; }
+
+/* Táctica y técnica (migración 014) */
+.punto.tactica { background: #34d399; box-shadow: 0 0 8px #34d399; }
+.punto.tecnica { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
+.ficha-tarea.tactica .ficha-icono { background: linear-gradient(145deg, #10b981, #047857); }
+.ficha-tarea.tecnica .ficha-icono { background: linear-gradient(145deg, #f59e0b, #b45309); }

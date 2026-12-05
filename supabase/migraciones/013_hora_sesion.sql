@@ -1,5 +1,5 @@
 -- 013 · Hora de cada sesión
--- PENDIENTE DE APROBACIÓN DEL GRUPO: no se aplica en Supabase hasta que el grupo diga que sí.
+-- Aprobada por Alejandro (Grupo 22) el 05/12/2026.
 --
 -- Qué hace: añade a la tabla sesion una columna "hora" (por ejemplo 19:30) para saber
 -- a qué hora es cada entrenamiento o partido. Es opcional: puede quedarse vacía.
