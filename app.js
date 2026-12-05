@@ -43,7 +43,7 @@ const estado = {
 // Los 5 tipos de tarea. "campos" son las columnas de su tabla incluye_*.
 // Icono de cada tipo de tarea (Tabler Icons)
 const ICONOS_TAREA = { fuerza: 'ti-barbell', resistencia: 'ti-heartbeat', salto: 'ti-jump-rope', cambio_direccion: 'ti-arrows-shuffle', sprint: 'ti-bolt',
-  tactica: 'ti-chess-knight', tecnica: 'ti-ball-football' };
+  tecnico_tactica: 'ti-chess-knight' };
 const icono = (nombre, clase = '') => { const i = document.createElement('i'); i.className = `ti ${nombre} ${clase}`.trim(); i.setAttribute('aria-hidden', 'true'); return i; };
 
 const TIPOS_TAREA = {
@@ -85,25 +85,17 @@ const TIPOS_TAREA = {
       { col: 'descanso_seg', texto: 'Descanso (s)', numero: true }
     ]
   },
-  // Migración 014
-  tactica: {
-    nombre: 'Táctica',
-    campos: [
-      { col: 'tiempo_min', texto: 'Minutos', numero: true },
-      { col: 'series', texto: 'Bloques', numero: true },
-      { col: 'jugadores', texto: 'Jugadores', ejemplo: '7 vs 7 + 2 comodines' },
-      { col: 'espacio', texto: 'Espacio', ejemplo: '40 × 30 m' },
-      { col: 'contenido', texto: 'Contenido táctico', ejemplo: 'Salida de balón' }
-    ]
-  },
-  tecnica: {
-    nombre: 'Técnica',
+  // Migración 015: técnica y táctica en una sola tabla (con pizarra)
+  tecnico_tactica: {
+    nombre: 'Técnica-táctica',
     campos: [
       { col: 'tiempo_min', texto: 'Minutos', numero: true },
       { col: 'series', texto: 'Series', numero: true },
       { col: 'repeticiones', texto: 'Repeticiones', numero: true },
-      { col: 'espacio', texto: 'Espacio', ejemplo: '20 × 15 m' },
-      { col: 'gesto', texto: 'Gesto técnico', ejemplo: 'Control orientado' }
+      { col: 'jugadores', texto: 'Jugadores', ejemplo: '7 vs 7 + 2 comodines' },
+      { col: 'espacio', texto: 'Espacio', ejemplo: '40 × 30 m' },
+      { col: 'contenido', texto: 'Contenido', ejemplo: 'Salida de balón' },
+      { col: 'observaciones', texto: 'Observaciones', ejemplo: 'Extras, variantes, consignas…' }
     ]
   }
 };
@@ -645,6 +637,10 @@ function tareasAgrupadas(sesion, plegable = false) {
     for (const t of deEsteTipo) {
       const fila = crear('li');
       fila.append(crear('strong', null, t.nombre_tarea), crear('span', null, detalleTarea(t) || '—'));
+      if (tipo === 'tecnico_tactica' && esquemaDe(t.nombre_tarea)) {
+        fila.classList.add('con-pizarra');
+        fila.appendChild(miniaturaEsquema(t.nombre_tarea, esquemaDe(t.nombre_tarea)));
+      }
       lista.appendChild(fila);
     }
 
@@ -1278,7 +1274,7 @@ function detalleTarea(t) {
   if (t.jugadores) partes.push(t.jugadores);
   if (t.espacio) partes.push(t.espacio);
   if (t.contenido) partes.push(t.contenido);
-  if (t.gesto) partes.push(t.gesto);
+  if (t.observaciones) partes.push(t.observaciones);
   return partes.join(' · ');
 }
 
@@ -1423,6 +1419,7 @@ async function cargarCatalogo() {
   tipos.forEach((t, i) => {
     estado.catalogo[t] = new Set((respuestas[i].data ?? []).map((f) => f.nombre_tarea));
   });
+  await cargarCatalogoTT();   // orientación y pizarras de técnica-táctica (pizarra.js)
   pintarSugerencias();
 }
 
@@ -1588,12 +1585,26 @@ function pintarRepositorio() {
   const caja = $('repositorio');
   caja.innerHTML = '';
   const ya = new Set(estado.editor.tareas.filter((t) => t.tipo === tipo).map((t) => t.nombre_tarea));
-  const nombres = [...(estado.catalogo[tipo] ?? [])].filter((n) => !ya.has(n));
+  let nombres = [...(estado.catalogo[tipo] ?? [])].filter((n) => !ya.has(n));
+  if (tipo === 'tecnico_tactica') {
+    // Filtro: todas, técnica, táctica o mixta
+    const filtro = crear('div', 'filtro-orientacion');
+    for (const [clave, texto] of [['todas', 'Todas'], ['tecnica', 'Técnica'], ['tactica', 'Táctica'], ['mixta', 'Mixta']]) {
+      const b = crear('button', 'chip-boton' + ((estado.filtroTT ?? 'todas') === clave ? ' activo' : ''), texto);
+      b.type = 'button';
+      b.addEventListener('click', () => { estado.filtroTT = clave; pintarRepositorio(); });
+      filtro.appendChild(b);
+    }
+    caja.appendChild(filtro);
+    const f = estado.filtroTT ?? 'todas';
+    if (f !== 'todas') nombres = nombres.filter((n) => (estado.catalogoTT?.get(n)?.orientacion ?? 'mixta') === f);
+  }
   if (!nombres.length) caja.appendChild(crear('p', 'vacio-mini', 'No hay más ejercicios de este tipo: añade otro abajo.'));
   for (const nombre of nombres) {
     const b = crear('button', 'chip-ejercicio ' + tipo, ' ' + nombre);
     b.type = 'button';
     b.prepend(icono('ti-plus'));
+    if (tipo === 'tecnico_tactica' && esquemaDe(nombre)) { const p = icono('ti-chalkboard', 'con-pizarra'); p.title = 'Tiene pizarra'; b.appendChild(p); }
     b.addEventListener('click', () => {
       estado.editor.tareas.push({ tipo, nombre_tarea: nombre });
       pintarTareasEditor();
@@ -1618,7 +1629,16 @@ function pintarTareasEditor() {
     quitar.title = 'Quitar tarea';
     quitar.addEventListener('click', () => { tareas.splice(i, 1); pintarTareasEditor(); pintarRepositorio(); });
     titulo.append(crear('span', 'punto ' + t.tipo), crear('span', null, t.nombre_tarea),
-      crear('span', 'tipo-tarea', TIPOS_TAREA[t.tipo].nombre), quitar);
+      crear('span', 'tipo-tarea', TIPOS_TAREA[t.tipo].nombre));
+    if (t.tipo === 'tecnico_tactica') {
+      const tiene = !!esquemaDe(t.nombre_tarea);
+      const pizarra = crear('button', 'boton secundario boton-pizarra', tiene ? ' Pizarra' : ' Dibujar');
+      pizarra.prepend(icono('ti-chalkboard'));
+      pizarra.type = 'button';
+      pizarra.addEventListener('click', () => abrirPizarra(t.nombre_tarea));
+      titulo.appendChild(pizarra);
+    }
+    titulo.appendChild(quitar);
 
     const campos = crear('div', 'fila-tarea-campos');
     for (const campo of TIPOS_TAREA[t.tipo].campos) {
@@ -1634,6 +1654,7 @@ function pintarTareasEditor() {
     }
 
     fila.append(titulo, campos);
+    if (t.tipo === 'tecnico_tactica' && esquemaDe(t.nombre_tarea)) fila.appendChild(miniaturaEsquema(t.nombre_tarea, esquemaDe(t.nombre_tarea)));
     lista.appendChild(fila);
   });
 

@@ -2025,3 +2025,57 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .punto.tecnica { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
 .ficha-tarea.tactica .ficha-icono { background: linear-gradient(145deg, #10b981, #047857); }
 .ficha-tarea.tecnica .ficha-icono { background: linear-gradient(145deg, #f59e0b, #b45309); }
+
+/* =====================================================================
+   PIZARRA de técnica y táctica (pizarra.js)
+   ===================================================================== */
+.punto.tecnico_tactica { background: #34d399; box-shadow: 0 0 8px #34d399; }
+.ficha-tarea.tecnico_tactica .ficha-icono { background: linear-gradient(145deg, #10b981, #047857); }
+
+.pizarra-svg { display: block; width: 100%; height: auto; border-radius: 10px; touch-action: none; user-select: none; }
+.pz-cesped { fill: #0f5132; }
+.pz-franja { fill: rgba(255, 255, 255, .035); }
+.pz-lineas * { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: .3; }
+.pz-cono { fill: #fb923c; stroke: #7c2d12; stroke-width: .25; }
+.pz-jugador { stroke: rgba(4, 11, 28, .8); stroke-width: .35; }
+.pz-num { font: 700 2.3px Manrope, sans-serif; fill: #04203a; text-anchor: middle; pointer-events: none; }
+.pz-balon { fill: #fff; stroke: #111; stroke-width: .3; }
+.pz-porteria { fill: rgba(255, 255, 255, .85); stroke: #fff; stroke-width: .2; }
+.pz-zona { fill: rgba(255, 255, 255, .05); stroke: rgba(255, 255, 255, .7); stroke-width: .3; stroke-dasharray: 1.2 .8; }
+.pz-flecha { fill: none; stroke-width: .45; stroke-linecap: round; stroke-linejoin: round; }
+.pz-flecha.pase { stroke: #e0f2fe; }
+.pz-flecha.carrera { stroke: #fde68a; stroke-dasharray: 1.2 .9; }
+.pz-flecha.conduccion { stroke: #bbf7d0; }
+.pz-flecha-toque { fill: none; stroke: transparent; stroke-width: 3; }
+.dialogo-pizarra:not(.solo-ver) .pz-el { cursor: grab; }
+
+.dialogo-pizarra { width: min(1000px, 96vw); }
+.dialogo-pizarra .ayuda { margin: 0 0 .6rem; }
+.pizarra-campo { border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px -15px rgba(0, 0, 0, .8); }
+.pizarra-herramientas { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .6rem; }
+.herramienta {
+  display: inline-flex; align-items: center; gap: .3rem; padding: .4rem .6rem; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--borde); background: rgba(4, 11, 28, .35); color: var(--texto); font-size: .8rem; font-weight: 600;
+}
+.herramienta.activa { border-color: var(--celeste); background: rgba(56, 189, 248, .16); color: var(--texto-fuerte); }
+.herramienta .ti { font-size: 1.05rem; }
+.h-jugador-a .ti { color: #38bdf8; } .h-jugador-b .ti { color: #fb923c; } .h-jugador-c .ti { color: #facc15; } .h-jugador-p .ti { color: #4ade80; }
+.h-cono .ti { color: #fb923c; } .h-pase .ti { color: #e0f2fe; } .h-carrera .ti { color: #fde68a; } .h-conduccion .ti { color: #bbf7d0; }
+@media (max-width: 600px) {
+  .herramienta { padding: .35rem .5rem; font-size: .72rem; }
+}
+
+/* Miniaturas */
+.miniatura-pizarra { display: block; width: 100%; max-width: 260px; padding: 0; margin-top: .4rem; border: 1px solid var(--borde); border-radius: 10px; overflow: hidden; background: none; cursor: zoom-in; }
+.miniatura-pizarra:hover { border-color: var(--celeste); }
+.lista-detalle li.con-pizarra { flex-wrap: wrap; }
+.lista-detalle li.con-pizarra .miniatura-pizarra { flex-basis: 100%; }
+.fila-tarea .miniatura-pizarra { max-width: 220px; }
+.boton-pizarra { margin-left: auto; padding: .3rem .6rem; font-size: .8rem; }
+.boton-pizarra + .icono-boton { margin-left: .3rem; }
+.chip-ejercicio .con-pizarra { color: #34d399; margin-left: .15rem; }
+.filtro-orientacion { display: flex; flex-wrap: wrap; gap: .35rem; width: 100%; margin-bottom: .3rem; }
+.filtro-orientacion .chip-boton.activo { border-color: var(--celeste); color: var(--texto-fuerte); background: rgba(56, 189, 248, .16); }
+.pizarras-sesion { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .6rem; margin-top: .6rem; }
+.pizarra-item { display: grid; gap: .25rem; font-size: .78rem; color: var(--texto-suave); }
+.pizarra-item .miniatura-pizarra { max-width: none; margin: 0; }

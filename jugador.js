@@ -101,6 +101,7 @@ async function jCargarInicio() {
   const hoyISO = fechaISO(hoy);
   if (!J.mes) J.mes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
 
+  if (!estado.catalogoTT) await cargarCatalogoTT(false);   // pizarras de técnica-táctica
   const [sesiones, realiza, bienestar, lesion] = await Promise.all([
     // Sesiones que el entrenador le deja ver (de la semana pasada al próximo mes)
     db.from('sesion').select(CONSULTA_SESION)
@@ -207,6 +208,17 @@ function tarjetaSesionJugador(s, tituloDia, grande = false) {
     if (lesionado) t.appendChild(crear('p', 'ayuda', 'Lo que hace el grupo:'));
     // Iconos por tipo; al tocar uno se abre el detalle del día
     t.appendChild(fichasTareas(s, () => abrirDiaJugador(s.fecha, J.sesiones.filter((x) => x.fecha === s.fecha))));
+    // Pizarras de los ejercicios de técnica-táctica (al tocar, se ven en grande)
+    const conPizarra = tareasDeSesion(s).filter((x) => x.tipo === 'tecnico_tactica' && esquemaDe(x.nombre_tarea));
+    if (conPizarra.length) {
+      const fila = crear('div', 'pizarras-sesion');
+      for (const x of conPizarra) {
+        const item = crear('div', 'pizarra-item');
+        item.append(miniaturaEsquema(x.nombre_tarea, esquemaDe(x.nombre_tarea)), crear('span', null, x.nombre_tarea));
+        fila.appendChild(item);
+      }
+      t.appendChild(fila);
+    }
     cont.appendChild(t);
   }
   // RPE de esta sesión si ya pasó (o es hoy) y no lo ha puesto
