@@ -197,7 +197,7 @@ function pintarVistaTest() {
   caja.innerHTML = '';
   if (!estado.test) return;
   if (!estado.test.jugadores.length) {
-    caja.appendChild(vacioTest('Este equipo todavía no tiene jugadores', 'Dalos de alta en Plantilla para empezar a apuntar test.'));
+    caja.appendChild(vacioTest('Sin jugadores', 'Dalos de alta en Plantilla para empezar a apuntar test.'));
     return;
   }
   const vista = vistaTest();
@@ -205,11 +205,26 @@ function pintarVistaTest() {
   else VISTAS_TEST[vista](caja);   // las otras vistas están más abajo
 }
 
+// Hueco vacío: un dibujo y un título corto (la explicación, al pasar el ratón)
 function vacioTest(titulo, texto, boton) {
   const v = crear('div', 'tarjeta vacio');
-  v.append(crear('h3', null, titulo), crear('p', 'suave', texto));
+  const h = crear('h3', null, titulo);
+  if (texto) v.title = texto;
+  v.append(icono('ti-chart-bar-off', 'dibujo-vacio'), h);
   if (boton) v.appendChild(boton);
   return v;
+}
+
+// Título de una tarjeta con su ⓘ (la explicación se abre al pulsarlo).
+// En el informe en PDF la explicación sale escrita, sin botón.
+function tituloInfo(cont, titulo, texto, paraImprimir = false) {
+  const h = crear('h3', null, titulo);
+  if (!texto) { cont.appendChild(h); return h; }
+  if (paraImprimir) { cont.append(h, crear('p', 'ayuda', texto)); return h; }
+  const [b, t] = info(texto);
+  h.appendChild(b);
+  cont.append(h, t);
+  return h;
 }
 
 // Chips para elegir test (los que tienen datos, más destacados)
@@ -437,18 +452,20 @@ function pintarPorTest(caja) {
   // Qué mide y cómo se hace
   const info = crear('details', 'tarjeta ficha-test');
   const resumen = crear('summary');
-  resumen.append(crear('strong', null, def.nombre), crear('span', 'suave-inline', ' · ' + (def.objetivo ?? '')));
+  resumen.append(crear('strong', null, def.nombre), icono('ti-info-circle', 'suave'));
   info.appendChild(resumen);
+  if (def.objetivo) info.appendChild(crear('p', 'ayuda', def.objetivo));
   if (def.explicacion) info.appendChild(crear('p', 'ayuda', def.explicacion));
   if (def.material) info.appendChild(crear('p', 'ayuda', 'Material: ' + def.material));
   caja.appendChild(info);
 
   const porDni = tomasPorJugador(def.nombre);
   if (!porDni.size) {
-    const boton = crear('button', 'boton', `Apuntar ${def.nombre}`);
+    const boton = crear('button', 'boton', ` Apuntar ${def.nombre}`);
+    boton.prepend(icono('ti-pencil-plus'));
     boton.type = 'button';
     boton.addEventListener('click', () => abrirApuntar(def.nombre));
-    caja.appendChild(vacioTest(`Todavía no hay resultados de ${def.nombre}`, 'Apunta la primera toma y aquí verás el ranking y la evolución del equipo.', boton));
+    caja.appendChild(vacioTest(`Sin datos de ${def.nombre}`, 'Apunta la primera toma y aquí verás el ranking y la evolución del equipo.', boton));
     return;
   }
 
@@ -467,7 +484,7 @@ function pintarPorTest(caja) {
   const mejor = filas[0];
   cifras.append(
     cifraTest('Media del equipo', conUnidad(media, def), `${filas.length} jugadores con datos`),
-    cifraTest('Mejor marca', conUnidad(mejor.ultima.valor, def), mejor.j.nombre_apellidos),
+    cifraTest('Mejor marca', conUnidad(mejor.ultima.valor, def), mejor.j.nombre_apellidos, true),
     cifraTest('Tomas', new Set(estado.test.tomas.filter((t) => t.test === def.nombre).map((t) => t.id_sesion)).size,
       'sesiones con este test')
   );
@@ -476,8 +493,8 @@ function pintarPorTest(caja) {
   // Ranking + evolución, lado a lado en ordenador
   const graficas = crear('div', 'rejilla-graficas');
   const ranking = crear('div', 'tarjeta grafica');
-  ranking.append(crear('h3', null, 'Ranking del equipo'),
-    crear('p', 'ayuda', `Última toma de cada jugador. La línea es la media (${conUnidad(media, def)}). ${def.mas_es_mejor ? 'Más es mejor.' : 'Menos es mejor.'}`),
+  tituloInfo(ranking, 'Ranking', `Última toma de cada jugador. La línea es la media (${conUnidad(media, def)}). ${def.mas_es_mejor ? 'Más es mejor.' : 'Menos es mejor.'}`);
+  ranking.append(
     graficaRanking(filas.map((f) => ({ etiqueta: f.j.nombre_apellidos, valor: f.ultima.valor })), media, def));
   graficas.appendChild(ranking);
 
@@ -524,9 +541,15 @@ function pintarPorTest(caja) {
   caja.appendChild(tarjeta);
 }
 
-function cifraTest(titulo, valor, nota) {
+const ICONOS_CIFRA = { 'Media del equipo': 'ti-math-avg', 'Mejor marca': 'ti-trophy', 'Tomas': 'ti-calendar-stats',
+  'Mejoraron': 'ti-trending-up', 'Igual': 'ti-equal', 'Empeoraron': 'ti-trending-down', 'Cambio medio': 'ti-percentage' };
+function cifraTest(titulo, valor, nota, verNota = false) {
   const c = crear('div', 'cifra');
-  c.append(crear('span', 'cifra-titulo', titulo), crear('span', 'cifra-valor', valor), crear('span', 'cifra-nota', nota));
+  const t = crear('span', 'cifra-titulo', ' ' + titulo);
+  if (ICONOS_CIFRA[titulo]) t.prepend(icono(ICONOS_CIFRA[titulo]));
+  c.append(t, crear('span', 'cifra-valor', valor));
+  if (verNota) c.appendChild(crear('span', 'cifra-nota', nota));
+  else if (nota) c.title = nota;
   return c;
 }
 
@@ -606,8 +629,10 @@ function graficaEvolucion(def, porDni, dniElegido) {
 
   const cont = crear('div');
   if (fechas.length < 2) {
-    cont.appendChild(crear('p', 'ayuda', 'Hace falta al menos una segunda toma para ver la evolución.'));
-    if (fechas.length === 1) cont.appendChild(crear('p', 'ayuda', `Primera toma: ${aFecha(fechas[0]).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}, media ${conUnidad(serieMedia[0].valor, def)}.`));
+    const falta = crear('p', 'vacio-mini', ' Falta una 2.ª toma');
+    falta.prepend(icono('ti-chart-line'));
+    cont.appendChild(falta);
+    if (fechas.length === 1) cont.appendChild(crear('p', 'ayuda', `1.ª toma: ${aFecha(fechas[0]).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}, media ${conUnidad(serieMedia[0].valor, def)}.`));
     return cont;
   }
 
@@ -921,16 +946,15 @@ async function pintarAntesDespues(caja) {
 
   // Barras dobles
   const g1 = crear('div', 'tarjeta grafica');
-  g1.append(crear('h3', null, 'Primera y última toma'),
-    crear('p', 'ayuda', def.mas_es_mejor ? 'Más es mejor.' : 'Menos es mejor (tiempos).'),
-    graficaAntesDespues(filas, def));
+  tituloInfo(g1, 'Primera y última', def.mas_es_mejor ? 'Más es mejor.' : 'Menos es mejor (tiempos).');
+  g1.appendChild(graficaAntesDespues(filas, def));
   const ley = crear('div', 'leyenda-grafica');
   ley.append(elementoLeyenda(COLOR_SERIE_2, 'Primera toma'), elementoLeyenda(COLOR_SERIE, 'Última toma'));
   g1.appendChild(ley);
 
   // Carga vs mejora
   const g2 = crear('div', 'tarjeta grafica');
-  g2.append(crear('h3', null, 'Carga frente a mejora'), crear('p', 'ayuda', 'Cargando la carga de entrenamiento…'));
+  g2.append(crear('h3', null, 'Carga frente a mejora'), crear('p', 'ayuda', 'Cargando…'));
   const graficas = crear('div', 'rejilla-graficas');
   graficas.append(g1, g2);
   caja.appendChild(graficas);
@@ -961,18 +985,19 @@ async function pintarAntesDespues(caja) {
   // La carga se pide aparte (puede tardar un poco)
   await cargarRealiza();
   g2.innerHTML = '';
-  g2.appendChild(crear('h3', null, 'Carga frente a mejora'));
   const puntos = filas.map((f) => ({ etiqueta: f.j.nombre_apellidos, x: cargaEntre(f.j.dni, f.par.inicial.fecha, f.par.final.fecha), y: f.cambioPct }))
     .filter((p) => p.x > 0);
   if (puntos.length < 3) {
-    g2.appendChild(crear('p', 'ayuda', 'Hace falta que al menos 3 jugadores tengan RPE y minutos apuntados entre la primera y la última toma. Cuando los jugadores marquen su RPE, aquí verás si los que más entrenaron son los que más mejoraron.'));
+    tituloInfo(g2, 'Carga frente a mejora', 'Hace falta que al menos 3 jugadores tengan RPE y minutos apuntados entre la primera y la última toma. Cuando los jugadores marquen su RPE, aquí verás si los que más entrenaron son los que más mejoraron.');
+    const falta = crear('p', 'vacio-mini', ' Faltan RPE');
+    falta.prepend(icono('ti-gauge'));
+    g2.appendChild(falta);
     return;
   }
   const r = correlacion(puntos.map((p) => p.x), puntos.map((p) => p.y));
   const fuerza = r == null ? '' : Math.abs(r) < 0.3 ? 'débil' : Math.abs(r) < 0.6 ? 'moderada' : 'fuerte';
-  g2.append(
-    crear('p', 'ayuda', `Cada punto es un jugador: carga acumulada (RPE × minutos) entre las dos tomas y lo que mejoró. Relación ${fuerza} (r = ${r.toLocaleString('es-ES', { maximumFractionDigits: 2 })}). ${r > 0.3 ? 'Los que más entrenaron, más mejoraron.' : r < -0.3 ? 'Los que más cargaron mejoraron menos: revisa si hubo fatiga acumulada.' : 'La mejora no depende mucho de cuánto entrenaron.'}`),
-    graficaDispersion(puntos, def));
+  tituloInfo(g2, 'Carga frente a mejora', `Cada punto es un jugador: carga acumulada (RPE × minutos) entre las dos tomas y lo que mejoró. Relación ${fuerza} (r = ${r.toLocaleString('es-ES', { maximumFractionDigits: 2 })}). ${r > 0.3 ? 'Los que más entrenaron, más mejoraron.' : r < -0.3 ? 'Los que más cargaron mejoraron menos: revisa si hubo fatiga acumulada.' : 'La mejora no depende mucho de cuánto entrenaron.'}`);
+  g2.appendChild(graficaDispersion(puntos, def));
 }
 
 function fechaCorta(f) {
@@ -1039,7 +1064,9 @@ function pintarPorJugador(caja) {
   const sel = document.createElement('select');
   for (const o of jugadores) sel.appendChild(new Option((o.dorsal ? o.dorsal + ' · ' : '') + o.nombre_apellidos, o.dni, false, o.dni === j.dni));
   sel.addEventListener('change', () => { estado.test.jugadorFicha = sel.value; pintarVistaTest(); });
-  const informe = crear('button', 'boton secundario', 'Informe en PDF');
+  const informe = crear('button', 'boton secundario', ' PDF');
+  informe.prepend(icono('ti-file-download'));
+  informe.title = 'Informe en PDF';
   informe.type = 'button';
   informe.addEventListener('click', () => imprimirInforme(j));
   barra.append(sel, informe);
@@ -1047,7 +1074,7 @@ function pintarPorJugador(caja) {
 
   const tests = nombresConDatos().filter((n) => ultimaToma(n, j.dni));
   if (!tests.length) {
-    caja.appendChild(vacioTest(`${j.nombre_apellidos} todavía no tiene test`, 'Apunta sus resultados con «Apuntar resultados».'));
+    caja.appendChild(vacioTest('Sin test todavía', 'Apunta sus resultados con «Apuntar».'));
     return;
   }
   caja.appendChild(contenidoFicha(j, false));
@@ -1061,17 +1088,20 @@ function contenidoFicha(j, paraImprimir) {
   // Perfil de araña
   const ejes = tests.map((n) => ({ test: n, z: puntuacionesZ(n)?.z.get(j.dni) })).filter((e) => e.z != null);
   const perfil = crear('div', 'tarjeta grafica');
-  perfil.appendChild(crear('h3', null, 'Perfil frente al equipo'));
   if (ejes.length >= 3) {
-    perfil.append(crear('p', 'ayuda', 'Hacia fuera es mejor. La línea discontinua es la media del equipo.'), graficaRadar(ejes, paraImprimir));
+    tituloInfo(perfil, 'Perfil', 'Hacia fuera es mejor. La línea discontinua es la media del equipo.', paraImprimir);
+    perfil.appendChild(graficaRadar(ejes, paraImprimir));
   } else {
-    perfil.appendChild(crear('p', 'ayuda', 'El perfil aparece cuando hay al menos 3 test con datos de 3 jugadores o más.'));
+    tituloInfo(perfil, 'Perfil', 'El perfil aparece cuando hay al menos 3 test con datos de 3 jugadores o más.', paraImprimir);
+    const falta = crear('p', 'vacio-mini', ' Faltan test');
+    falta.prepend(icono('ti-radar'));
+    perfil.appendChild(falta);
   }
 
   // Fuertes y débiles
   const fd = fuertesYDebiles(j.dni);
   const lista = crear('div', 'tarjeta');
-  lista.appendChild(crear('h3', null, 'Puntos fuertes y débiles'));
+  lista.appendChild(crear('h3', null, 'Fuertes y débiles'));
   const pinta = (items, clase, vacio) => {
     const ul = crear('ul', 'lista-fd');
     if (!items.length) ul.appendChild(crear('li', 'nada', vacio));
@@ -1094,10 +1124,12 @@ function contenidoFicha(j, paraImprimir) {
   const inds = indicadoresJugador(j);
   if (inds.length) {
     const t = crear('div', 'tarjeta');
-    t.appendChild(crear('h3', null, 'Lo que dicen los test cruzados'));
+    tituloInfo(t, 'Test cruzados', 'Cada valor sale de combinar varios test. Pulsa uno para ver qué significa.', paraImprimir);
     const rejilla = crear('div', 'rejilla-indicadores');
     for (const ind of inds) {
-      const c = crear('div', 'indicador ' + ind.nivel);
+      // La explicación de cada uno se abre al pulsarlo (en el PDF sale siempre)
+      const c = crear(paraImprimir ? 'div' : 'button', 'indicador ' + ind.nivel + (paraImprimir ? ' abierto' : ''));
+      if (!paraImprimir) { c.type = 'button'; c.title = ind.texto; c.addEventListener('click', () => c.classList.toggle('abierto')); }
       c.append(crear('span', 'indicador-nombre', ind.nombre), crear('span', 'indicador-valor', ind.formato), crear('span', 'indicador-texto', ind.texto));
       rejilla.appendChild(c);
     }
@@ -1108,8 +1140,8 @@ function contenidoFicha(j, paraImprimir) {
   // Ejercicios recomendados
   const recs = recomendaciones(j);
   const r = crear('div', 'tarjeta');
-  r.appendChild(crear('h3', null, 'Ejercicios recomendados'));
-  if (!recs.length) r.appendChild(crear('p', 'ayuda', 'Sin puntos débiles claros: mantener el trabajo del equipo.'));
+  r.appendChild(crear('h3', null, 'Recomendados'));
+  if (!recs.length) r.appendChild(crear('p', 'ayuda', 'Sin puntos débiles claros.'));
   for (const rec of recs) {
     const bloque = crear('div', 'recomendacion');
     bloque.appendChild(crear('strong', null, rec.motivo));
@@ -1215,10 +1247,12 @@ function pintarVistaEquipo(caja) {
   const usadas = columnas.filter(([c]) => porJugador.some((p) => p.inds.has(c)));
 
   const t1 = crear('div', 'tarjeta tabla-contenedor');
-  t1.append(crear('h3', null, 'Cruces y asimetrías de la plantilla'),
-    crear('p', 'ayuda', 'Cada valor sale de combinar varios test. En ámbar o rojo, lo que conviene revisar; pasa el dedo o el ratón por encima para ver la explicación.'));
+  tituloInfo(t1, 'Cruces y asimetrías', 'Cada valor sale de combinar varios test. En ámbar o rojo, lo que conviene revisar; pasa el dedo o el ratón por encima para ver la explicación.');
   if (!usadas.length) {
-    t1.appendChild(crear('p', 'ayuda', 'Todavía no hay test suficientes para cruzar. Por ejemplo: 505 + sprint 10 m, CMJ + SJ, sprint 10 + 30 m o el 505 de cada pierna.'));
+    const falta = crear('p', 'vacio-mini', ' Faltan test para cruzar');
+    falta.prepend(icono('ti-arrows-cross'));
+    falta.title = 'Por ejemplo: 505 + sprint 10 m, CMJ + SJ, sprint 10 + 30 m o el 505 de cada pierna.';
+    t1.appendChild(falta);
   } else {
     const tabla = document.createElement('table');
     tabla.className = 'tabla-test tabla-cruces';
@@ -1256,9 +1290,9 @@ function pintarVistaEquipo(caja) {
   const tests = nombresConDatos();
   const posiciones = [...new Set(jugadores.map((j) => j.posicion || 'Sin posición'))];
   const t2 = crear('div', 'tarjeta tabla-contenedor');
-  t2.append(crear('h3', null, 'Por posición'), crear('p', 'ayuda', 'Media de la última toma de cada jugador, por posición (entre paréntesis, cuántos jugadores).'));
+  tituloInfo(t2, 'Por posición', 'Media de la última toma de cada jugador, por posición (entre paréntesis, cuántos jugadores).');
   if (!tests.length) {
-    t2.appendChild(crear('p', 'ayuda', 'Todavía no hay resultados.'));
+    t2.appendChild(crear('p', 'vacio-mini', 'Sin resultados'));
   } else {
     const tabla = document.createElement('table');
     tabla.className = 'tabla-test tabla-posiciones';

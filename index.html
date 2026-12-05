@@ -27,29 +27,32 @@
     <div class="tarjeta acceso">
       <div class="logo grande"><svg class="logo-dibujo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="18" r="9.5"/><path class="logo-balon" d="M20 11.6l4.6 3.3-1.8 5.4h-5.6l-1.8-5.4z"/><path class="logo-linea" d="M6 31.5l7-5.5 5 2.8 8-8 8 4.7"/></svg></div>
       <h1>Fut-Test</h1>
-      <p class="suave">Planifica, mide y cuida a tu plantilla</p>
       <!-- ¿Quién entra? Cambia los textos y, si es jugador, deja crear cuenta -->
       <div class="segmentado quien-entra" id="quien-entra">
         <label><input type="radio" name="quien" value="staff" checked><span>Cuerpo técnico</span></label>
         <label><input type="radio" name="quien" value="jugador"><span>Jugador</span></label>
       </div>
       <form id="form-login">
-        <label>Email
-          <input type="email" name="email" required autocomplete="email">
+        <label class="campo-icono"><i class="ti ti-mail" aria-hidden="true"></i>
+          <input type="email" name="email" required autocomplete="email" placeholder="Email" aria-label="Email">
         </label>
-        <label>Contraseña
-          <input type="password" name="password" required autocomplete="current-password">
+        <label class="campo-icono"><i class="ti ti-lock" aria-hidden="true"></i>
+          <input type="password" name="password" required autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña">
         </label>
-        <label id="repetir-password" hidden>Repite la contraseña
-          <input type="password" name="password2" autocomplete="new-password" minlength="6">
+        <label class="campo-icono" id="repetir-password" hidden><i class="ti ti-lock-check" aria-hidden="true"></i>
+          <input type="password" name="password2" autocomplete="new-password" minlength="6" placeholder="Repite la contraseña" aria-label="Repite la contraseña">
         </label>
         <button type="submit" class="boton grande" id="boton-login">Entrar</button>
         <p class="mensaje" id="mensaje-login"></p>
       </form>
-      <p class="ayuda" id="ayuda-staff">¿No tienes cuenta? Pídesela a quien administra la app de tu equipo.</p>
+      <p class="ayuda" id="ayuda-staff">
+        <button type="button" class="enlace-texto" data-info="info-staff">¿Sin cuenta?</button>
+        <span class="info-texto" id="info-staff" hidden>Pídesela a quien lleva la app en tu club.</span>
+      </p>
       <p class="ayuda" id="ayuda-jugador" hidden>
-        Usa el email que tu entrenador puso en tu ficha.
-        <button type="button" class="enlace-texto" id="boton-crear-cuenta">¿Primera vez? Crea tu cuenta</button>
+        <button type="button" class="enlace-texto" id="boton-crear-cuenta">Crear cuenta</button>
+        <button type="button" class="boton-info" data-info="info-jugador" aria-label="Más información"><i class="ti ti-info-circle" aria-hidden="true"></i></button>
+        <span class="info-texto" id="info-jugador" hidden>Con el email que tu entrenador puso en tu ficha.</span>
       </p>
     </div>
   </section>
@@ -58,13 +61,12 @@
   <section id="vista-perfil" class="pantalla-centro" hidden>
     <div class="tarjeta acceso">
       <div class="logo grande"><svg class="logo-dibujo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="18" r="9.5"/><path class="logo-balon" d="M20 11.6l4.6 3.3-1.8 5.4h-5.6l-1.8-5.4z"/><path class="logo-linea" d="M6 31.5l7-5.5 5 2.8 8-8 8 4.7"/></svg></div>
-      <h1>Bienvenido/a</h1>
-      <p class="suave">Es la primera vez que entras. Dinos tu nombre para completar tu ficha.</p>
+      <h1>¿Cómo te llamas?</h1>
       <form id="form-perfil">
-        <label>Nombre y apellidos
-          <input type="text" name="nombre_apellidos" required>
+        <label class="campo-icono"><i class="ti ti-user" aria-hidden="true"></i>
+          <input type="text" name="nombre_apellidos" required placeholder="Nombre y apellidos" aria-label="Nombre y apellidos">
         </label>
-        <button type="submit" class="boton grande">Guardar</button>
+        <button type="submit" class="boton grande">Empezar <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
         <p class="mensaje" id="mensaje-perfil"></p>
       </form>
     </div>
@@ -77,7 +79,7 @@
         <div class="barra-superior">
           <div class="marca"><span class="logo"><svg class="logo-dibujo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="18" r="9.5"/><path class="logo-balon" d="M20 11.6l4.6 3.3-1.8 5.4h-5.6l-1.8-5.4z"/><path class="logo-linea" d="M6 31.5l7-5.5 5 2.8 8-8 8 4.7"/></svg></span> Fut-Test</div>
           <div class="usuario">
-            <button type="button" class="boton fantasma" id="j-mi-ficha">Mi ficha</button>
+            <button type="button" class="boton fantasma solo-icono" id="j-mi-ficha" title="Mi ficha" aria-label="Mi ficha"><i class="ti ti-id-badge-2" aria-hidden="true"></i></button>
             <span class="avatar" id="j-avatar"></span>
             <button id="j-salir" class="boton fantasma" type="button">Salir</button>
           </div>
@@ -205,9 +207,9 @@
     <main>
       <!-- Sin equipos todavía -->
       <section id="sin-equipos" class="tarjeta vacio" hidden>
-        <h2>Crea tu primer equipo</h2>
-        <p class="suave">Para empezar a planificar necesitas un equipo.</p>
-        <button type="button" class="boton" id="boton-primer-equipo">+ Crear equipo</button>
+        <i class="ti ti-shirt-sport dibujo-vacio" aria-hidden="true"></i>
+        <h2>Sin equipos</h2>
+        <button type="button" class="boton" id="boton-primer-equipo"><i class="ti ti-plus" aria-hidden="true"></i> Crear equipo</button>
       </section>
 
       <!-- ============ PESTAÑA INICIO ============ -->
@@ -260,8 +262,8 @@
               <button type="button" class="icono-redondo" id="boton-dia-anterior" aria-label="Día anterior">‹</button>
               <button type="button" class="icono-redondo" id="boton-dia-siguiente" aria-label="Día siguiente">›</button>
             </div>
-            <button type="button" class="boton secundario" id="boton-volver-semana">← Inicio</button>
-            <button type="button" class="boton" id="boton-otra-sesion">+ Otra sesión</button>
+            <button type="button" class="icono-redondo" id="boton-volver-semana" title="Volver a Inicio" aria-label="Volver a Inicio"><i class="ti ti-home" aria-hidden="true"></i></button>
+            <button type="button" class="boton" id="boton-otra-sesion"><i class="ti ti-plus" aria-hidden="true"></i> Sesión</button>
           </div>
         </div>
         <div id="detalle-dia" class="detalle-dia"></div>
@@ -273,19 +275,19 @@
         <div class="titulo-seccion">
           <h2>Test</h2>
           <div class="acciones-seccion">
-            <label class="interruptor" id="permiso-test-jugadores" title="Los jugadores verán sus propios resultados en su app">
+            <label class="interruptor" id="permiso-test-jugadores" title="Los jugadores ven sus test en su app">
               <input type="checkbox" id="jugadores-ven-test">
               <span class="pista-interruptor"></span>
-              Los jugadores ven sus test
+              <i class="ti ti-eye" aria-hidden="true"></i><span class="sr-solo">Los jugadores ven sus test</span>
             </label>
-            <button id="boton-apuntar" class="boton" type="button">Apuntar resultados</button>
+            <button id="boton-apuntar" class="boton" type="button"><i class="ti ti-pencil-plus" aria-hidden="true"></i> Apuntar</button>
           </div>
         </div>
         <div class="segmentado subpestanas" id="subpestanas-test">
-          <label><input type="radio" name="vista-test" value="test" checked><span>Por test</span></label>
-          <label><input type="radio" name="vista-test" value="antes"><span>Antes / después</span></label>
-          <label><input type="radio" name="vista-test" value="jugador"><span>Por jugador</span></label>
-          <label><input type="radio" name="vista-test" value="equipo"><span>Equipo</span></label>
+          <label><input type="radio" name="vista-test" value="test" checked><span><i class="ti ti-chart-bar" aria-hidden="true"></i> Test</span></label>
+          <label><input type="radio" name="vista-test" value="antes"><span><i class="ti ti-arrows-diff" aria-hidden="true"></i> Antes/después</span></label>
+          <label><input type="radio" name="vista-test" value="jugador"><span><i class="ti ti-user" aria-hidden="true"></i> Jugador</span></label>
+          <label><input type="radio" name="vista-test" value="equipo"><span><i class="ti ti-users-group" aria-hidden="true"></i> Equipo</span></label>
         </div>
         <div id="test-contenido" class="test-contenido"></div>
         <p class="mensaje" id="mensaje-test"></p>
@@ -298,7 +300,7 @@
             <h2>Lesiones</h2>
             <p class="suave" id="resumen-lesiones"></p>
           </div>
-          <button id="boton-nueva-lesion" class="boton" type="button">+ Registrar lesión</button>
+          <button id="boton-nueva-lesion" class="boton" type="button"><i class="ti ti-plus" aria-hidden="true"></i> Lesión</button>
         </div>
         <div id="lista-lesionados" class="lesionados"></div>
         <p class="mensaje" id="mensaje-lesiones"></p>
@@ -315,11 +317,15 @@
         </div>
 
         <!-- Tres vistas de la misma tabla de jugadores -->
+        <div class="fila-vistas">
         <div class="segmentado vistas-plantilla" id="vistas-plantilla" role="radiogroup" aria-label="Vista de la plantilla">
           <label><input type="radio" name="vista-plantilla" value="general" checked><span><i class="ti ti-heart-rate-monitor" aria-hidden="true"></i> Estado</span></label>
           <label><input type="radio" name="vista-plantilla" value="test"><span><i class="ti ti-chart-bar" aria-hidden="true"></i> Test</span></label>
           <label><input type="radio" name="vista-plantilla" value="cargas"><span><i class="ti ti-gauge" aria-hidden="true"></i> Cargas</span></label>
         </div>
+        <button type="button" class="boton-info" data-info="leyenda-plantilla" aria-label="Qué significa cada columna"><i class="ti ti-info-circle" aria-hidden="true"></i></button>
+        </div>
+        <p class="info-texto" id="leyenda-plantilla" hidden></p>
 
         <div class="tarjeta tarjeta-plantilla">
           <div class="tabla-contenedor">
@@ -328,9 +334,8 @@
               <tbody></tbody>
             </table>
           </div>
-          <p class="leyenda-plantilla" id="leyenda-plantilla"></p>
-          <p id="sin-plantilla" class="ayuda" hidden>
-            Este equipo todavía no tiene jugadores. Pulsa «Dar de alta».
+          <p id="sin-plantilla" class="vacio-mini" hidden>
+            <i class="ti ti-users" aria-hidden="true"></i> Sin jugadores
           </p>
           <p class="mensaje" id="mensaje-plantilla"></p>
         </div>
@@ -377,27 +382,26 @@
       <label class="interruptor">
         <input type="checkbox" name="visible_jugadores">
         <span class="pista-interruptor"></span>
-        Los jugadores pueden ver esta sesión
+        <i class="ti ti-eye" aria-hidden="true"></i> Visible para los jugadores
       </label>
 
       <div class="campo">
         <span class="etiqueta-campo">Tareas</span>
         <div id="lista-tareas" class="lista-tareas"></div>
-        <p id="sin-tareas" class="ayuda">Todavía no hay tareas en esta sesión.</p>
+        <p id="sin-tareas" class="vacio-mini"><i class="ti ti-list" aria-hidden="true"></i> Sin tareas</p>
 
         <div class="anadir-tarea">
           <select id="nueva-tarea-tipo" aria-label="Tipo de tarea"></select>
-          <input id="nueva-tarea-nombre" list="catalogo-tareas" placeholder="Nombre de la tarea (p. ej. Sentadilla)">
+          <input id="nueva-tarea-nombre" list="catalogo-tareas" placeholder="Tarea (Sentadilla…)">
           <datalist id="catalogo-tareas"></datalist>
-          <button type="button" class="boton secundario" id="boton-anadir-tarea">Añadir</button>
+          <button type="button" class="boton secundario solo-icono" id="boton-anadir-tarea" title="Añadir" aria-label="Añadir tarea"><i class="ti ti-plus" aria-hidden="true"></i></button>
         </div>
-        <p class="ayuda">Si escribes una tarea que no está en el catálogo, se añade al catálogo al guardar.</p>
       </div>
 
       <p class="mensaje" id="mensaje-sesion"></p>
 
       <div class="dialogo-acciones">
-        <button type="button" class="boton peligro" id="boton-borrar-sesion">Eliminar sesión</button>
+        <button type="button" class="boton peligro solo-icono" id="boton-borrar-sesion" title="Eliminar sesión" aria-label="Eliminar sesión"><i class="ti ti-trash" aria-hidden="true"></i></button>
         <span class="hueco"></span>
         <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
         <button type="submit" class="boton" id="boton-guardar-sesion">Guardar</button>
@@ -411,17 +415,18 @@
       <div class="dialogo-cabecera">
         <div>
           <p class="suave">4 semanas · <span id="pretemporada-cuantos">4</span> días por semana</p>
-          <h2>Pretemporada de serie</h2>
+          <h2>Pretemporada <button type="button" class="boton-info" data-info="info-pretemporada" aria-label="Cómo está hecha"><i class="ti ti-info-circle" aria-hidden="true"></i></button></h2>
         </div>
         <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
       </div>
-      <p class="ayuda">
+      <p class="info-texto" id="info-pretemporada" hidden>
         Carga progresiva (adaptación → desarrollo → máxima carga → descarga), prevención de lesiones
-        en todas las sesiones (FIFA 11+, nórdico y Copenhague) y los mismos test al principio y al final.
-        Quita las sesiones que no quieras; después podrás cambiar cualquiera pinchando su día.
+        (FIFA 11+, nórdico y Copenhague) y los mismos test al principio y al final.
       </p>
+      <ol class="pasos" aria-hidden="true"><li class="activo">1</li><li>2</li></ol>
+      <div class="paso" data-paso="1">
       <div class="campo">
-        <span class="etiqueta-campo">Días de entreno por semana · <span id="pretemporada-para-quien" class="suave-inline"></span></span>
+        <span class="etiqueta-campo"><i class="ti ti-calendar-repeat" aria-hidden="true"></i> Días por semana <span id="pretemporada-para-quien" hidden></span></span>
         <div class="segmentado" id="pretemporada-plantilla">
           <label><input type="radio" name="plantilla" value="3"><span>3 días</span></label>
           <label><input type="radio" name="plantilla" value="4" checked><span>4 días</span></label>
@@ -429,26 +434,31 @@
         </div>
       </div>
       <div class="rejilla-2">
-        <label>Primer día
+        <label><span><i class="ti ti-flag" aria-hidden="true"></i> Primer día</span>
           <input type="date" name="inicio" id="pretemporada-inicio" required>
         </label>
         <div class="campo">
-          <span class="etiqueta-campo">Qué días se entrena</span>
+          <span class="etiqueta-campo"><i class="ti ti-calendar-week" aria-hidden="true"></i> Qué días</span>
           <div class="dias-semana" id="pretemporada-dias"></div>
         </div>
       </div>
       <label class="interruptor">
         <input type="checkbox" name="visible_jugadores" id="pretemporada-visible">
         <span class="pista-interruptor"></span>
-        Los jugadores pueden ver estas sesiones
+        <i class="ti ti-eye" aria-hidden="true"></i> Visible para los jugadores
       </label>
-      <p class="aviso-suave" id="aviso-pretemporada" hidden></p>
-      <div id="vista-pretemporada" class="vista-pretemporada"></div>
+      </div>
+      <div class="paso" data-paso="2" hidden>
+        <p class="aviso-suave" id="aviso-pretemporada" hidden></p>
+        <div id="vista-pretemporada" class="vista-pretemporada"></div>
+      </div>
       <p class="mensaje" id="mensaje-pretemporada"></p>
       <div class="dialogo-acciones">
+        <button type="button" class="boton secundario" id="pretemporada-atras" hidden><i class="ti ti-arrow-left" aria-hidden="true"></i> Atrás</button>
         <span class="hueco"></span>
         <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
-        <button type="submit" class="boton" id="boton-crear-pretemporada">Crear pretemporada</button>
+        <button type="button" class="boton" id="pretemporada-siguiente">Ver sesiones <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+        <button type="submit" class="boton" id="boton-crear-pretemporada" hidden>Crear</button>
       </div>
     </form>
   </dialog>
@@ -457,24 +467,24 @@
   <dialog id="dialogo-apuntar" class="dialogo ancho">
     <form id="form-apuntar" method="dialog">
       <div class="dialogo-cabecera">
-        <h2>Apuntar resultados</h2>
+        <h2>Apuntar <button type="button" class="boton-info" data-info="apuntar-ayuda" aria-label="Cómo se hace el test"><i class="ti ti-info-circle" aria-hidden="true"></i></button></h2>
         <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
       </div>
+      <p class="info-texto" id="apuntar-ayuda" hidden></p>
       <div class="rejilla-2">
-        <label>Test
+        <label><span><i class="ti ti-chart-bar" aria-hidden="true"></i> Test</span>
           <select id="apuntar-test" required></select>
         </label>
-        <label>Sesión en la que se hizo
+        <label><span><i class="ti ti-calendar" aria-hidden="true"></i> Sesión</span>
           <select id="apuntar-sesion" required></select>
         </label>
       </div>
-      <p class="ayuda" id="apuntar-ayuda"></p>
       <div id="apuntar-tabla" class="apuntar-tabla"></div>
       <p class="mensaje" id="mensaje-apuntar"></p>
       <div class="dialogo-acciones">
         <span class="hueco"></span>
         <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
-        <button type="submit" class="boton">Guardar resultados</button>
+        <button type="submit" class="boton">Guardar</button>
       </div>
     </form>
   </dialog>
@@ -485,23 +495,35 @@
       <div class="dialogo-cabecera">
         <div>
           <p class="suave" id="rpe-sesion"></p>
-          <h2>¿Cómo de dura fue?</h2>
+          <h2>¿Cómo de dura fue? <button type="button" class="boton-info" data-info="info-rpe" aria-label="Cómo se responde"><i class="ti ti-info-circle" aria-hidden="true"></i></button></h2>
         </div>
         <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
       </div>
-      <p class="ayuda">Piensa en toda la sesión, no solo en el final. 0 = reposo, 10 = máximo esfuerzo.</p>
+      <p class="info-texto" id="info-rpe" hidden>Piensa en toda la sesión, no solo en el final. 0 = reposo, 10 = máximo esfuerzo.</p>
       <div class="escala-rpe" id="escala-rpe"></div>
       <p class="texto-rpe" id="texto-rpe">Elige un número</p>
-      <label>Minutos que entrenaste o jugaste
-        <input type="number" name="minutos" id="rpe-minutos" min="0" max="600" required inputmode="numeric">
+      <label class="campo-icono"><i class="ti ti-clock" aria-hidden="true"></i>
+        <input placeholder="Minutos" aria-label="Minutos que entrenaste o jugaste" type="number" name="minutos" id="rpe-minutos" min="0" max="600" required inputmode="numeric">
       </label>
       <p class="mensaje" id="mensaje-rpe"></p>
       <div class="dialogo-acciones">
         <span class="hueco"></span>
         <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
-        <button type="submit" class="boton">Guardar RPE</button>
+        <button type="submit" class="boton">Guardar</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- Jugador: wellness de hoy, una pregunta en cada pantalla (jugador.js) -->
+  <dialog id="dialogo-wellness-jugador" class="dialogo">
+    <div class="dialogo-contenido">
+      <div class="dialogo-cabecera">
+        <ol class="pasos" id="wj-pasos" aria-hidden="true"></ol>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <div id="wj-contenido" class="wj-contenido"></div>
+      <p class="mensaje" id="mensaje-wj"></p>
+    </div>
   </dialog>
 
   <!-- Jugador: su ficha (la rellena él) -->
@@ -514,7 +536,6 @@
         </div>
         <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
       </div>
-      <p class="ayuda">Tu nombre y tu email los pone tu entrenador. Esto lo rellenas tú.</p>
       <div class="rejilla-2">
         <label>Fecha de nacimiento
           <input type="date" name="fecha_nacimiento" min="1900-01-01">
@@ -553,7 +574,7 @@
       <div class="dialogo-acciones">
         <span class="hueco"></span>
         <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
-        <button type="submit" class="boton">Guardar mi ficha</button>
+        <button type="submit" class="boton">Guardar</button>
       </div>
     </form>
   </dialog>
@@ -582,8 +603,7 @@
         </div>
         <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
       </div>
-      <p class="ayuda">Se crea una copia con el mismo objetivo, duración y tareas. Después la puedes cambiar sin tocar la original.</p>
-      <label>Día de la copia
+      <label><span><i class="ti ti-calendar" aria-hidden="true"></i> Día de la copia</span>
         <input type="date" name="fecha" id="duplicar-fecha" required>
       </label>
       <p class="mensaje" id="mensaje-duplicar"></p>
@@ -599,10 +619,11 @@
   <dialog id="dialogo-lesion" class="dialogo ancho">
     <form id="form-lesion" method="dialog">
       <div class="dialogo-cabecera">
-        <h2>Registrar lesión</h2>
+        <h2>Nueva lesión</h2>
         <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
       </div>
-      <div class="rejilla-2">
+      <ol class="pasos" aria-hidden="true"><li class="activo">1</li><li>2</li></ol>
+      <div class="rejilla-2 paso" data-paso="1">
         <label>Jugador *
           <select name="dni" id="lesion-jugador" required></select>
         </label>
@@ -610,7 +631,7 @@
           <input type="date" name="fecha_lesion" id="lesion-fecha" required>
         </label>
         <div class="ocupa-2 campo-cuerpo">
-          <span class="etiqueta-campo">Zona * <span class="suave">· toca el muñeco o escríbela</span></span>
+          <span class="etiqueta-campo">Zona *</span>
           <div class="cuerpo" id="cuerpo-lesion"></div>
           <input type="text" name="zona_corporal" id="lesion-zona" list="zonas-lesion" required placeholder="Isquiotibiales">
           <datalist id="zonas-lesion">
@@ -619,13 +640,15 @@
             <option>Ingle</option><option>Lumbar</option><option>Hombro</option><option>Pie</option>
           </datalist>
         </div>
-        <label>Lado
+        <label class="ocupa-2">Lado
           <select name="lado" id="lesion-lado">
             <option value="derecha">Derecha</option>
             <option value="izquierda">Izquierda</option>
             <option value="bilateral">Los dos / no aplica</option>
           </select>
         </label>
+      </div>
+      <div class="rejilla-2 paso" data-paso="2" hidden>
         <label>Tipo
           <select name="tipo">
             <option value="">—</option>
@@ -653,20 +676,22 @@
             <option value="otro">Otro</option>
           </select>
         </label>
+        <label class="interruptor ocupa-2">
+          <input type="checkbox" name="recaida">
+          <span class="pista-interruptor"></span>
+          <i class="ti ti-repeat" aria-hidden="true"></i> Recaída
+        </label>
+        <label class="ocupa-2">Observaciones
+          <input type="text" name="observaciones" placeholder="Opcional">
+        </label>
       </div>
-      <label class="interruptor">
-        <input type="checkbox" name="recaida">
-        <span class="pista-interruptor"></span>
-        Es una recaída (ya se había lesionado ahí)
-      </label>
-      <label>Observaciones
-        <input type="text" name="observaciones" placeholder="Opcional">
-      </label>
       <p class="mensaje" id="mensaje-lesion"></p>
       <div class="dialogo-acciones">
+        <button type="button" class="boton secundario" id="lesion-atras" hidden><i class="ti ti-arrow-left" aria-hidden="true"></i> Atrás</button>
         <span class="hueco"></span>
         <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
-        <button type="submit" class="boton">Registrar lesión</button>
+        <button type="button" class="boton" id="lesion-siguiente">Siguiente <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+        <button type="submit" class="boton" id="lesion-guardar" hidden>Guardar</button>
       </div>
     </form>
   </dialog>
@@ -680,16 +705,16 @@
       </div>
       <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
     </div>
-    <h3 class="subtitulo-dialogo">Ejercicios mandados</h3>
+    <h3 class="subtitulo-dialogo"><i class="ti ti-checklist" aria-hidden="true"></i> Mandados</h3>
     <ul class="prescritos" id="readap-prescritos"></ul>
-    <h3 class="subtitulo-dialogo">Añadir ejercicio</h3>
+    <h3 class="subtitulo-dialogo"><i class="ti ti-plus" aria-hidden="true"></i> Añadir</h3>
     <div class="segmentado subpestanas" id="readap-filtro">
       <label><input type="radio" name="readap-filtro" value="zona" checked><span id="readap-filtro-zona">Para esta zona</span></label>
       <label><input type="radio" name="readap-filtro" value="todos"><span>Todos</span></label>
     </div>
     <ul class="catalogo-readap" id="readap-catalogo"></ul>
     <details class="nuevo-ejercicio">
-      <summary>+ Crear un ejercicio que no está en la lista</summary>
+      <summary>+ Ejercicio nuevo</summary>
       <form id="form-ejercicio" class="rejilla-2">
         <label>Nombre *
           <input type="text" name="nombre_tarea" required maxlength="80">
@@ -711,14 +736,14 @@
     <div class="dialogo-cabecera">
       <div>
         <p class="suave" id="wellness-fecha"></p>
-        <h2>Wellness del equipo</h2>
+        <h2>Wellness <button type="button" class="boton-info" data-info="info-wellness" aria-label="Cómo se lee"><i class="ti ti-info-circle" aria-hidden="true"></i></button></h2>
       </div>
       <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
     </div>
-    <p class="ayuda" id="wellness-resumen"></p>
+    <p class="info-texto" id="info-wellness" hidden>Cada respuesta va de 1 (muy bien) a 7 (muy mal). El índice de Hooper es la suma de las cuatro (de 4 a 28): cuanto más alto, peor.</p>
+    <p class="resumen-wellness" id="wellness-resumen"></p>
     <div id="wellness-contenido"></div>
-    <p class="leyenda-wellness">Cada respuesta va de 1 (muy bien) a 7 (muy mal). El índice de Hooper es la suma de las cuatro (de 4 a 28): cuanto más alto, peor.</p>
-    <a class="boton secundario" id="wellness-recordar" target="_blank" rel="noopener" hidden>Recordar por WhatsApp a los que faltan</a>
+    <a class="boton secundario" id="wellness-recordar" target="_blank" rel="noopener" hidden><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Recordar a los que faltan</a>
   </dialog>
 
   <!-- Aviso breve que aparece abajo al guardar algo -->
@@ -742,7 +767,7 @@
           <input type="text" name="temporada" placeholder="2026/27" pattern="[0-9]{4}/[0-9]{2}" title="Formato: 2026/27">
         </label>
       </div>
-      <label>Tu papel en este equipo
+      <label>Tu papel
         <select name="rol">
           <option value="entrenador">Entrenador/a</option>
           <option value="preparador_fisico">Preparador/a físico</option>
@@ -773,16 +798,15 @@
         <label>Nombre y apellidos *
           <input type="text" name="nombre_apellidos" required>
         </label>
-        <label class="ocupa-2">Email * (con este email entrará en la app)
-          <input type="email" name="email" required>
+        <label class="ocupa-2">Email *
+          <input type="email" name="email" required placeholder="Con este entra en su app">
         </label>
       </div>
-      <p class="ayuda">El resto de su ficha (fecha de nacimiento, dorsal, posición, altura, peso y pierna dominante) la rellena el propio jugador al entrar en su app.</p>
       <p class="mensaje" id="mensaje-jugador"></p>
       <div class="dialogo-acciones">
         <span class="hueco"></span>
         <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
-        <button type="submit" class="boton">Guardar jugador</button>
+        <button type="submit" class="boton">Guardar</button>
       </div>
     </form>
   </dialog>

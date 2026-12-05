@@ -55,6 +55,11 @@ jugador en cada sesión.
   (`logo.svg` y dibujado dentro de la cabecera) e iconos Tabler (CDN, licencia MIT): se
   prefiere enseñar con iconos y gráficas pequeñas antes que con texto. Los colores están como
   variables al principio de `estilos.css`.
+- Estilo minimalista (dic 2026): poco texto en todas las pantallas salvo Inicio del entrenador
+  (que no se toca). Las explicaciones largas van detrás de un botón ⓘ (`info()` en `app.js`, o
+  `data-info="id"` en `index.html`); fuera de Inicio la cabecera se encoge; las ventanas largas
+  van por pasos (`irAPaso()`: nueva lesión y pretemporada) y el wellness del jugador se rellena
+  pregunta a pregunta (`abrirWellnessJugador()` en `jugador.js`).
 
 ### Conexión a Supabase
 

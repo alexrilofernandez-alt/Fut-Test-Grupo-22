@@ -571,3 +571,20 @@ body:is(.modo-jugador, .login-jugador) .mini-barra {
 body:is(.modo-jugador, .login-jugador) .mini-barra.actual {
   background: linear-gradient(180deg, #2fc34b, #2b804b);
 }
+
+body:is(.modo-jugador, .login-jugador) .boton-info:hover,
+body:is(.modo-jugador, .login-jugador) .boton-info[aria-expanded="true"] {
+  background: rgba(50, 171, 42, .1);
+}
+
+body:is(.modo-jugador, .login-jugador) .info-texto {
+  background: rgba(50, 171, 42, .07);
+}
+
+body:is(.modo-jugador, .login-jugador) .rejilla-indicadores .indicador {
+  background: rgba(6, 26, 13, .3);
+}
+
+body:is(.modo-jugador, .login-jugador) .wj-dibujo {
+  background: rgba(50, 171, 42, .12);
+}
