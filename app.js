@@ -1616,19 +1616,236 @@ const SIN_DATOS = Promise.resolve({ data: [], error: null });
 async function cargarPlantilla() {
   const idEquipo = estado.equipoActual;
   mensaje('mensaje-plantilla', '');
-  $('fecha-hoy').textContent = new Date().toLocaleDateString('es-ES',
-    { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (l) => l.toUpperCase());
+  const hoyISO = fechaISO(new Date());
 
-  const datos = await calcularEstadoEquipo(idEquipo);
+  const [datos, ultima, resultados] = await Promise.all([
+    calcularEstadoEquipo(idEquipo),
+    // Última sesión ya hecha (antes de hoy): para saber quién ha puesto su RPE
+    db.from('sesion').select('id_sesion, fecha, objetivo').eq('id_equipo', idEquipo)
+      .lt('fecha', hoyISO).neq('tipo', 'individual').order('fecha', { ascending: false }).limit(1),
+    // Resultados de test del equipo (para la vista Test)
+    db.from('resultado').select('dni, nombre_test, id_sesion, parametro, lado, resultado, sesion!inner(fecha, id_equipo)')
+      .eq('sesion.id_equipo', idEquipo)
+  ]);
 
   // Si mientras cargaba se cambió de equipo o de pestaña, no pintamos nada
   if (estado.equipoActual !== idEquipo || estado.pestana !== 'plantilla') return;
   if (datos.error) return pintarErrorPlantilla(datos.error);
 
-  const { filas, hoyISO, hayHistorial, diasDeDatos } = datos;
-  pintarCifras(filas);
-  pintarAvisos(filas, hoyISO, hayHistorial, diasDeDatos);
-  pintarTablaEstado(filas);
+  let rpe = new Map();
+  const sesionRpe = ultima.data?.[0] ?? null;
+  if (sesionRpe) {
+    const { data } = await db.from('realiza').select('dni, rpe').eq('id_sesion', sesionRpe.id_sesion);
+    rpe = new Map((data ?? []).map((r) => [r.dni, r.rpe]));
+  }
+  if (estado.equipoActual !== idEquipo || estado.pestana !== 'plantilla') return;
+
+  estado.plantilla = {
+    ...datos, sesionRpe, rpe,
+    tomas: resultados.error ? [] : agruparTomas(resultados.data),   // agruparTomas está en test.js
+    vista: estado.plantilla?.vista ?? 'general',
+  };
+  estado.filasEquipo = datos.filas;
+  pintarResumenPlantilla(datos.filas);
+  pintarVistaPlantilla();
+}
+
+// "8 disponibles de 10": pequeño, debajo del título
+function pintarResumenPlantilla(filas) {
+  const total = filas.length;
+  const disponibles = filas.filter((f) => !f.lesion).length;
+  $('resumen-plantilla').textContent = total ? `${disponibles} disponibles de ${total} jugadores` : '';
+}
+
+// Cambiar de vista
+document.querySelectorAll('#vistas-plantilla input').forEach((i) => i.addEventListener('change', () => {
+  if (!estado.plantilla) return;
+  estado.plantilla.vista = i.value;
+  pintarVistaPlantilla();
+}));
+
+function pintarVistaPlantilla() {
+  const p = estado.plantilla;
+  document.querySelector(`#vistas-plantilla input[value="${p.vista}"]`).checked = true;
+  const tabla = $('tabla-estado');
+  tabla.querySelector('thead').innerHTML = '';
+  tabla.querySelector('tbody').innerHTML = '';
+  tabla.dataset.vista = p.vista;
+  tabla.hidden = p.filas.length === 0;
+  $('sin-plantilla').hidden = p.filas.length > 0;
+  if (p.vista === 'test') pintarPlantillaTest(p);
+  else if (p.vista === 'cargas') pintarPlantillaCargas(p);
+  else pintarPlantillaGeneral(p);
+}
+
+// Cabecera de la tabla y una fila por jugador. "columnas": [[texto, clase]]
+function prepararTabla(columnas) {
+  const tr = crear('tr');
+  for (const [texto, clase] of columnas) {
+    const th = crear('th', clase ?? null);
+    if (texto instanceof Node) th.appendChild(texto); else th.textContent = texto;
+    tr.appendChild(th);
+  }
+  $('tabla-estado').querySelector('thead').appendChild(tr);
+  return columnas.map(([t]) => (t instanceof Node ? t.textContent : t));
+}
+
+function filaJugador(f, etiquetas, avisos = 0) {
+  const tr = crear('tr', avisos ? 'con-aviso' : null);
+  const celda = (contenido, clase) => {
+    const td = crear('td', clase ?? null);
+    td.dataset.etiqueta = etiquetas[tr.children.length] ?? '';
+    if (contenido instanceof Node) td.appendChild(contenido);
+    else td.textContent = contenido;
+    tr.appendChild(td);
+    return td;
+  };
+  celda(crear('span', 'dorsal', f.dorsal ?? '–'));
+  const quien = crear('div', 'quien');
+  const edad = calcularEdad(f.fecha_nacimiento);
+  const nombre = crear('span', 'jugador-nombre', f.nombre_apellidos);
+  if (avisos) {
+    const marca = crear('span', 'marca-aviso', avisos);
+    marca.title = avisos === 1 ? '1 aviso' : `${avisos} avisos`;
+    nombre.appendChild(marca);
+  }
+  quien.append(nombre, crear('span', 'jugador-datos', [f.posicion, edad != null ? edad + ' años' : null].filter(Boolean).join(' · ') || '—'));
+  celda(quien);
+  return { tr, celda };
+}
+
+// Etiqueta con icono: «✓ Cubierto», «✕ Sin cubrir»...
+function estadoIcono(texto, color, nombreIcono) {
+  const e = etiqueta(texto, color);
+  e.prepend(icono(nombreIcono));
+  return e;
+}
+
+// VISTA 1 · Estado: lesión, wellness de hoy, RPE de la última sesión
+function pintarPlantillaGeneral(p) {
+  const textoRpe = p.sesionRpe ? 'RPE ' + aFecha(p.sesionRpe.fecha).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }) : 'RPE';
+  const etiquetas = prepararTabla([['#'], ['Jugador'], ['Estado'], ['Wellness hoy'], [textoRpe], ['', 'col-acciones']]);
+  const cuerpo = $('tabla-estado').querySelector('tbody');
+  const hoyISO = fechaISO(new Date());
+
+  // Primero los que tienen algo que mirar
+  const avisosDe = (f) => {
+    if (f.lesion) return 1;
+    let n = 0;
+    if (!f.wellness || f.hooper >= UMBRALES.hooperAlto) n++;
+    if (p.sesionRpe && p.rpe.get(f.dni) == null) n++;
+    if (f.acwr != null && f.acwr > UMBRALES.acwrAlto) n++;
+    return n;
+  };
+  const ordenadas = [...p.filas].sort((a, b) => avisosDe(b) - avisosDe(a));
+
+  for (const f of ordenadas) {
+    const { tr, celda } = filaJugador(f, etiquetas, avisosDe(f));
+
+    if (f.lesion) {
+      const dias = diasEntre(f.lesion.fecha_lesion, hoyISO);
+      const e = estadoIcono(`Lesionado · ${f.lesion.zona_corporal.toLowerCase()} · ${dias} d`, 'alto', 'ti-first-aid-kit');
+      celda(e);
+    } else if (f.acwr != null && f.acwr > UMBRALES.acwrAlto) {
+      celda(estadoIcono('Carga muy alta', 'alto', 'ti-trending-up'));
+    } else {
+      celda(estadoIcono('Disponible', 'bien', 'ti-circle-check'));
+    }
+
+    // Wellness: a los lesionados no se les pide
+    if (f.lesion) celda('—', 'suave');
+    else if (!f.wellness) celda(estadoIcono('Sin cubrir', 'medio', 'ti-alert-circle'));
+    else {
+      const nivel = f.hooper >= UMBRALES.hooperAlto ? 'alto' : f.hooper >= UMBRALES.hooperMedio ? 'medio' : 'bien';
+      const e = estadoIcono(`Cubierto · ${f.hooper}`, nivel, nivel === 'alto' ? 'ti-mood-sad' : 'ti-check');
+      e.title = 'Índice de Hooper (4 = muy bien, 28 = muy mal)';
+      celda(e);
+    }
+
+    // RPE de la última sesión
+    const r = p.rpe.get(f.dni);
+    if (!p.sesionRpe || f.lesion) celda('—', 'suave');
+    else if (r == null) celda(estadoIcono('Sin cubrir', 'medio', 'ti-alert-circle'));
+    else celda(estadoIcono(`Cubierto · ${r}`, 'bien', 'ti-check'));
+
+    const borrar = crear('button', 'icono-boton', '✕');
+    borrar.type = 'button';
+    borrar.title = 'Borrar jugador';
+    borrar.addEventListener('click', () => borrarJugador(f));
+    celda(borrar, 'col-acciones');
+    cuerpo.appendChild(tr);
+  }
+  $('leyenda-plantilla').textContent = 'Arriba salen los jugadores con algo que mirar (el número rojo junto al nombre). ' +
+    'Wellness: índice de Hooper de hoy, de 4 (muy bien) a 28 (muy mal).' +
+    (p.sesionRpe ? ` RPE: de la sesión del ${aFecha(p.sesionRpe.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })}.` : ' Aún no hay sesiones pasadas para el RPE.');
+}
+
+// VISTA 2 · Test: último valor de cada test, con flecha si mejora o empeora
+function pintarPlantillaTest(p) {
+  const hechos = new Set(p.tomas.map((t) => t.test));
+  const tests = BATERIA.filter((t) => hechos.has(t.nombre)).map((t) => t.nombre)
+    .concat([...hechos].filter((n) => !BATERIA_POR_NOMBRE.has(n)));
+  if (!tests.length) {
+    prepararTabla([['#'], ['Jugador']]);
+    for (const f of p.filas) $('tabla-estado').querySelector('tbody').appendChild(filaJugador(f, ['#', 'Jugador']).tr);
+    $('leyenda-plantilla').textContent = 'Todavía no hay resultados de test. Apúntalos en la pestaña Test.';
+    return;
+  }
+  const columnas = [['#'], ['Jugador']].concat(tests.map((n) => {
+    const def = definicionTest(n);
+    return [`${n}${def.unidad ? ' (' + def.unidad + ')' : ''}`, 'col-test'];
+  }));
+  const etiquetas = prepararTabla(columnas);
+  const cuerpo = $('tabla-estado').querySelector('tbody');
+  for (const f of p.filas) {
+    const { tr, celda } = filaJugador(f, etiquetas);
+    for (const n of tests) {
+      const def = definicionTest(n);
+      const suyas = p.tomas.filter((t) => t.test === n && t.dni === f.dni && t.valor != null);
+      if (!suyas.length) { celda('—', 'col-test suave'); continue; }
+      const ultima = suyas[suyas.length - 1];
+      const anterior = suyas.length > 1 ? suyas[suyas.length - 2] : null;
+      const caja = crear('span', 'valor-test');
+      caja.appendChild(document.createTextNode(formatoValor(ultima.valor, def)));
+      const pct = anterior ? mejoraPct(anterior.valor, ultima.valor, def) : null;
+      if (pct != null && Math.abs(pct) >= 0.5) {
+        const flecha = icono(pct > 0 ? 'ti-arrow-up-right' : 'ti-arrow-down-right', pct > 0 ? 'mejora' : 'empeora');
+        flecha.title = `${pct > 0 ? 'Mejora' : 'Empeora'} un ${Math.abs(pct).toFixed(1).replace('.', ',')} % respecto a la toma anterior`;
+        caja.appendChild(flecha);
+      }
+      caja.title = 'Última toma: ' + aFecha(ultima.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+      celda(caja, 'col-test');
+    }
+    cuerpo.appendChild(tr);
+  }
+  $('leyenda-plantilla').textContent = 'Último resultado de cada test. La flecha compara con la toma anterior: verde si mejora, roja si empeora.';
+}
+
+// VISTA 3 · Cargas: semana, agudo:crónico y las 4 últimas semanas
+function pintarPlantillaCargas(p) {
+  const etiquetas = prepararTabla([['#'], ['Jugador'], ['Carga 7 días', 'numero'], ['A:C'], ['Últimas 4 semanas']]);
+  const cuerpo = $('tabla-estado').querySelector('tbody');
+  const maximo = Math.max(1, ...p.filas.flatMap((f) => f.semanas));
+  for (const f of p.filas) {
+    const alto = !f.lesion && f.acwr != null && f.acwr > UMBRALES.acwrAlto;
+    const { tr, celda } = filaJugador(f, etiquetas, alto ? 1 : 0);
+    celda(f.carga7 ? f.carga7.toLocaleString('es-ES') + ' UA' : '–', 'numero');
+    if (f.lesion) celda(estadoIcono('Lesionado', 'nada', 'ti-first-aid-kit'));
+    else if (f.acwr == null) celda('–', 'suave');
+    else celda(etiqueta(f.acwr.toFixed(2).replace('.', ','),
+      f.acwr > UMBRALES.acwrAlto ? 'alto' : (f.acwr > UMBRALES.acwrMedio || f.acwr < 0.8) ? 'medio' : 'bien'));
+    const barras = crear('span', 'mini-semanas');
+    f.semanas.forEach((v, n) => {
+      const b = crear('span', 'mini-barra' + (n === 3 ? ' actual' : ''));
+      b.style.setProperty('--alto', Math.max(6, Math.round((v / maximo) * 100)) + '%');
+      b.title = (n === 3 ? 'Esta semana' : `Hace ${3 - n} ${3 - n === 1 ? 'semana' : 'semanas'}`) + `: ${v.toLocaleString('es-ES')} UA`;
+      barras.appendChild(b);
+    });
+    celda(barras);
+    cuerpo.appendChild(tr);
+  }
+  $('leyenda-plantilla').textContent = (p.hayHistorial ? '' : `El A:C necesita 3 semanas de datos (ahora hay ${p.diasDeDatos} días). `) +
+    'Carga = RPE × minutos. A:C = carga de esta semana ÷ media de las 4 últimas: verde entre 0,8 y 1,3, amarillo fuera de ese rango, rojo por encima de 1,5.';
 }
 
 // Estado de cada jugador del equipo hoy: lesión, wellness y carga.
@@ -1690,149 +1907,26 @@ async function calcularEstadoEquipo(idEquipo) {
 
     // Carga = RPE × minutos de cada sesión (las que tienen los dos datos)
     let carga7 = 0, carga28 = 0;
+    const semanas = [0, 0, 0, 0];   // carga de cada una de las últimas 4 semanas (la última es la actual)
     for (const c of cargas.data) {
       if (c.dni !== j.dni || c.rpe == null || c.minutos == null) continue;
       const carga = c.rpe * c.minutos;
       carga28 += carga;
       if (c.sesion.fecha >= hace7) carga7 += carga;
+      const hace = diasEntre(c.sesion.fecha, hoyISO);
+      if (hace >= 0 && hace < 28) semanas[3 - Math.floor(hace / 7)] += carga;
     }
     const cronica = carga28 / 4;   // media semanal de las últimas 4 semanas
     const acwr = hayHistorial && cronica > 0 ? carga7 / cronica : null;
 
-    return { ...j, lesion: lesionPorDni.get(j.dni), wellness: w, hooper, carga7, acwr };
+    return { ...j, lesion: lesionPorDni.get(j.dni), wellness: w, hooper, carga7, acwr, semanas };
   });
 
   return { filas, hoyISO, hayHistorial, diasDeDatos };
 }
 
-function pintarCifras(filas) {
-  const total = filas.length;
-  const lesionados = filas.filter((f) => f.lesion).length;
-  const respondidos = filas.filter((f) => f.wellness).length;
-
-  $('cifra-plantilla').textContent = total;
-  $('cifra-disponibles').textContent = total - lesionados;
-  $('nota-disponibles').textContent = total ? `de ${total}` : '';
-  $('cifra-lesionados').textContent = lesionados;
-  $('cifra-wellness').textContent = total ? `${respondidos}/${total}` : '–';
-}
-
-function pintarAvisos(filas, hoyISO, hayHistorial, diasDeDatos) {
-  const lista = $('lista-avisos');
-  lista.innerHTML = '';
-
-  const avisar = (nivel, texto, detalle) => {
-    const li = crear('li', nivel, texto);   // nivel: 'alto' (rojo), 'medio' (ámbar), 'bien' (verde)
-    if (detalle) li.appendChild(crear('span', 'detalle', detalle));
-    lista.appendChild(li);
-  };
-
-  if (filas.length === 0) {
-    avisar('medio', 'Todavía no hay jugadores en este equipo.', 'Pulsa «+ Dar de alta».');
-    return;
-  }
-
-  // Wellness preocupante (rojo)
-  for (const f of filas) {
-    if (!f.wellness) continue;
-    const w = f.wellness;
-    const malos = [
-      ['sueño', w.sueno], ['fatiga', w.fatiga], ['dolor muscular', w.dolor_muscular], ['estrés', w.estres]
-    ].filter(([, valor]) => valor >= UMBRALES.itemMalo).map(([nombre]) => nombre);
-
-    if (f.hooper >= UMBRALES.hooperAlto || malos.length) {
-      avisar('alto', `${f.nombre_apellidos}: wellness bajo hoy (Hooper ${f.hooper}).`,
-        malos.length ? 'Valores altos en ' + malos.join(', ') + '.' : null);
-    }
-  }
-
-  // Carga que sube demasiado deprisa (rojo)
-  for (const f of filas) {
-    if (!f.lesion && f.acwr != null && f.acwr > UMBRALES.acwrAlto) {
-      avisar('alto', `${f.nombre_apellidos}: la carga ha subido mucho esta semana (A:C ${f.acwr.toFixed(2)}).`,
-        'Valora reducir la carga en los próximos días.');
-    }
-  }
-
-  // Lesionados (ámbar)
-  for (const f of filas) {
-    if (!f.lesion) continue;
-    const dias = diasEntre(f.lesion.fecha_lesion, hoyISO);
-    avisar('medio', `${f.nombre_apellidos} sigue lesionado/a (${dias} ${dias === 1 ? 'día' : 'días'}).`,
-      [f.lesion.zona_corporal, f.lesion.tipo].filter(Boolean).join(' · '));
-  }
-
-  // Quién no ha rellenado el wellness hoy (ámbar)
-  const sinWellness = filas.filter((f) => !f.wellness).map((f) => f.nombre_apellidos);
-  if (sinWellness.length) {
-    avisar('medio', `${sinWellness.length} ${sinWellness.length === 1 ? 'jugador no ha' : 'jugadores no han'} rellenado el wellness hoy.`,
-      sinWellness.join(', '));
-  }
-
-  if (!hayHistorial) {
-    const faltan = UMBRALES.diasHistorial - diasDeDatos;
-    avisar('medio', 'El ratio agudo:crónico aún no se puede calcular.',
-      `Hacen falta ${UMBRALES.diasHistorial} días con RPE y minutos apuntados; faltan ${faltan}.`);
-  }
-
-  if (!lista.children.length) avisar('bien', 'Todo en orden: sin avisos para hoy.');
-}
-
-function pintarTablaEstado(filas) {
-  const cuerpo = $('tabla-estado').querySelector('tbody');
-  cuerpo.innerHTML = '';
-
-  for (const f of filas) {
-    const tr = document.createElement('tr');
-    // En el móvil cada fila se ve como una tarjeta: "data-etiqueta" pone el nombre del dato
-    const etiquetas = ['#', 'Jugador', 'Estado', 'Wellness', 'Carga 7 días', 'A:C', ''];
-    const celda = (contenido, clase) => {
-      const td = crear('td', clase);
-      td.dataset.etiqueta = etiquetas[tr.children.length];
-      if (contenido instanceof Node) td.appendChild(contenido);
-      else td.textContent = contenido;
-      tr.appendChild(td);
-    };
-
-    celda(crear('span', 'dorsal', f.dorsal ?? '–'));
-
-    const quien = crear('div');
-    const edad = calcularEdad(f.fecha_nacimiento);
-    quien.append(crear('span', 'jugador-nombre', f.nombre_apellidos),
-      crear('span', 'jugador-datos', [f.posicion, edad != null ? edad + ' años' : null].filter(Boolean).join(' · ') || '—'));
-    celda(quien);
-
-    celda(f.lesion ? etiqueta('Lesionado', 'alto') : etiqueta('Disponible', 'bien'));
-
-    if (f.hooper == null) celda(etiqueta('Sin responder', 'nada'));
-    else celda(etiqueta(String(f.hooper),
-      f.hooper >= UMBRALES.hooperAlto ? 'alto' : f.hooper >= UMBRALES.hooperMedio ? 'medio' : 'bien'));
-
-    celda(f.carga7 ? f.carga7.toLocaleString('es-ES') : '–', 'numero');
-
-    // Si está lesionado no entrena con el grupo: el ratio no tiene sentido
-    if (f.acwr == null || f.lesion) celda('–');
-    else celda(etiqueta(f.acwr.toFixed(2).replace('.', ','),
-      f.acwr > UMBRALES.acwrAlto ? 'alto'
-        : (f.acwr > UMBRALES.acwrMedio || f.acwr < 0.8) ? 'medio' : 'bien'));
-
-    const borrar = crear('button', 'icono-boton', '✕');
-    borrar.type = 'button';
-    borrar.title = 'Borrar jugador';
-    borrar.addEventListener('click', () => borrarJugador(f));
-    celda(borrar);
-
-    cuerpo.appendChild(tr);
-  }
-
-  $('tabla-estado').hidden = filas.length === 0;
-  $('sin-plantilla').hidden = filas.length > 0;
-}
-
 function pintarErrorPlantilla(error) {
-  const lista = $('lista-avisos');
-  lista.innerHTML = '';
-  lista.appendChild(crear('li', 'alto', 'No se han podido cargar los datos. ' + explicarError(error)));
+  mensaje('mensaje-plantilla', 'No se han podido cargar los datos. ' + explicarError(error));
 }
 
 // Alta de jugador (ventana)

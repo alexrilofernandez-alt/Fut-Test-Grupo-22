@@ -1611,3 +1611,58 @@ button.cuestionario { grid-template-columns: auto 1fr; align-items: center; colu
 @media (min-width: 1200px) and (max-height: 760px) {
   #seccion-inicio .cal-leyenda { display: flex; }
 }
+
+/* =====================================================================
+   PLANTILLA: una tabla con tres vistas (Estado, Test, Cargas)
+   Los avisos van en la propia fila de cada jugador.
+   ===================================================================== */
+.resumen-plantilla { margin: .15rem 0 0; font-size: .85rem; }
+#boton-nuevo-jugador .ti { vertical-align: -2px; margin-right: .2rem; }
+.vistas-plantilla { max-width: 460px; }
+.vistas-plantilla .ti { font-size: 1.05rem; vertical-align: -2px; margin-right: .25rem; }
+.tarjeta-plantilla { padding: .6rem .9rem .9rem; }
+.tabla-plantilla { width: 100%; border-collapse: collapse; }
+.tabla-plantilla th { text-align: left; font-size: .76rem; color: var(--texto-suave); font-weight: 700; padding: .6rem .55rem; border-bottom: 1px solid var(--borde); white-space: nowrap; }
+.tabla-plantilla td { padding: .55rem .55rem; border-bottom: 1px solid var(--borde); vertical-align: middle; }
+.tabla-plantilla tbody tr { transition: background .15s; }
+.tabla-plantilla tbody tr:hover { background: rgba(59, 130, 246, .06); }
+.tabla-plantilla tr.con-aviso td:first-child { box-shadow: inset 3px 0 0 var(--alto); }
+.tabla-plantilla .quien { display: grid; gap: .1rem; min-width: 0; }
+.tabla-plantilla .etiqueta { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
+.tabla-plantilla .etiqueta .ti { font-size: .95rem; }
+.marca-aviso {
+  display: inline-grid; place-items: center; min-width: 1.15rem; height: 1.15rem; margin-left: .4rem; padding: 0 .25rem;
+  border-radius: 99px; background: var(--alto); color: #fff; font-size: .68rem; font-weight: 800; vertical-align: 2px;
+}
+.tabla-plantilla .col-acciones { width: 2rem; text-align: right; }
+.tabla-plantilla .col-test { text-align: center; white-space: nowrap; }
+.valor-test { display: inline-flex; align-items: center; gap: .15rem; font-weight: 700; color: var(--texto-fuerte); font-variant-numeric: tabular-nums; }
+.valor-test .mejora { color: var(--bien); }
+.valor-test .empeora { color: var(--alto); }
+.mini-semanas { display: inline-flex; align-items: flex-end; gap: 4px; height: 30px; }
+.mini-barra { width: 14px; height: var(--alto); border-radius: 4px 4px 2px 2px; background: rgba(96, 165, 250, .45); }
+.mini-barra.actual { background: linear-gradient(180deg, #60a5fa, #1d4ed8); }
+.leyenda-plantilla { margin: .8rem .2rem 0; font-size: .78rem; color: var(--texto-suave); }
+#tabla-estado[data-vista="test"] th.col-test { font-size: .72rem; }
+
+@media (max-width: 600px) {
+  /* Cada jugador, una tarjeta: dorsal y nombre arriba; sus datos debajo, en fichas */
+  #tabla-estado.tabla-plantilla tr {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .6rem;
+    grid-template-areas: none; grid-template-columns: none;
+  }
+  #tabla-estado.tabla-plantilla td { grid-area: auto !important; }
+  #tabla-estado.tabla-plantilla td:nth-child(1) { flex: none; }
+  #tabla-estado.tabla-plantilla td:nth-child(2) { flex: 1 1 60%; min-width: 0; }
+  #tabla-estado.tabla-plantilla td.col-acciones { flex: none; order: 1; }
+  #tabla-estado.tabla-plantilla td:nth-child(n+3):not(.col-acciones) {
+    flex: 1 1 40%; display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; font-size: .85rem;
+    padding-top: .45rem; border-top: 1px solid var(--borde); order: 2;
+  }
+  #tabla-estado.tabla-plantilla[data-vista="test"] td:nth-child(n+3) { flex-basis: 28%; }
+  #tabla-estado.tabla-plantilla td:nth-child(n+3)::before { content: attr(data-etiqueta); }
+  #tabla-estado.tabla-plantilla td.col-acciones::before { content: none; }
+  #tabla-estado.tabla-plantilla tr.con-aviso { border-color: rgba(248, 113, 113, .45); }
+  #tabla-estado.tabla-plantilla tr.con-aviso td:first-child { box-shadow: none; }
+  .vistas-plantilla { max-width: none; }
+}

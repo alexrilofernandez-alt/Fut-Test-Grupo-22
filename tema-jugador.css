@@ -559,3 +559,15 @@ body:is(.modo-jugador, .login-jugador) .punto.prevista {
 body:is(.modo-jugador, .login-jugador) .icono-cuestionario {
   background: rgba(43, 170, 76, .15);
 }
+
+body:is(.modo-jugador, .login-jugador) .tabla-plantilla tbody tr:hover {
+  background: rgba(43, 170, 76, .06);
+}
+
+body:is(.modo-jugador, .login-jugador) .mini-barra {
+  background: rgba(47, 195, 75, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) .mini-barra.actual {
+  background: linear-gradient(180deg, #2fc34b, #2b804b);
+}

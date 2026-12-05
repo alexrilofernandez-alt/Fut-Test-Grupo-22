@@ -309,59 +309,28 @@
         <div class="titulo-seccion">
           <div>
             <h2>Plantilla</h2>
-            <p class="suave" id="fecha-hoy"></p>
+            <p class="suave resumen-plantilla" id="resumen-plantilla"></p>
           </div>
-          <button id="boton-nuevo-jugador" class="boton">+ Dar de alta</button>
+          <button id="boton-nuevo-jugador" class="boton"><i class="ti ti-user-plus" aria-hidden="true"></i> Dar de alta</button>
         </div>
 
-        <div class="cifras">
-          <div class="cifra">
-            <span class="cifra-titulo">Plantilla</span>
-            <span class="cifra-valor" id="cifra-plantilla">–</span>
-            <span class="cifra-nota">jugadores</span>
-          </div>
-          <div class="cifra">
-            <span class="cifra-titulo">Disponibles</span>
-            <span class="cifra-valor" id="cifra-disponibles">–</span>
-            <span class="cifra-nota" id="nota-disponibles"></span>
-          </div>
-          <div class="cifra">
-            <span class="cifra-titulo">Lesionados</span>
-            <span class="cifra-valor" id="cifra-lesionados">–</span>
-            <span class="cifra-nota">sin alta</span>
-          </div>
-          <div class="cifra">
-            <span class="cifra-titulo">Wellness hoy</span>
-            <span class="cifra-valor" id="cifra-wellness">–</span>
-            <span class="cifra-nota">han respondido</span>
-          </div>
+        <!-- Tres vistas de la misma tabla de jugadores -->
+        <div class="segmentado vistas-plantilla" id="vistas-plantilla" role="radiogroup" aria-label="Vista de la plantilla">
+          <label><input type="radio" name="vista-plantilla" value="general" checked><span><i class="ti ti-heart-rate-monitor" aria-hidden="true"></i> Estado</span></label>
+          <label><input type="radio" name="vista-plantilla" value="test"><span><i class="ti ti-chart-bar" aria-hidden="true"></i> Test</span></label>
+          <label><input type="radio" name="vista-plantilla" value="cargas"><span><i class="ti ti-gauge" aria-hidden="true"></i> Cargas</span></label>
         </div>
 
-        <div class="tarjeta">
-          <h3>Avisos</h3>
-          <ul id="lista-avisos" class="lista-avisos"></ul>
-        </div>
-
-        <div class="tarjeta">
-          <h3>Estado de la plantilla</h3>
-          <p class="ayuda">
-            <strong>Wellness</strong>: índice de Hooper de hoy (sueño + fatiga + dolor + estrés; 4 = muy bien, 28 = muy mal).
-            <strong>Carga 7 días</strong>: suma de RPE × minutos.
-            <strong>A:C</strong> (agudo:crónico): carga de esta semana ÷ media semanal de las últimas 4; por encima de 1,5 aumenta el riesgo de lesión.
-          </p>
+        <div class="tarjeta tarjeta-plantilla">
           <div class="tabla-contenedor">
-            <table id="tabla-estado">
-              <thead>
-                <tr>
-                  <th>#</th><th>Jugador</th><th>Estado</th>
-                  <th>Wellness</th><th>Carga 7 días</th><th>A:C</th><th></th>
-                </tr>
-              </thead>
+            <table id="tabla-estado" class="tabla-plantilla">
+              <thead></thead>
               <tbody></tbody>
             </table>
           </div>
+          <p class="leyenda-plantilla" id="leyenda-plantilla"></p>
           <p id="sin-plantilla" class="ayuda" hidden>
-            Este equipo todavía no tiene jugadores. Pulsa «+ Dar de alta».
+            Este equipo todavía no tiene jugadores. Pulsa «Dar de alta».
           </p>
           <p class="mensaje" id="mensaje-plantilla"></p>
         </div>
