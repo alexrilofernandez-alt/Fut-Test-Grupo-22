@@ -275,8 +275,8 @@
         "Nombre de la tarea"
       ],
       "foranea": [],
-      "x": 510,
-      "y": 1260
+      "x": 1650,
+      "y": 290
     },
     {
       "id": "emxtecn1ca01",
@@ -291,8 +291,8 @@
         "Nombre de la tarea"
       ],
       "foranea": [],
-      "x": 1270,
-      "y": 1260
+      "x": 510,
+      "y": 1000
     }
   ],
   "correspondencias": [
@@ -722,8 +722,8 @@
         "ID sesión",
         "Nombre de la tarea"
       ],
-      "x": 700,
-      "y": 1120,
+      "x": 1270,
+      "y": 330,
       "conexiones": [
         {
           "entidad": "emwysfydx2i4",
@@ -757,8 +757,8 @@
         "ID sesión",
         "Nombre de la tarea"
       ],
-      "x": 1080,
-      "y": 1120,
+      "x": 700,
+      "y": 1000,
       "conexiones": [
         {
           "entidad": "emwysfydx2i4",
