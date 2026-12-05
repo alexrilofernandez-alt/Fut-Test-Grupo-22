@@ -41,7 +41,16 @@ body:is(.modo-jugador, .login-jugador) ::selection {
 }
 
 body:is(.modo-jugador, .login-jugador) .logo {
+  background: linear-gradient(145deg, var(--azul-vivo), #268248);
   box-shadow: 0 6px 18px -6px rgba(50, 171, 42, .8);
+}
+
+body:is(.modo-jugador, .login-jugador) .logo-dibujo circle {
+  stroke: #ecfdf0;
+}
+
+body:is(.modo-jugador, .login-jugador) .logo-dibujo .logo-balon {
+  fill: #ecfdf0;
 }
 
 body:is(.modo-jugador, .login-jugador) .nombre-equipo {
@@ -476,4 +485,73 @@ body:is(.modo-jugador, .login-jugador) .dia-w {
 
 body:is(.modo-jugador, .login-jugador) .readap-sesion {
   background: rgba(6, 26, 13, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) .ficha-tarea {
+  background: rgba(6, 26, 13, .28);
+  border: 1px solid rgba(68, 212, 91, .18);
+}
+
+body:is(.modo-jugador, .login-jugador) .ficha-tarea:hover {
+  background: rgba(6, 26, 13, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) .ficha-tarea.fuerza .ficha-icono {
+  background: linear-gradient(145deg, #2baa4c, #2b804b);
+}
+
+body:is(.modo-jugador, .login-jugador) .ficha-tarea.resistencia .ficha-icono {
+  background: linear-gradient(145deg, #43942a, #288618);
+}
+
+body:is(.modo-jugador, .login-jugador) .ficha-tarea.salto .ficha-icono {
+  background: linear-gradient(145deg, #41cfbf, #318183);
+}
+
+body:is(.modo-jugador, .login-jugador) .ficha-tarea.cambio_direccion .ficha-icono {
+  background: linear-gradient(145deg, #2fc34b, #387c68);
+}
+
+body:is(.modo-jugador, .login-jugador) .ficha-tarea.sprint .ficha-icono {
+  background: linear-gradient(145deg, #3ccc8a, #306454);
+}
+
+body:is(.modo-jugador, .login-jugador) .ficha-num {
+  color: #c4f9ce;
+}
+
+body:is(.modo-jugador, .login-jugador) .datos-sesion {
+  color: #d3fbde;
+}
+
+body:is(.modo-jugador, .login-jugador) .anillo-fondo {
+  stroke: rgba(51, 212, 99, .18);
+}
+
+body:is(.modo-jugador, .login-jugador) .barra-carga {
+  background: linear-gradient(180deg, #2fc34b, #2b804b);
+}
+
+body:is(.modo-jugador, .login-jugador) .barra-carga.partido {
+  background: linear-gradient(180deg, #50d48d, #359c7c);
+}
+
+body:is(.modo-jugador, .login-jugador) .barra-carga.prevista {
+  border: 2px dashed rgba(68, 212, 91, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) .barra-carga.vacia {
+  background: rgba(51, 212, 99, .12);
+}
+
+body:is(.modo-jugador, .login-jugador) .punto.entreno {
+  background: #2baa4c;
+}
+
+body:is(.modo-jugador, .login-jugador) .punto.partido {
+  background: #36b885;
+}
+
+body:is(.modo-jugador, .login-jugador) .punto.prevista {
+  border: 2px dashed rgba(68, 212, 91, .6);
 }
