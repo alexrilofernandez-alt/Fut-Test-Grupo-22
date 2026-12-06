@@ -8,9 +8,14 @@
 // Partes:
 //   1. Batería de test de serie (se añade sola al catálogo si falta)
 //   2. Cargar datos: jugadores, resultados y tomas
-//   3. Apuntar resultados (tabla rápida, una fila por jugador)
-//   4. Vista «Por test»: tabla, ranking y evolución
+//   3. Apuntar resultados (tabla rápida, una fila por jugador; avisa de
+//      valores imposibles)
+//   4. Pantalla de cada test: ranking con la referencia de su edad,
+//      evolución, antes/después («mejora real o ruido») y tabla
 //   5. Gráficas (SVG hecho a mano, sin librerías)
+//   6-8. Cálculos, ficha del jugador e informe en PDF
+// La portada «Equipo» (riesgo y mapa de calor) está en riesgo.js y las
+// referencias científicas en referencias.js.
 // =====================================================================
 
 // ---------------------------------------------------------------------
@@ -126,7 +131,7 @@ async function prepararTest(idEquipo = estado.equipoActual) {
 
   const [catalogo, jugadores, resultados, sesiones] = await Promise.all([
     db.from('test').select('*').order('nombre_test'),
-    db.from('jugador').select('dni, nombre_apellidos, dorsal, posicion, peso_kg').eq('id_equipo', idEquipo).order('dorsal'),
+    db.from('jugador').select('dni, nombre_apellidos, dorsal, posicion, peso_kg, fecha_nacimiento').eq('id_equipo', idEquipo).order('dorsal'),
     db.from('resultado')
       .select('dni, nombre_test, id_sesion, parametro, lado, resultado, unidad_medida, sesion!inner(fecha, id_equipo)')
       .eq('sesion.id_equipo', idEquipo),
@@ -148,6 +153,7 @@ async function prepararTest(idEquipo = estado.equipoActual) {
   };
   estado.test.tomas = agruparTomas(resultados.data);
   estado.test.idEquipo = idEquipo;
+  estado.test.riesgo = null;   // se vuelve a calcular al abrir la portada o una ficha (riesgo.js)
   if (!estado.test.elegido) estado.test.elegido = 'CMJ';
   return null;
 }
@@ -170,6 +176,8 @@ function agruparTomas(filas) {
     // Valor principal: el del primer parámetro (media de los dos lados si se mide cada lado)
     const vals = def.lados.map((l) => t.valores[`${principal}|${l}`]).filter((v) => v != null);
     t.valor = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    // ¿Algún valor imposible? (referencias.js) Entonces no se usa en los análisis
+    t.sospechosa = typeof valorPosible === 'function' && Object.values(t.valores).some((v) => !valorPosible(t.test, v));
   }
   return tomas.sort((a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0);
 }
@@ -178,7 +186,7 @@ function agruparTomas(filas) {
 function tomasPorJugador(nombreTest) {
   const porDni = new Map();
   for (const t of estado.test.tomas) {
-    if (t.test !== nombreTest || t.valor == null) continue;
+    if (t.test !== nombreTest || t.valor == null || t.sospechosa) continue;
     if (!porDni.has(t.dni)) porDni.set(t.dni, []);
     porDni.get(t.dni).push(t);
   }
@@ -186,7 +194,7 @@ function tomasPorJugador(nombreTest) {
 }
 
 // ---------------------------------------------------------------------
-// Sub-pestañas: Por test · Antes / después · Por jugador · Equipo
+// Sub-pestañas: Equipo (portada) · Jugador · Test
 // ---------------------------------------------------------------------
 for (const input of document.querySelectorAll('#subpestanas-test input')) {
   input.addEventListener('change', () => {
@@ -331,22 +339,6 @@ function tituloInfo(cont, titulo, texto, paraImprimir = false) {
   return h;
 }
 
-// Chips para elegir test (los que tienen datos, más destacados)
-function selectorTests(alElegir) {
-  const fila = crear('div', 'chips-test');
-  const conDatos = new Set(estado.test.tomas.map((t) => t.test));
-  const nombres = [...new Set([...BATERIA.map((t) => t.nombre), ...estado.test.catalogo.map((t) => t.nombre_test)])];
-  for (const nombre of nombres) {
-    const chip = crear('button', 'chip-test', nombre);
-    chip.type = 'button';
-    chip.classList.toggle('activo', nombre === estado.test.elegido);
-    chip.classList.toggle('sin-datos', !conDatos.has(nombre));
-    chip.addEventListener('click', () => { estado.test.elegido = nombre; alElegir(); });
-    fila.appendChild(chip);
-  }
-  return fila;
-}
-
 // ---------------------------------------------------------------------
 // 3. APUNTAR RESULTADOS
 // ---------------------------------------------------------------------
@@ -482,6 +474,7 @@ function pintarTablaApuntar() {
       const previo = guardados.get(`${j.dni}|${c.p}|${c.l}`);
       if (previo != null) { input.value = previo; input.dataset.previo = previo; }
       input.setAttribute('aria-label', `${j.nombre_apellidos} ${c.p} ${c.l}`);
+      input.addEventListener('input', () => revisarValorApuntado(input, def));
       td.appendChild(input);
       tr.appendChild(td);
     }
@@ -491,6 +484,18 @@ function pintarTablaApuntar() {
   const caja = $('apuntar-tabla');
   caja.innerHTML = '';
   caja.appendChild(tabla);
+  mensaje('mensaje-apuntar', '');
+  for (const input of tabla.querySelectorAll('input')) if (input.value !== '') revisarValorApuntado(input, def);
+}
+
+// Marca en rojo un valor imposible (referencias.js) y avisa debajo de la tabla
+function revisarValorApuntado(input, def) {
+  const v = input.value === '' ? null : Number(input.value.replace(',', '.'));
+  const malo = v != null && !valorPosible(def.nombre, v);
+  input.classList.toggle('valor-raro', malo);
+  input.title = malo ? `¿Seguro? Lo normal en ${def.nombre} es ${rangoTexto(def.nombre)}` : '';
+  const malos = $('apuntar-tabla').querySelectorAll('input.valor-raro').length;
+  mensaje('mensaje-apuntar', malos ? `${malos} ${malos === 1 ? 'valor parece' : 'valores parecen'} mal apuntado${malos === 1 ? '' : 's'} (lo normal: ${rangoTexto(def.nombre)}). Revísalo: si lo guardas, no se usará en los análisis.` : '', 'aviso');
 }
 
 $('form-apuntar').addEventListener('submit', async (e) => {
@@ -565,24 +570,37 @@ function pintarPorTest(caja) {
   const antes = crear('span', 'antetitulo');
   antes.append(icono(ic), document.createTextNode(' ' + tipo));
   titulo.append(antes, crear('h2', null, def.nombre));
-  const apuntar = crear('button', 'boton', ' Añadir resultados');
+  const apuntar = crear('button', 'boton', ' Apuntar');
   apuntar.prepend(icono('ti-plus'));
   apuntar.type = 'button';
   apuntar.addEventListener('click', () => abrirApuntar(def.nombre));
   cab.append(volver, titulo, apuntar);
   caja.appendChild(cab);
 
-  // Descripción corta: qué mide, cómo se hace y material
-  const info = crear('div', 'tarjeta ficha-test abierta');
-  if (def.objetivo) info.appendChild(crear('p', 'ficha-objetivo', def.objetivo));
-  if (def.explicacion) info.appendChild(crear('p', 'ayuda', def.explicacion));
-  const extra = crear('p', 'datos-iconos');
-  if (def.material) extra.append(icono('ti-tool'), document.createTextNode(' ' + def.material));
-  extra.append(icono(def.mas_es_mejor ? 'ti-arrow-up' : 'ti-arrow-down'), document.createTextNode(def.mas_es_mejor ? ' Más es mejor' : ' Menos es mejor'));
-  info.appendChild(extra);
-  caja.appendChild(info);
+  // Qué mide en una línea; cómo se hace y el material, detrás de ⓘ
+  const fichaCorta = crear('div', 'ficha-test-corta');
+  const linea = crear('p', 'ficha-objetivo');
+  linea.append(icono(def.mas_es_mejor ? 'ti-arrow-up' : 'ti-arrow-down'),
+    document.createTextNode(' ' + (def.objetivo ?? def.nombre) + (def.mas_es_mejor ? ' Más es mejor.' : ' Menos es mejor.')));
+  const detalle = [def.explicacion, def.material ? 'Material: ' + def.material + '.' : null].filter(Boolean).join(' ');
+  if (detalle) {
+    const [b, t] = info(detalle, 'Cómo se hace');
+    linea.appendChild(b);
+    fichaCorta.append(linea, t);
+  } else fichaCorta.appendChild(linea);
+  caja.appendChild(fichaCorta);
 
   const porDni = tomasPorJugador(def.nombre);
+  const raros = estado.test.tomas.filter((t) => t.test === def.nombre && t.sospechosa);
+  if (raros.length) {
+    const aviso = crear('p', 'aviso-raros');
+    aviso.append(icono('ti-alert-triangle'), document.createTextNode(` ${raros.length} ${raros.length === 1 ? 'valor parece mal apuntado' : 'valores parecen mal apuntados'} (fuera de ${rangoTexto(def.nombre)}) y no se usa${raros.length === 1 ? '' : 'n'}. `));
+    const corregir = crear('button', 'enlace-texto', 'Corregir');
+    corregir.type = 'button';
+    corregir.addEventListener('click', () => abrirApuntar(def.nombre, raros[0].id_sesion));
+    aviso.appendChild(corregir);
+    caja.appendChild(aviso);
+  }
   if (!porDni.size) {
     const boton = crear('button', 'boton', ` Apuntar ${def.nombre}`);
     boton.prepend(icono('ti-pencil-plus'));
@@ -597,28 +615,38 @@ function pintarPorTest(caja) {
     const tomas = porDni.get(j.dni) ?? [];
     const ultima = tomas.at(-1);
     const anterior = tomas.at(-2);
-    return { j, ultima, anterior, cambio: ultima && anterior ? mejoraPct(anterior.valor, ultima.valor, def) : null };
+    return { j, ultima, anterior, cambio: ultima && anterior ? mejoraPct(anterior.valor, ultima.valor, def) : null,
+      ref: ultima ? compararConReferencia(ultima.valor, def.nombre, categoriaJugador(j, ultima.fecha)) : null };
   }).filter((f) => f.ultima);
   filas.sort((a, b) => def.mas_es_mejor ? b.ultima.valor - a.ultima.valor : a.ultima.valor - b.ultima.valor);
   const media = filas.reduce((s, f) => s + f.ultima.valor, 0) / filas.length;
+
+  // Referencia de la categoría más habitual del equipo
+  const cats = filas.map((f) => categoriaJugador(f.j, f.ultima.fecha)).filter(Boolean);
+  const catEquipo = cats.sort((a, b) => cats.filter((c) => c === b).length - cats.filter((c) => c === a).length)[0];
+  const ref = referenciaTest(def.nombre, catEquipo);
 
   // Cifras rápidas
   const cifras = crear('div', 'cifras');
   const mejor = filas[0];
   cifras.append(
     cifraTest('Media del equipo', conUnidad(media, def), `${filas.length} jugadores con datos`),
-    cifraTest('Mejor marca', conUnidad(mejor.ultima.valor, def), mejor.j.nombre_apellidos, true),
-    cifraTest('Tomas', new Set(estado.test.tomas.filter((t) => t.test === def.nombre).map((t) => t.id_sesion)).size,
-      'sesiones con este test')
+    cifraTest('Mejor marca', conUnidad(mejor.ultima.valor, def), mejor.j.nombre_apellidos, true)
   );
+  if (ref) {
+    const enMedia = filas.filter((f) => f.ref && f.ref.nivel !== 'debajo').length;
+    cifras.appendChild(ref.sd != null || ref.bandas
+      ? cifraTest('Su edad', `${enMedia}/${filas.length}`, `en la media o por encima de ${NOMBRES_CATEGORIA[catEquipo]} (${citaCorta(ref.fuente)})`, true)
+      : cifraTest('Su edad', conUnidad(ref.media, def), `media de ${NOMBRES_CATEGORIA[catEquipo]} (${citaCorta(ref.fuente)})`, true));
+  }
   caja.appendChild(cifras);
 
-  // Ranking + evolución, lado a lado en ordenador
+  // Ranking (con la referencia de su edad) + evolución
   const graficas = crear('div', 'rejilla-graficas');
   const ranking = crear('div', 'tarjeta grafica');
-  tituloInfo(ranking, 'Ranking', `Última toma de cada jugador. La línea es la media (${conUnidad(media, def)}). ${def.mas_es_mejor ? 'Más es mejor.' : 'Menos es mejor.'}`);
-  ranking.append(
-    graficaRanking(filas.map((f) => ({ etiqueta: f.j.nombre_apellidos, valor: f.ultima.valor })), media, def));
+  tituloInfo(ranking, 'Ranking', `Última toma de cada jugador. Línea discontinua: media del equipo (${conUnidad(media, def)}).` +
+    (ref ? ` Franja: ${ref.sd != null ? 'zona media' : 'media'} de ${NOMBRES_CATEGORIA[catEquipo]} (${citaCorta(ref.fuente)}). ${ref.nota ?? ''}` : ' Este test no tiene una referencia fiable para su edad: se compara con el equipo.'));
+  ranking.append(graficaRanking(filas.map((f) => ({ etiqueta: f.j.nombre_apellidos, valor: f.ultima.valor })), media, def, ref));
   graficas.appendChild(ranking);
 
   const evolucion = crear('div', 'tarjeta grafica');
@@ -641,22 +669,28 @@ function pintarPorTest(caja) {
   graficas.appendChild(evolucion);
   caja.appendChild(graficas);
 
+  // Antes y después (si hay al menos dos tomas)
+  const ad = bloqueAntesDespues(def);
+  if (ad) caja.appendChild(ad);
+
   // Tabla
   const tarjeta = crear('div', 'tarjeta tabla-contenedor');
   const tabla = document.createElement('table');
   tabla.className = 'tabla-test';
-  tabla.innerHTML = `<thead><tr><th>#</th><th>Jugador</th><th class="numero">Última</th><th class="numero">Anterior</th><th class="numero">Cambio</th></tr></thead>`;
+  tabla.innerHTML = `<thead><tr><th>#</th><th>Jugador</th><th class="numero">Última</th><th class="numero">Cambio</th>${ref ? '<th>Su edad</th>' : ''}</tr></thead>`;
   const tbody = document.createElement('tbody');
   filas.forEach((f, i) => {
     const tr = document.createElement('tr');
     tr.appendChild(crear('td', 'puesto', i + 1));
     const nombre = crear('td');
-    nombre.append(crear('span', 'jugador-nombre', f.j.nombre_apellidos),
-      crear('span', 'jugador-datos', aFecha(f.ultima.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })));
+    const enlace = crear('button', 'enlace-jugador', f.j.nombre_apellidos);
+    enlace.type = 'button';
+    enlace.addEventListener('click', () => abrirFichaJugador(f.j.dni));
+    nombre.append(enlace, crear('span', 'jugador-datos', fechaCorta(f.ultima.fecha) + (f.anterior ? ` · antes ${conUnidad(f.anterior.valor, def)}` : '')));
     tr.appendChild(nombre);
     tr.appendChild(crear('td', 'numero', conUnidad(f.ultima.valor, def)));
-    tr.appendChild(crear('td', 'numero', f.anterior ? conUnidad(f.anterior.valor, def) : '—'));
     tr.appendChild(celdaCambio(f.cambio));
+    if (ref) tr.appendChild(celdaReferencia(f.ref));
     tbody.appendChild(tr);
   });
   tabla.appendChild(tbody);
@@ -664,8 +698,16 @@ function pintarPorTest(caja) {
   caja.appendChild(tarjeta);
 }
 
+// Celda «Su edad»: por debajo / en la media / por encima
+function celdaReferencia(c) {
+  const td = crear('td');
+  if (!c) { td.textContent = '—'; return td; }
+  td.appendChild(crear('span', 'etiqueta ' + ({ debajo: 'alto', media: 'nada', encima: 'bien' })[c.nivel], c.texto));
+  return td;
+}
+
 const ICONOS_CIFRA = { 'Media del equipo': 'ti-math-avg', 'Mejor marca': 'ti-trophy', 'Tomas': 'ti-calendar-stats',
-  'Mejoraron': 'ti-trending-up', 'Igual': 'ti-equal', 'Empeoraron': 'ti-trending-down', 'Cambio medio': 'ti-percentage' };
+  'Mejoraron': 'ti-trending-up', 'Igual': 'ti-equal', 'Empeoraron': 'ti-trending-down', 'Cambio medio': 'ti-percentage', 'Su edad': 'ti-users-group' };
 function cifraTest(titulo, valor, nota, verNota = false) {
   const c = crear('div', 'cifra');
   const t = crear('span', 'cifra-titulo', ' ' + titulo);
@@ -713,15 +755,25 @@ function conTitulo(el, contenido) {   // tooltip al pasar el ratón o mantener p
   return el;
 }
 
-// Barras horizontales ordenadas, con la media marcada
-function graficaRanking(datos, media, def) {
+// Barras horizontales ordenadas, con la media del equipo marcada y, si hay,
+// la franja de referencia de su edad (media ± 0,5 desviaciones)
+function graficaRanking(datos, media, def, ref = null) {
   const movil = esMovil();
   const fila = 30, izq = movil ? 100 : 150, der = movil ? 44 : 64, arriba = 8;
   const ancho = movil ? 360 : 640, alto = arriba + datos.length * fila + 24;
-  const max = Math.max(...datos.map((d) => d.valor), media) * 1.05;
+  const refAlto = ref ? ref.media + (ref.sd ?? 0) * 0.5 : 0;
+  const max = Math.max(...datos.map((d) => d.valor), media, refAlto) * 1.05;
   const x = (v) => izq + (v / max) * (ancho - izq - der);
   const g = svg('svg', { viewBox: `0 0 ${ancho} ${alto}`, class: 'svg-grafica', role: 'img',
     'aria-label': `Ranking de ${def.nombre}` });
+  // Franja de referencia (detrás de las barras)
+  if (ref) {
+    const desde = ref.sd != null ? ref.media - ref.sd * 0.5 : ref.media;
+    const hasta = ref.sd != null ? ref.media + ref.sd * 0.5 : ref.media;
+    if (ref.sd != null) g.appendChild(svg('rect', { x: x(desde), y: arriba - 4, width: Math.max(2, x(hasta) - x(desde)), height: alto - arriba - 18, class: 'franja-referencia' }));
+    g.appendChild(svg('line', { x1: x(ref.media), x2: x(ref.media), y1: arriba - 4, y2: alto - 18, class: 'linea-referencia' }));
+    g.appendChild(texto(x(ref.media), alto - 4, 'su edad', { class: 'eje-texto texto-referencia', 'text-anchor': 'middle' }));
+  }
   datos.forEach((d, i) => {
     const y = arriba + i * fila;
     g.appendChild(texto(izq - 10, y + fila / 2 + 4, recortar(d.etiqueta, movil ? 13 : 20), { class: 'eje-texto', 'text-anchor': 'end' }));
@@ -732,7 +784,8 @@ function graficaRanking(datos, media, def) {
   });
   const xm = x(media);
   g.appendChild(svg('line', { x1: xm, x2: xm, y1: arriba - 4, y2: alto - 18, class: 'linea-media' }));
-  g.appendChild(texto(xm, alto - 4, 'media', { class: 'eje-texto', 'text-anchor': 'middle' }));
+  const juntas = ref && Math.abs(x(ref.media) - xm) < 40;
+  g.appendChild(texto(xm, alto - 4, 'equipo', { class: 'eje-texto', 'text-anchor': juntas ? (xm < x(ref.media) ? 'end' : 'start') : 'middle' }));
   return g;
 }
 
@@ -825,13 +878,13 @@ const recortar = (txt, n) => txt.length > n ? txt.slice(0, n - 1) + '…' : txt;
 
 // Último valor de un test para un jugador (null si no tiene)
 function ultimaToma(nombreTest, dni) {
-  const tomas = estado.test.tomas.filter((t) => t.test === nombreTest && t.dni === dni && t.valor != null);
+  const tomas = estado.test.tomas.filter((t) => t.test === nombreTest && t.dni === dni && t.valor != null && !t.sospechosa);
   return tomas.at(-1) ?? null;
 }
 
 // Primera y última toma de un jugador en un test (para antes / después)
 function inicialFinal(nombreTest, dni) {
-  const tomas = estado.test.tomas.filter((t) => t.test === nombreTest && t.dni === dni && t.valor != null);
+  const tomas = estado.test.tomas.filter((t) => t.test === nombreTest && t.dni === dni && t.valor != null && !t.sospechosa);
   if (tomas.length < 2) return null;
   return { inicial: tomas[0], final: tomas.at(-1) };
 }
@@ -988,6 +1041,11 @@ const EJERCICIOS_POR_DEBILIDAD = {
 
 function recomendaciones(j) {
   const recs = [];   // { motivo, ejercicios: [] }
+  // Primero lo que tiene que ver con el riesgo de lesión
+  for (const f of (estado.test.riesgo ? perfilRiesgo(j).factores : [])) {
+    if (f.nombre.startsWith('Isquios')) recs.push({ motivo: 'Fuerza nórdica baja (riesgo de isquios)', ejercicios: ['Nórdico de isquiotibiales', 'Peso muerto rumano', 'Puente de isquios'] });
+    if (f.nombre === 'Asimetría de isquios') recs.push({ motivo: 'Una pierna más débil en el nórdico', ejercicios: ['Nórdico de isquiotibiales', 'Peso muerto rumano a una pierna'] });
+  }
   const { debiles } = fuertesYDebiles(j.dni);
   for (const d of debiles) {
     if (EJERCICIOS_POR_DEBILIDAD[d.test]) recs.push({ motivo: `${d.test} por debajo del equipo`, ejercicios: EJERCICIOS_POR_DEBILIDAD[d.test] });
@@ -1010,41 +1068,15 @@ function recomendaciones(j) {
   return recs.filter((r) => !vistos.has(r.motivo) && vistos.add(r.motivo));
 }
 
-// Carga acumulada (RPE × minutos) de cada jugador entre dos fechas
-async function cargarRealiza() {
-  if (estado.test.realiza) return estado.test.realiza;
-  const { data, error } = await db.from('realiza')
-    .select('dni, rpe, minutos, sesion!inner(fecha, id_equipo)')
-    .eq('sesion.id_equipo', estado.equipoActual);
-  estado.test.realiza = error ? [] : data;
-  return estado.test.realiza;
-}
-function cargaEntre(dni, desde, hasta) {
-  return (estado.test.realiza ?? [])
-    .filter((r) => r.dni === dni && r.rpe != null && r.minutos != null && r.sesion.fecha >= desde && r.sesion.fecha <= hasta)
-    .reduce((s, r) => s + r.rpe * r.minutos, 0);
-}
-
-function correlacion(xs, ys) {
-  const mx = mediaDe(xs), my = mediaDe(ys);
-  let num = 0, dx = 0, dy = 0;
-  xs.forEach((x, i) => { num += (x - mx) * (ys[i] - my); dx += (x - mx) ** 2; dy += (ys[i] - my) ** 2; });
-  return dx && dy ? num / Math.sqrt(dx * dy) : null;
-}
-
 // =====================================================================
-// 7. VISTA «ANTES / DESPUÉS»
+// 7. ANTES / DESPUÉS (dentro de la pantalla de cada test)
+// Primera y última toma de cada jugador. Una mejora es «real» si supera
+// el cambio mínimo que importa (0,2 × desviación entre jugadores, Hopkins);
+// si no, puede ser solo el error de la medida.
 // =====================================================================
-async function pintarAntesDespues(caja) {
-  const def = definicionTest(estado.test.elegido);
-  caja.appendChild(selectorTests(pintarVistaTest));
-
+function bloqueAntesDespues(def) {
   const filas = estado.test.jugadores.map((j) => ({ j, par: inicialFinal(def.nombre, j.dni) })).filter((f) => f.par);
-  if (!filas.length) {
-    caja.appendChild(vacioTest(`Faltan tomas de ${def.nombre}`,
-      'Para comparar hace falta que cada jugador tenga al menos dos tomas de este test (por ejemplo, al principio y al final de la pretemporada).'));
-    return;
-  }
+  if (!filas.length) return null;
 
   const swc = cambioMinimo(def.nombre);
   for (const f of filas) {
@@ -1055,46 +1087,43 @@ async function pintarAntesDespues(caja) {
   }
   filas.sort((a, b) => b.cambioPct - a.cambioPct);
 
-  // Cifras
+  const caja = crear('section', 'bloque-antes-despues');
+  const cab = crear('div', 'cabecera-grafica');
+  const h = tituloInfo(cab, 'Antes y después', `Primera y última toma de cada jugador. «Mejora real» = más que el cambio mínimo que importa${swc != null ? ` (${conUnidad(swc, def)})` : ''}; por debajo puede ser solo el error de la medida (${citaCorta('hopkins')}).`);
+  h.prepend(icono('ti-arrows-diff'));
+  caja.appendChild(cab);
+
   const cuenta = (g) => filas.filter((f) => f.grupo === g).length;
   const cifras = crear('div', 'cifras');
   cifras.append(
     cifraTest('Mejoraron', cuenta('mejora'), 'cambio mayor que el mínimo que importa'),
-    cifraTest('Igual', cuenta('igual'), 'dentro del ruido de la medida'),
+    cifraTest('Igual', cuenta('igual'), 'dentro del error de la medida'),
     cifraTest('Empeoraron', cuenta('empeora'), 'han ido a peor'),
     cifraTest('Cambio medio', `${mediaDe(filas.map((f) => f.cambioPct)).toLocaleString('es-ES', { maximumFractionDigits: 1 })} %`,
       swc != null ? `Cambio mínimo que importa: ${conUnidad(swc, def)}` : 'Faltan jugadores para calcular el mínimo')
   );
   caja.appendChild(cifras);
 
-  // Barras dobles
+  const rejilla = crear('div', 'rejilla-graficas');
   const g1 = crear('div', 'tarjeta grafica');
-  tituloInfo(g1, 'Primera y última', def.mas_es_mejor ? 'Más es mejor.' : 'Menos es mejor (tiempos).');
+  g1.appendChild(crear('h3', null, 'Primera y última'));
   g1.appendChild(graficaAntesDespues(filas, def));
   const ley = crear('div', 'leyenda-grafica');
   ley.append(elementoLeyenda(COLOR_SERIE_2, 'Primera toma'), elementoLeyenda(COLOR_SERIE, 'Última toma'));
   g1.appendChild(ley);
 
-  // Carga vs mejora
-  const g2 = crear('div', 'tarjeta grafica');
-  g2.append(crear('h3', null, 'Carga frente a mejora'), crear('p', 'ayuda', 'Cargando…'));
-  const graficas = crear('div', 'rejilla-graficas');
-  graficas.append(g1, g2);
-  caja.appendChild(graficas);
-
-  // Tabla
   const tarjeta = crear('div', 'tarjeta tabla-contenedor');
   const tabla = document.createElement('table');
   tabla.className = 'tabla-test';
-  tabla.innerHTML = '<thead><tr><th>Jugador</th><th class="numero">Primera</th><th class="numero">Última</th><th class="numero">Cambio</th><th>¿Real?</th></tr></thead>';
+  tabla.innerHTML = '<thead><tr><th>Jugador</th><th class="numero">Cambio</th><th>¿Real?</th></tr></thead>';
   const tbody = document.createElement('tbody');
-  const NOMBRE_GRUPO = { mejora: 'Mejora real', igual: 'Dentro del ruido', empeora: 'Empeora' };
+  const NOMBRE_GRUPO = { mejora: 'Mejora real', igual: 'Error de medida', empeora: 'Empeora' };
   for (const f of filas) {
     const tr = document.createElement('tr');
     const nombre = crear('td');
     nombre.append(crear('span', 'jugador-nombre', f.j.nombre_apellidos),
-      crear('span', 'jugador-datos', `${fechaCorta(f.par.inicial.fecha)} → ${fechaCorta(f.par.final.fecha)}`));
-    tr.append(nombre, crear('td', 'numero', conUnidad(f.par.inicial.valor, def)), crear('td', 'numero', conUnidad(f.par.final.valor, def)));
+      crear('span', 'jugador-datos', `${conUnidad(f.par.inicial.valor, def)} → ${conUnidad(f.par.final.valor, def)}`));
+    tr.appendChild(nombre);
     tr.appendChild(celdaCambio(f.cambioPct));
     const real = crear('td');
     real.appendChild(crear('span', 'etiqueta ' + ({ mejora: 'bien', igual: 'nada', empeora: 'alto' })[f.grupo], NOMBRE_GRUPO[f.grupo]));
@@ -1103,24 +1132,9 @@ async function pintarAntesDespues(caja) {
   }
   tabla.appendChild(tbody);
   tarjeta.appendChild(tabla);
-  caja.appendChild(tarjeta);
-
-  // La carga se pide aparte (puede tardar un poco)
-  await cargarRealiza();
-  g2.innerHTML = '';
-  const puntos = filas.map((f) => ({ etiqueta: f.j.nombre_apellidos, x: cargaEntre(f.j.dni, f.par.inicial.fecha, f.par.final.fecha), y: f.cambioPct }))
-    .filter((p) => p.x > 0);
-  if (puntos.length < 3) {
-    tituloInfo(g2, 'Carga frente a mejora', 'Hace falta que al menos 3 jugadores tengan RPE y minutos apuntados entre la primera y la última toma. Cuando los jugadores marquen su RPE, aquí verás si los que más entrenaron son los que más mejoraron.');
-    const falta = crear('p', 'vacio-mini', ' Faltan RPE');
-    falta.prepend(icono('ti-gauge'));
-    g2.appendChild(falta);
-    return;
-  }
-  const r = correlacion(puntos.map((p) => p.x), puntos.map((p) => p.y));
-  const fuerza = r == null ? '' : Math.abs(r) < 0.3 ? 'débil' : Math.abs(r) < 0.6 ? 'moderada' : 'fuerte';
-  tituloInfo(g2, 'Carga frente a mejora', `Cada punto es un jugador: carga acumulada (RPE × minutos) entre las dos tomas y lo que mejoró. Relación ${fuerza} (r = ${r.toLocaleString('es-ES', { maximumFractionDigits: 2 })}). ${r > 0.3 ? 'Los que más entrenaron, más mejoraron.' : r < -0.3 ? 'Los que más cargaron mejoraron menos: revisa si hubo fatiga acumulada.' : 'La mejora no depende mucho de cuánto entrenaron.'}`);
-  g2.appendChild(graficaDispersion(puntos, def));
+  rejilla.append(g1, tarjeta);
+  caja.appendChild(rejilla);
+  return caja;
 }
 
 function fechaCorta(f) {
@@ -1147,36 +1161,13 @@ function graficaAntesDespues(filas, def) {
   return g;
 }
 
-// Dispersión: carga (x) frente a mejora % (y)
-function graficaDispersion(puntos, def) {
-  const movil = esMovil();
-  const ancho = movil ? 360 : 640, alto = 260, izq = 50, der = 16, arriba = 14, abajo = 40;
-  const xs = puntos.map((p) => p.x), ys = puntos.map((p) => p.y);
-  const x0 = 0, x1 = Math.max(...xs) * 1.08;
-  let y0 = Math.min(0, ...ys), y1 = Math.max(0, ...ys);
-  const m = (y1 - y0 || 1) * 0.15; y0 -= m; y1 += m;
-  const x = (v) => izq + (v - x0) / (x1 - x0) * (ancho - izq - der);
-  const y = (v) => arriba + (1 - (v - y0) / (y1 - y0)) * (alto - arriba - abajo);
-  const g = svg('svg', { viewBox: `0 0 ${ancho} ${alto}`, class: 'svg-grafica', role: 'img', 'aria-label': 'Carga frente a mejora' });
-  for (let i = 0; i <= 3; i++) {
-    const v = y0 + (y1 - y0) * i / 3;
-    g.appendChild(svg('line', { x1: izq, x2: ancho - der, y1: y(v), y2: y(v), class: 'rejilla' }));
-    g.appendChild(texto(izq - 8, y(v) + 4, v.toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' %', { class: 'eje-texto', 'text-anchor': 'end' }));
-  }
-  g.appendChild(svg('line', { x1: izq, x2: ancho - der, y1: y(0), y2: y(0), class: 'linea-media' }));
-  g.appendChild(texto((izq + ancho - der) / 2, alto - 8, 'Carga acumulada (RPE × min)', { class: 'eje-texto', 'text-anchor': 'middle' }));
-  for (const p of puntos) {
-    const c = svg('circle', { cx: x(p.x), cy: y(p.y), r: 7, fill: COLOR_SERIE, class: 'punto-serie' });
-    g.appendChild(conTitulo(c, `${p.etiqueta}: carga ${Math.round(p.x).toLocaleString('es-ES')} · cambio ${p.y.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %`));
-  }
-  return g;
-}
-
 // =====================================================================
 // 8. VISTA «POR JUGADOR» (e informe imprimible)
 // =====================================================================
-function pintarPorJugador(caja) {
+async function pintarPorJugador(caja) {
   const jugadores = estado.test.jugadores;
+  await cargarDatosRiesgo();   // riesgo.js: lesiones, wellness y carga
+  if (vistaTest() !== 'jugador' || !caja.isConnected) return;
   if (!estado.test.jugadorFicha || !jugadores.some((j) => j.dni === estado.test.jugadorFicha)) {
     estado.test.jugadorFicha = jugadores[0].dni;
   }
@@ -1197,6 +1188,7 @@ function pintarPorJugador(caja) {
 
   const tests = nombresConDatos().filter((n) => ultimaToma(n, j.dni));
   if (!tests.length) {
+    caja.appendChild(bloqueRiesgoJugador(j));
     caja.appendChild(vacioTest('Sin test todavía', 'Apunta sus resultados con «Apuntar».'));
     return;
   }
@@ -1207,6 +1199,10 @@ function pintarPorJugador(caja) {
 function contenidoFicha(j, paraImprimir) {
   const cont = crear('div', 'ficha-jugador');
   const tests = nombresConDatos().filter((n) => ultimaToma(n, j.dni));
+  const cat = categoriaJugador(j);
+
+  // Riesgo de lesión (riesgo.js), lo primero
+  cont.appendChild(bloqueRiesgoJugador(j, paraImprimir));
 
   // Perfil de araña
   const ejes = tests.map((n) => ({ test: n, z: puntuacionesZ(n)?.z.get(j.dni) })).filter((e) => e.z != null);
@@ -1277,10 +1273,10 @@ function contenidoFicha(j, paraImprimir) {
 
   // Todos sus test: primera toma, última y cambio
   const tarjeta = crear('div', 'tarjeta tabla-contenedor');
-  tarjeta.appendChild(crear('h3', null, 'Sus test'));
+  tituloInfo(tarjeta, 'Sus test', `«Su edad» compara con futbolistas ${cat ? NOMBRES_CATEGORIA[cat] : 'de su edad'} cuando hay valores publicados fiables (fuentes en la portada «Equipo»).`, paraImprimir);
   const tabla = document.createElement('table');
   tabla.className = 'tabla-test';
-  tabla.innerHTML = '<thead><tr><th>Test</th><th class="numero">Primera</th><th class="numero">Última</th><th class="numero">Cambio</th><th class="numero">Media equipo</th></tr></thead>';
+  tabla.innerHTML = `<thead><tr><th>Test</th><th class="numero">Última</th><th>Evolución</th><th class="numero">Cambio</th><th class="numero">Equipo</th><th>Su edad</th></tr></thead>`;
   const tbody = document.createElement('tbody');
   for (const n of tests) {
     const def = definicionTest(n);
@@ -1288,17 +1284,35 @@ function contenidoFicha(j, paraImprimir) {
     const ult = ultimaToma(n, j.dni);
     const pz = puntuacionesZ(n);
     const tr = document.createElement('tr');
-    tr.append(crear('td', 'jugador-nombre', n),
-      crear('td', 'numero', par ? conUnidad(par.inicial.valor, def) : '—'),
-      crear('td', 'numero', conUnidad(ult.valor, def)));
+    tr.append(crear('td', 'jugador-nombre', n), crear('td', 'numero', conUnidad(ult.valor, def)));
+    const evo = crear('td', 'celda-mini');
+    evo.appendChild(miniEvolucion(tomasPorJugador(n).get(j.dni) ?? [], def));
+    tr.appendChild(evo);
     tr.appendChild(celdaCambio(par ? mejoraPct(par.inicial.valor, par.final.valor, def) : null));
     tr.appendChild(crear('td', 'numero', pz ? conUnidad(pz.media, def) : '—'));
+    tr.appendChild(celdaReferencia(compararConReferencia(ult.valor, n, categoriaJugador(j, ult.fecha))));
     tbody.appendChild(tr);
   }
   tabla.appendChild(tbody);
   tarjeta.appendChild(tabla);
   cont.appendChild(tarjeta);
   return cont;
+}
+
+// Evolución en pequeño (una línea por toma), verde si mejora y rojo si empeora
+function miniEvolucion(tomas, def) {
+  if (tomas.length < 2) return document.createTextNode('—');
+  const w = 90, h = 26, p = 4;
+  const vals = tomas.map((t) => t.valor);
+  const min = Math.min(...vals), max = Math.max(...vals), rango = max - min || 1;
+  const x = (i) => p + i * (w - 2 * p) / (tomas.length - 1);
+  const y = (v) => h - p - (v - min) / rango * (h - 2 * p);
+  const mejora = mejoraPct(vals[0], vals.at(-1), def) ?? 0;
+  const g = svg('svg', { viewBox: `0 0 ${w} ${h}`, class: 'mini-evolucion ' + (mejora > 0.5 ? 'sube' : mejora < -0.5 ? 'baja' : 'igual'), role: 'img',
+    'aria-label': tomas.map((t) => `${fechaCorta(t.fecha)}: ${conUnidad(t.valor, def)}`).join(', ') });
+  g.appendChild(svg('path', { d: vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' '), fill: 'none' }));
+  g.appendChild(svg('circle', { cx: x(vals.length - 1), cy: y(vals.at(-1)), r: 3 }));
+  return conTitulo(g, tomas.map((t) => `${fechaCorta(t.fecha)}: ${conUnidad(t.valor, def)}`).join(' → '));
 }
 
 // Gráfico de araña: cada eje es un test; z de −2,5 (centro) a +2,5 (borde)
@@ -1355,93 +1369,6 @@ function imprimirInforme(j) {
   setTimeout(() => window.print(), 50);
 }
 
-// =====================================================================
-// 9. VISTA «EQUIPO»: cruces de toda la plantilla y medias por posición
-// =====================================================================
-function pintarVistaEquipo(caja) {
-  const jugadores = estado.test.jugadores;
-
-  // Cruces de todos
-  const columnas = [
-    ['deficit', 'Déficit COD'], ['vmax', 'V. punta'], ['elastico', 'Í. elástico'], ['brazos', 'Í. brazos'],
-    ['fuerza_rel', 'Fuerza rel.'], ['vo2', 'VO2máx'], ['rsa', 'Fatiga RSA'], ['asim_505', 'Asim. 505'], ['asim_Nórdico', 'Asim. nórdico']
-  ];
-  const porJugador = jugadores.map((j) => ({ j, inds: new Map(indicadoresJugador(j).map((i) => [i.clave, i])) }));
-  const usadas = columnas.filter(([c]) => porJugador.some((p) => p.inds.has(c)));
-
-  const t1 = crear('div', 'tarjeta tabla-contenedor');
-  tituloInfo(t1, 'Cruces y asimetrías', 'Cada valor sale de combinar varios test. En ámbar o rojo, lo que conviene revisar; pasa el dedo o el ratón por encima para ver la explicación.');
-  if (!usadas.length) {
-    const falta = crear('p', 'vacio-mini', ' Faltan test para cruzar');
-    falta.prepend(icono('ti-arrows-cross'));
-    falta.title = 'Por ejemplo: 505 + sprint 10 m, CMJ + SJ, sprint 10 + 30 m o el 505 de cada pierna.';
-    t1.appendChild(falta);
-  } else {
-    const tabla = document.createElement('table');
-    tabla.className = 'tabla-test tabla-cruces';
-    const cab = document.createElement('tr');
-    cab.appendChild(crear('th', null, 'Jugador'));
-    for (const [, n] of usadas) cab.appendChild(crear('th', 'numero', n));
-    const thead = document.createElement('thead');
-    thead.appendChild(cab);
-    const tbody = document.createElement('tbody');
-    for (const p of porJugador) {
-      if (!usadas.some(([c]) => p.inds.has(c))) continue;
-      const tr = document.createElement('tr');
-      const nombre = crear('td', 'jugador-nombre', p.j.nombre_apellidos);
-      nombre.addEventListener('click', () => { estado.test.jugadorFicha = p.j.dni; elegirVista('jugador'); });
-      nombre.classList.add('enlace-jugador');
-      tr.appendChild(nombre);
-      for (const [c] of usadas) {
-        const ind = p.inds.get(c);
-        const td = crear('td', 'numero');
-        if (ind) {
-          const s = crear('span', 'valor-cruce ' + ind.nivel, ind.formato.replace(' ml/kg/min', '').replace(' × peso', '×'));
-          s.title = ind.texto;
-          td.appendChild(s);
-        } else td.textContent = '—';
-        tr.appendChild(td);
-      }
-      tbody.appendChild(tr);
-    }
-    tabla.append(thead, tbody);
-    t1.appendChild(tabla);
-  }
-  caja.appendChild(t1);
-
-  // Medias por posición
-  const tests = nombresConDatos();
-  const posiciones = [...new Set(jugadores.map((j) => j.posicion || 'Sin posición'))];
-  const t2 = crear('div', 'tarjeta tabla-contenedor');
-  tituloInfo(t2, 'Por posición', 'Media de la última toma de cada jugador, por posición (entre paréntesis, cuántos jugadores).');
-  if (!tests.length) {
-    t2.appendChild(crear('p', 'vacio-mini', 'Sin resultados'));
-  } else {
-    const tabla = document.createElement('table');
-    tabla.className = 'tabla-test tabla-posiciones';
-    const cab = document.createElement('tr');
-    cab.appendChild(crear('th', null, 'Posición'));
-    for (const n of tests) cab.appendChild(crear('th', 'numero', n));
-    const thead = document.createElement('thead');
-    thead.appendChild(cab);
-    const tbody = document.createElement('tbody');
-    for (const pos of posiciones) {
-      const deEsta = jugadores.filter((j) => (j.posicion || 'Sin posición') === pos);
-      const tr = document.createElement('tr');
-      tr.appendChild(crear('td', 'jugador-nombre', pos));
-      for (const n of tests) {
-        const def = definicionTest(n);
-        const vals = deEsta.map((j) => ultimaToma(n, j.dni)?.valor).filter((v) => v != null);
-        tr.appendChild(crear('td', 'numero', vals.length ? `${formatoValor(mediaDe(vals), def)} (${vals.length})` : '—'));
-      }
-      tbody.appendChild(tr);
-    }
-    tabla.append(thead, tbody);
-    t2.appendChild(tabla);
-  }
-  caja.appendChild(t2);
-}
-
 function elegirVista(v) {
   const input = document.querySelector(`#subpestanas-test input[value="${v}"]`);
   input.checked = true;
@@ -1449,7 +1376,7 @@ function elegirVista(v) {
 }
 
 // Las vistas que se pintan desde pintarVistaTest()
-const VISTAS_TEST = { antes: pintarAntesDespues, jugador: pintarPorJugador, equipo: pintarVistaEquipo };
+const VISTAS_TEST = { equipo: (c) => pintarVistaEquipo(c), jugador: (c) => pintarPorJugador(c) };   // pintarVistaEquipo está en riesgo.js
 
 // ---------------------------------------------------------------------
 // ¿Los jugadores ven sus test? (interruptor del entrenador)
@@ -1462,7 +1389,7 @@ async function cargarPermisoTestJugadores(idEquipo) {
   casilla.disabled = !!error;
   casilla.checked = !!data?.jugadores_ven_test;
   $('permiso-test-jugadores').title = error
-    ? 'Falta aplicar en Supabase la migración 011 (pendiente de aprobación del grupo)'
+    ? 'No se puede leer el permiso (columna equipo.jugadores_ven_test, migración 011)'
     : 'Los jugadores verán sus propios resultados en su app';
   $('permiso-test-jugadores').classList.toggle('desactivado', !!error);
 }

@@ -683,3 +683,43 @@ body:is(.modo-jugador, .login-jugador) .h-pase .ti {
 body:is(.modo-jugador, .login-jugador) .filtro-orientacion .chip-boton.activo {
   background: rgba(50, 171, 42, .16);
 }
+
+body:is(.modo-jugador, .login-jugador) .jugador-riesgo {
+  background: rgba(6, 26, 13, .35);
+}
+
+body:is(.modo-jugador, .login-jugador) .factores-riesgo li {
+  background: rgba(6, 26, 13, .3);
+}
+
+body:is(.modo-jugador, .login-jugador) .mc-celda.muy-bien {
+  background: #2c934d;
+}
+
+body:is(.modo-jugador, .login-jugador) .mc-celda.bien {
+  background: rgba(43, 170, 76, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) .mc-celda.media {
+  background: rgba(88, 160, 107, .14);
+}
+
+body:is(.modo-jugador, .login-jugador) .muestra-mapa.muy-bien {
+  background: #2c934d;
+}
+
+body:is(.modo-jugador, .login-jugador) .muestra-mapa.bien {
+  background: rgba(43, 170, 76, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) .muestra-mapa.media {
+  background: rgba(88, 160, 107, .25);
+}
+
+body:is(.modo-jugador, .login-jugador) .lista-raros li {
+  background: rgba(6, 26, 13, .3);
+}
+
+body:is(.modo-jugador, .login-jugador) .svg-grafica .franja-referencia {
+  fill: rgba(50, 171, 42, .12);
+}

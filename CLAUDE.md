@@ -57,10 +57,19 @@ jugador en cada sesión.
   wellness de hoy en palabras —bien, regular o mal— y RPE de la última sesión; las filas con algo
   que mirar van arriba con borde rojo; al pulsar el wellness se ve el desglose de cada pregunta; Cargas: carga 7 días, A:C y últimas 4 semanas).
   Los lesionados también rellenan el wellness.
-- `test.js`: pestaña Test (batería de test de serie, apuntar resultados, análisis y
-  gráficas). La batería se añade sola al catálogo `test` si falta algún test. La vista «Test»
-  enseña todos los test en tarjetas más «Nuevo test» (se guarda en la tabla `test`); al pulsar
-  uno se abre su pantalla (descripción, resultados de los jugadores y «Añadir resultados»).
+- Pestaña Test (06/12/2026) con tres subpestañas: **Equipo** (portada, `riesgo.js`: semáforo de
+  riesgo de lesión por jugador, mapa de calor jugadores × test comparando con el equipo o con su
+  edad, «Datos raros» y fuentes), **Jugador** (ficha: riesgo explicado con su fuente, perfil,
+  fuertes/débiles, test cruzados, recomendados, sus test con evolución y comparación con su edad,
+  PDF) y **Test** (tarjetas de todos los test; al pulsar uno: ranking con la franja de referencia de
+  su edad, evolución, antes/después con «mejora real o error de medida» y tabla).
+- `referencias.js`: valores de referencia por categoría (cadete <17, juvenil 17-19, senior por la
+  edad del jugador), umbrales de riesgo (nórdico 279/337 N, asimetría 15 %, A:C 1,3/1,5, Hooper 20,
+  lesión en 12 meses) y rangos posibles de cada test, todo con su fuente (`FUENTES`). Un valor fuera
+  del rango posible se marca como raro: se avisa al apuntarlo y no se usa en los análisis.
+  El riesgo son factores modificables, no una predicción.
+- `test.js`: batería de serie, apuntar resultados, pantalla de cada test, gráficas y ficha del
+  jugador. La batería se añade sola al catálogo `test` si falta algún test.
 - `lesiones.js`: pestaña Lesiones del cuerpo técnico (lesionados ahora, registrar lesión
   tocando un muñeco del cuerpo, readaptación con catálogo de ejercicios de serie que se
   añade solo a `tarea_readaptacion`; los ejercicios se mandan con «Mandar/Cambiar ejercicios» en
