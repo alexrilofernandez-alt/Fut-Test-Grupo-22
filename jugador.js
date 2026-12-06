@@ -12,9 +12,8 @@
 //   · Mis test: sus resultados, si el entrenador lo permite.
 //   · Readaptación: sus ejercicios, si está lesionado y están visibles.
 //
-// Algunas partes necesitan la migración 011 (pendiente de aprobación):
-// calendario con las sesiones ocultas, apuntar el RPE y el permiso de ver
-// los test. Mientras no esté aplicada, la app lo avisa.
+// Algunas partes usan la migración 011 (ya aplicada): calendario con las
+// sesiones ocultas, apuntar el RPE y el permiso de ver los test.
 // =====================================================================
 
 const J = {
@@ -221,8 +220,10 @@ function tarjetaSesionJugador(s, tituloDia, grande = false) {
     }
     cont.appendChild(t);
   }
-  // RPE de esta sesión si ya pasó (o es hoy) y no lo ha puesto
-  if (s.fecha <= fechaISO(new Date())) {
+  // RPE de esta sesión: solo si ya lo puso (para cambiarlo). Si falta, sale una
+  // sola vez, en «Para rellenar», junto al wellness
+  const yaPuesto = J.realiza.find((x) => x.id_sesion === s.id_sesion)?.rpe != null;
+  if (s.fecha <= fechaISO(new Date()) && yaPuesto) {
     const r = J.realiza.find((x) => x.id_sesion === s.id_sesion);
     const b = crear('button', r?.rpe != null ? 'boton secundario' : 'boton', r?.rpe != null ? `RPE ${r.rpe} · cambiar` : 'Poner mi RPE');
     b.prepend(icono('ti-gauge'));

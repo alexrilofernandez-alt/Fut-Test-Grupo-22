@@ -529,7 +529,7 @@ select option { background: var(--marino); color: var(--texto); }
 .fila-tarea-campos label { font-size: .75rem; }
 .fila-tarea-campos input { padding: .45rem .6rem; font-size: .88rem; }
 
-.anadir-tarea { display: grid; grid-template-columns: 170px 1fr auto; gap: .5rem; }
+.anadir-tarea { display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
 @media (max-width: 560px) {
   .anadir-tarea { grid-template-columns: 1fr; }
 }
@@ -1969,9 +1969,30 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
    PESTAÑA SESIONES y EDITOR DE SESIONES (pantalla, no ventana)
    ===================================================================== */
 .navegar-dias { display: flex; align-items: center; gap: .35rem; }
-.otro-dia { position: relative; overflow: hidden; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem; }
-.otro-dia input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; padding: 0; border: 0; }
-.boton-editar-dia { width: 100%; justify-content: center; margin: 0 0 1rem; display: flex; align-items: center; gap: .45rem; font-size: 1.05rem; }
+/* La fecha es el botón para elegir otro día (el calendario del navegador va encima, invisible) */
+.elegir-dia { position: relative; display: grid; gap: .1rem; padding: .2rem .6rem; border-radius: 12px; cursor: pointer; min-width: 0; }
+.elegir-dia:hover { background: var(--cristal); }
+.elegir-dia .antetitulo { text-transform: uppercase; }
+.titulo-dia { font-family: var(--display); font-weight: 800; font-size: 1.5rem; color: var(--texto-fuerte); display: inline-flex; align-items: center; gap: .35rem; }
+.titulo-dia .ti { font-size: 1rem; color: var(--texto-suave); }
+.elegir-dia input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; padding: 0; border: 0; }
+#seccion-sesion .titulo-seccion { align-items: center; }
+#seccion-sesion .vacio .boton { margin-top: .6rem; }
+.otra-sesion { display: inline-flex; align-items: center; gap: .35rem; margin: .2rem 0 1rem; }
+
+/* RPE de una sesión: resumen (x/y y media) que se abre para ver el de cada jugador */
+.bloque-rpe { margin-top: .9rem; border-top: 1px solid var(--borde); padding-top: .75rem; }
+.bloque-rpe summary { display: flex; align-items: center; gap: .5rem; cursor: pointer; list-style: none; color: var(--texto-fuerte); }
+.bloque-rpe summary::-webkit-details-marker { display: none; }
+.bloque-rpe summary::after { content: "›"; margin-left: auto; color: var(--texto-suave); transition: transform .2s; font-size: 1.2rem; }
+.bloque-rpe[open] summary::after { transform: rotate(90deg); }
+.rpe-cuantos { padding: .1rem .55rem; border-radius: 999px; background: var(--marino-2); font-size: .8rem; font-weight: 700; }
+.rpe-media { color: var(--texto-suave); font-size: .85rem; }
+.rpe-jugadores { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; }
+.rpe-jugador { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .6rem; border-radius: 10px; background: var(--marino-2); font-size: .82rem; }
+.rpe-jugador strong { color: var(--azul-vivo); }
+.rpe-jugador.alto strong { color: var(--medio); }
+.rpe-jugador.falta { opacity: .5; }
 
 .seccion-editor form { display: grid; gap: 1rem; }
 .cabecera-editor { display: flex; align-items: center; gap: .8rem; justify-content: flex-start; margin-bottom: 0; }
@@ -2006,7 +2027,7 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 }
 .chip-ejercicio:hover, .chip-ejercicio:focus-visible { border-color: var(--celeste); color: var(--texto-fuerte); }
 .chip-ejercicio .ti { font-size: .95rem; color: var(--celeste); }
-.anadir-tarea { display: grid; grid-template-columns: 11rem 1fr auto; gap: .5rem; }
+.anadir-tarea { display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
 .acciones-editor { display: flex; align-items: center; gap: .6rem; position: sticky; bottom: 0; padding: .8rem 0; background: linear-gradient(transparent, var(--abismo) 35%); z-index: 3; }
 @media (max-width: 600px) {
   .rejilla-3 { grid-template-columns: 1fr 1fr; }
@@ -2079,3 +2100,15 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .pizarras-sesion { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .6rem; margin-top: .6rem; }
 .pizarra-item { display: grid; gap: .25rem; font-size: .78rem; color: var(--texto-suave); }
 .pizarra-item .miniatura-pizarra { max-width: none; margin: 0; }
+
+/* App del jugador en el móvil: lo que tiene que rellenar (wellness, RPE) va lo primero */
+@media (max-width: 899px) {
+  #j-seccion-inicio .columna-lateral { display: contents; }
+  #j-seccion-inicio .panel-estado { order: -1; }
+}
+
+/* Sesiones en el móvil: la fecha en una línea */
+@media (max-width: 599px) {
+  .titulo-dia { font-size: 1.1rem; white-space: nowrap; }
+  #seccion-sesion .titulo-seccion { flex-wrap: wrap; gap: .6rem; }
+}

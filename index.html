@@ -171,24 +171,22 @@
             <p class="datos-equipo" id="datos-equipo"></p>
             <span class="pastilla-partido" id="proximo-partido" hidden></span>
 
-            <!-- Cambiar de equipo (pequeño) -->
+            <!-- Cambiar de equipo o crear otro (pequeño; «+ Nuevo equipo» es la última opción) -->
             <div class="cambiar-equipo">
-              <label class="selector-mini" id="selector-equipo" hidden>
-                <span>Cambiar equipo</span>
-                <select id="select-equipo" aria-label="Cambiar de equipo"></select>
+              <label class="selector-mini" id="selector-equipo">
+                <i class="ti ti-switch-horizontal" aria-hidden="true"></i>
+                <select id="select-equipo" aria-label="Cambiar de equipo o crear uno nuevo"></select>
               </label>
-              <button id="boton-nuevo-equipo" class="chip-boton" type="button">+ Nuevo equipo</button>
             </div>
           </div>
 
-          <!-- Arriba del todo: wellness, lesionados y pretemporada de serie -->
+          <!-- Arriba: wellness, lesionados y carga (cada uno lleva a su pestaña) -->
           <div class="portada-acciones">
             <div class="indicadores-hoy">
-              <button type="button" class="indicador" id="ind-wellness" title="Ver el wellness de cada jugador"></button>
+              <button type="button" class="indicador" id="ind-wellness" title="Ver el wellness en Plantilla"></button>
               <button type="button" class="indicador" id="ind-lesiones" title="Ir a Lesiones"></button>
               <button type="button" class="indicador" id="ind-carga" title="Ver las cargas en Plantilla"></button>
             </div>
-            <button id="boton-pretemporada" class="boton secundario" type="button"><i class="ti ti-calendar-week" aria-hidden="true"></i> Pretemporada de serie</button>
           </div>
 
         </div>
@@ -249,24 +247,20 @@
 
       <!-- ============ PESTAÑA SESIÓN: todo el detalle de un día ============ -->
       <section id="seccion-sesion" hidden>
+        <!-- Cabecera: ‹ día › (al tocar la fecha se abre el calendario) y la pretemporada -->
         <div class="titulo-seccion">
-          <div>
-            <p class="antetitulo" id="dia-sesion-semana"></p>
-            <h2 id="dia-sesion-titulo"></h2>
-          </div>
-          <div class="acciones-seccion">
-            <div class="navegar-dias">
-              <button type="button" class="icono-redondo" id="boton-dia-anterior" aria-label="Día anterior">‹</button>
-              <button type="button" class="chip-boton" id="boton-ir-hoy">Hoy</button>
-              <button type="button" class="icono-redondo" id="boton-dia-siguiente" aria-label="Día siguiente">›</button>
-            </div>
-            <label class="boton secundario otro-dia" title="Programar otro día">
-              <i class="ti ti-calendar-plus" aria-hidden="true"></i> Otro día
+          <div class="navegar-dias">
+            <button type="button" class="icono-redondo" id="boton-dia-anterior" aria-label="Día anterior">‹</button>
+            <label class="elegir-dia" title="Elegir otro día">
+              <span class="antetitulo" id="dia-sesion-semana"></span>
+              <span class="titulo-dia"><span id="dia-sesion-titulo"></span> <i class="ti ti-chevron-down" aria-hidden="true"></i></span>
               <input type="date" id="elegir-otro-dia" aria-label="Elegir otro día">
             </label>
+            <button type="button" class="icono-redondo" id="boton-dia-siguiente" aria-label="Día siguiente">›</button>
+            <button type="button" class="chip-boton" id="boton-ir-hoy" hidden>Hoy</button>
           </div>
+          <button id="boton-pretemporada" class="boton secundario" type="button" title="Cargar una pretemporada de serie"><i class="ti ti-calendar-week" aria-hidden="true"></i> Pretemporada</button>
         </div>
-        <button type="button" class="boton grande boton-editar-dia" id="boton-editar-dia"><i class="ti ti-pencil" aria-hidden="true"></i> <span id="texto-editar-dia">Editar sesión de hoy</span></button>
         <div id="detalle-dia" class="detalle-dia"></div>
         <p class="mensaje" id="mensaje-dia"></p>
       </section>
@@ -318,11 +312,6 @@
                   <input type="text" name="objetivo" placeholder="Fuerza + juego reducido">
                 </label>
               </div>
-              <label class="interruptor" id="misma-hora" hidden>
-                <input type="checkbox" name="misma_hora">
-                <span class="pista-interruptor"></span>
-                <span id="texto-misma-hora">Usar esta hora todos los lunes</span>
-              </label>
               <label class="interruptor">
                 <input type="checkbox" name="visible_jugadores">
                 <span class="pista-interruptor"></span>
@@ -340,8 +329,9 @@
               <div class="repositorio" id="repositorio"></div>
 
               <div class="anadir-tarea">
-                <select id="nueva-tarea-tipo" aria-label="Tipo de ejercicio"></select>
-                <input id="nueva-tarea-nombre" list="catalogo-tareas" placeholder="Otro ejercicio…">
+                <!-- El tipo es el de la pestaña del repositorio elegida (el desplegable va oculto) -->
+                <select id="nueva-tarea-tipo" aria-label="Tipo de ejercicio" hidden></select>
+                <input id="nueva-tarea-nombre" list="catalogo-tareas" placeholder="Otro ejercicio de este tipo…">
                 <datalist id="catalogo-tareas"></datalist>
                 <button type="button" class="boton secundario" id="boton-anadir-tarea"><i class="ti ti-plus" aria-hidden="true"></i> Añadir</button>
               </div>
