@@ -2112,3 +2112,127 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
   .titulo-dia { font-size: 1.1rem; white-space: nowrap; }
   #seccion-sesion .titulo-seccion { flex-wrap: wrap; gap: .6rem; }
 }
+
+/* =====================================================================
+   TEST · portada «Equipo» (riesgo.js), referencias y ficha del jugador
+   ===================================================================== */
+.mensaje.aviso { color: var(--medio); }
+.segmentado-mini { width: auto; flex: 0 0 auto; }
+.segmentado-mini span { padding: .35rem .8rem; font-size: .82rem; }
+.cabecera-grafica h3 .ti { margin-right: .35rem; color: var(--azul-vivo); }
+#test-contenido { display: grid; gap: 1.1rem; }
+
+/* Semáforo */
+.semaforo { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; flex: 0 0 auto; background: var(--texto-tenue); }
+.semaforo.alto { background: var(--alto); box-shadow: 0 0 10px var(--alto); }
+.semaforo.medio { background: var(--medio); }
+.semaforo.bajo { background: var(--bien); }
+.semaforo.herido { background: transparent; border: 2px solid var(--alto); }
+.resumen-semaforo { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin: .2rem 0 .9rem; color: var(--texto-suave); font-size: .9rem; }
+.resumen-item { display: inline-flex; align-items: center; gap: .4rem; }
+.resumen-item strong { color: var(--texto-fuerte); font-size: 1.1rem; }
+.rejilla-semaforo { display: grid; gap: .55rem; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.jugador-riesgo { display: grid; gap: .35rem; text-align: left; padding: .65rem .8rem; border-radius: 14px; cursor: pointer;
+  background: rgba(4, 11, 28, .35); border: 1px solid var(--borde); color: var(--texto); font: inherit; border-left: 4px solid var(--texto-tenue); }
+.jugador-riesgo:hover { border-color: var(--borde-fuerte); background: var(--marino-2); }
+.jugador-riesgo.alto { border-left-color: var(--alto); background: rgba(248, 113, 113, .07); }
+.jugador-riesgo.medio { border-left-color: var(--medio); }
+.jugador-riesgo.bajo { border-left-color: var(--bien); }
+.jugador-riesgo.herido { border-left-color: var(--alto); opacity: .8; }
+.jugador-riesgo.sin_datos { opacity: .6; }
+.jr-nombre { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.jr-nombre strong { color: var(--texto-fuerte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jr-motivos { display: flex; flex-wrap: wrap; gap: .3rem; font-size: .78rem; color: var(--texto-suave); }
+.jr-motivo { display: inline-flex; align-items: center; gap: .2rem; padding: .1rem .45rem; border-radius: 999px; }
+.jr-motivo.alto { background: var(--alto-fondo); color: var(--alto); }
+.jr-motivo.medio { background: var(--medio-fondo); color: var(--medio); }
+
+/* Bloque de riesgo en la ficha */
+.bloque-riesgo { border-left: 4px solid var(--texto-tenue); }
+.bloque-riesgo.riesgo-alto, .bloque-riesgo.riesgo-herido { border-left-color: var(--alto); }
+.bloque-riesgo.riesgo-medio { border-left-color: var(--medio); }
+.bloque-riesgo.riesgo-bajo { border-left-color: var(--bien); }
+.riesgo-cabecera { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
+.riesgo-cabecera h3 { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.riesgo-cabecera .info-texto { flex-basis: 100%; }
+.factores-riesgo { list-style: none; margin: .8rem 0 0; padding: 0; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.factores-riesgo li { display: grid; gap: .25rem; padding: .7rem .85rem; border-radius: 12px; background: rgba(4, 11, 28, .3); border-top: 3px solid; }
+.factores-riesgo li.alto { border-color: var(--alto); }
+.factores-riesgo li.medio { border-color: var(--medio); }
+.factores-riesgo strong { color: var(--texto-fuerte); display: flex; align-items: center; gap: .35rem; }
+.factores-riesgo li.alto strong .ti { color: var(--alto); }
+.factores-riesgo li.medio strong .ti { color: var(--medio); }
+.factor-texto { font-size: .86rem; color: var(--texto); }
+.factor-fuente { font-size: .75rem; color: var(--texto-tenue); font-style: italic; }
+
+/* Mapa de calor */
+.mapa-calor-tarjeta .cabecera-grafica { margin-bottom: .6rem; }
+.mapa-calor { border-collapse: separate; border-spacing: 3px; width: 100%; font-size: .82rem; }
+.mapa-calor th { font-weight: 600; color: var(--texto-suave); }
+.mc-jugador { text-align: left; position: sticky; left: 0; background: var(--marino); z-index: 1; padding-right: .5rem; }
+.mc-nombre, .mc-cabecera { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: .2rem 0; text-align: left; }
+.mc-nombre { color: var(--texto-fuerte); white-space: nowrap; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; display: block; }
+.mc-nombre:hover, .mc-cabecera:hover { color: var(--azul-vivo); text-decoration: underline; }
+.mc-test { vertical-align: bottom; padding: 0 .1rem .3rem; }
+.mc-cabecera { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-size: .78rem; max-height: 8rem; }
+.mc-test.sin-ref { opacity: .45; }
+.mc-celda { text-align: center; padding: .45rem .3rem; border-radius: 7px; font-weight: 700; color: var(--texto-fuerte); min-width: 3.2rem; font-variant-numeric: tabular-nums; cursor: default; }
+.mc-celda.muy-bien { background: #2563eb; }
+.mc-celda.bien { background: rgba(59, 130, 246, .45); }
+.mc-celda.media { background: rgba(142, 168, 212, .14); color: var(--texto); }
+.mc-celda.mal { background: rgba(251, 146, 60, .35); }
+.mc-celda.muy-mal { background: rgba(248, 113, 113, .6); }
+.mc-celda.sin-ref { background: transparent; color: var(--texto-tenue); font-weight: 500; }
+.mc-celda.vacia { color: var(--texto-tenue); }
+.mc-celda.raro { background: var(--medio-fondo); color: var(--medio); cursor: help; }
+.leyenda-mapa { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .7rem; font-size: .78rem; color: var(--texto-suave); }
+.muestra-mapa { display: inline-block; width: .9rem; height: .9rem; border-radius: 4px; margin-right: .35rem; vertical-align: -2px; }
+.muestra-mapa.muy-bien { background: #2563eb; }
+.muestra-mapa.bien { background: rgba(59, 130, 246, .45); }
+.muestra-mapa.media { background: rgba(142, 168, 212, .25); }
+.muestra-mapa.mal { background: rgba(251, 146, 60, .45); }
+.muestra-mapa.muy-mal { background: rgba(248, 113, 113, .7); }
+.muestra-mapa.sin-ref { border: 1px dashed var(--texto-tenue); }
+
+/* Datos raros y fuentes */
+.datos-raros { border-left: 4px solid var(--medio); }
+.datos-raros h3 .ti { color: var(--medio); }
+.lista-raros { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .45rem; }
+.lista-raros li { display: grid; grid-template-columns: minmax(8rem, auto) 1fr auto; gap: .6rem; align-items: center; padding: .5rem .7rem; border-radius: 10px; background: rgba(4, 11, 28, .3); }
+.lista-raros li span { color: var(--texto-suave); font-size: .85rem; }
+.lista-raros .boton { padding: .4rem .8rem; font-size: .82rem; }
+.aviso-raros { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; color: var(--medio); background: var(--medio-fondo); border-radius: 12px; padding: .6rem .8rem; margin: 0; font-size: .88rem; }
+.fuentes summary { cursor: pointer; font-weight: 700; color: var(--texto-fuerte); display: flex; align-items: center; gap: .4rem; }
+.lista-fuentes { margin: .8rem 0 0; padding-left: 1.1rem; display: grid; gap: .45rem; font-size: .8rem; color: var(--texto-suave); }
+.lista-fuentes strong { color: var(--texto); }
+
+/* Pantalla de un test */
+.ficha-test-corta .ficha-objetivo { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin: 0; color: var(--texto); }
+.ficha-test-corta .ficha-objetivo .ti { color: var(--azul-vivo); }
+.svg-grafica .franja-referencia { fill: rgba(56, 189, 248, .12); }
+.svg-grafica .linea-referencia { stroke: var(--celeste); stroke-width: 1.5; stroke-dasharray: 2 3; }
+.svg-grafica .texto-referencia { fill: var(--celeste); }
+.bloque-antes-despues { display: grid; gap: 1rem; }
+.enlace-jugador { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--texto-fuerte); cursor: pointer; text-align: left; display: block; }
+.enlace-jugador:hover { color: var(--azul-vivo); text-decoration: underline; }
+
+/* Ficha: evolución en pequeño */
+.celda-mini { width: 100px; }
+.mini-evolucion { width: 90px; height: 26px; display: block; }
+.mini-evolucion path { stroke-width: 2; stroke-linejoin: round; }
+.mini-evolucion.sube path { stroke: var(--bien); } .mini-evolucion.sube circle { fill: var(--bien); }
+.mini-evolucion.baja path { stroke: var(--alto); } .mini-evolucion.baja circle { fill: var(--alto); }
+.mini-evolucion.igual path { stroke: var(--texto-suave); } .mini-evolucion.igual circle { fill: var(--texto-suave); }
+
+/* Apuntar: valor imposible */
+.tabla-apuntar input.valor-raro { border-color: var(--medio); background: var(--medio-fondo); color: var(--medio); }
+
+@media (max-width: 600px) {
+  .rejilla-semaforo { grid-template-columns: 1fr; }
+  .lista-raros li { grid-template-columns: 1fr auto; }
+  .lista-raros li span { grid-column: 1 / -1; grid-row: 2; }
+  .mc-nombre { max-width: 7rem; }
+}
+@media print {
+  .bloque-riesgo, .factores-riesgo li { break-inside: avoid; }
+}
