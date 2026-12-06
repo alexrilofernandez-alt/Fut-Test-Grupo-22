@@ -378,7 +378,7 @@ async function cargarEquipos() {
     .map((fila) => ({ ...fila.equipo, rol: fila.rol }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
 
-  // Rellenar el selector pequeño
+  // Rellenar el selector pequeño: los equipos y, al final, «+ Nuevo equipo»
   const select = $('select-equipo');
   select.innerHTML = '';
   for (const eq of estado.equipos) {
@@ -387,9 +387,13 @@ async function cargarEquipos() {
     opcion.textContent = eq.nombre + (eq.temporada ? ` (${eq.temporada})` : '');
     select.appendChild(opcion);
   }
+  const nuevo = document.createElement('option');
+  nuevo.value = 'nuevo';
+  nuevo.textContent = '+ Nuevo equipo';
+  select.appendChild(nuevo);
 
   const hayEquipos = estado.equipos.length > 0;
-  $('selector-equipo').hidden = estado.equipos.length < 2;   // solo si hay a dónde cambiar
+  $('selector-equipo').hidden = !hayEquipos;
   $('pestanas').hidden = !hayEquipos;
   $('sin-equipos').hidden = hayEquipos;
 
@@ -420,6 +424,12 @@ function pintarEquipo() {
 }
 
 $('select-equipo').addEventListener('change', async (e) => {
+  // La última opción no es un equipo: abre la ventana para crear uno
+  if (e.target.value === 'nuevo') {
+    e.target.value = estado.equipoActual;
+    abrirNuevoEquipo();
+    return;
+  }
   estado.equipoActual = Number(e.target.value);
   pintarEquipo();
   if (estado.pestana === 'sesion') estado.diaSesion = null;   // el día abierto era del otro equipo
@@ -431,7 +441,6 @@ function abrirNuevoEquipo() {
   mensaje('mensaje-equipo', '');
   $('dialogo-equipo').showModal();
 }
-$('boton-nuevo-equipo').addEventListener('click', abrirNuevoEquipo);
 $('boton-primer-equipo').addEventListener('click', abrirNuevoEquipo);
 
 // Crear equipo (y quedar unido a él con tu rol)
@@ -501,7 +510,7 @@ for (const boton of document.querySelectorAll('#pestanas button[data-pestana]'))
 let CONSULTA_SESION = 'id_sesion, fecha, tipo, objetivo, duracion_min, visible_jugadores, ' +
   Object.keys(TIPOS_TAREA).map((t) => `incluye_${t} (*)`).join(', ');
 
-// ¿Existe ya la columna sesion.hora? (migración 013, pendiente de aprobar por el grupo)
+// ¿Existe la columna sesion.hora? (migración 013, ya aplicada)
 // Si no existe, el campo «Hora» no sale y todo lo demás funciona igual.
 async function comprobarHora() {
   if (estado.hayHora !== undefined) return estado.hayHora;
@@ -695,14 +704,15 @@ function pintarProximaSesion(s) {
       crear('p', 'suave', 'Carga una pretemporada de serie o planifica hoy la primera sesión.')
     );
     const acciones = crear('div', 'proxima-acciones');
-    const pre = crear('button', 'boton', 'Cargar pretemporada');
+    const hoy = crear('button', 'boton', ' Programar sesión');
+    hoy.prepend(icono('ti-plus'));
+    hoy.type = 'button';
+    hoy.addEventListener('click', () => abrirEditor(fechaISO(new Date()), [], null));
+    const pre = crear('button', 'boton secundario', ' Pretemporada');
+    pre.prepend(icono('ti-calendar-week'));
     pre.type = 'button';
     pre.addEventListener('click', abrirPretemporada);
-    const hoy = crear('button', 'boton secundario', ' Editar sesión de hoy');
-    hoy.prepend(icono('ti-pencil'));
-    hoy.type = 'button';
-    hoy.addEventListener('click', () => abrirSesionDia(fechaISO(new Date())));
-    acciones.append(pre, hoy);
+    acciones.append(hoy, pre);
     caja.appendChild(acciones);
     return;
   }
@@ -730,7 +740,7 @@ function pintarProximaSesion(s) {
   if (tareas.length) {
     cuerpo.appendChild(fichasTareas(s, () => abrirSesionDia(s.fecha)));
   } else {
-    cuerpo.appendChild(crear('p', 'ayuda', 'Esta sesión todavía no tiene tareas. Pulsa «Editar» para añadirlas.'));
+    cuerpo.appendChild(crear('p', 'ayuda', 'Sin ejercicios'));
   }
   // Datos rápidos con iconos
   const datos = crear('div', 'datos-sesion');
@@ -740,17 +750,13 @@ function pintarProximaSesion(s) {
   if (filas.length) datos.appendChild(dato('ti-users', `${filas.filter((f) => !f.lesion).length} disponibles`));
   datos.appendChild(dato(s.visible_jugadores ? 'ti-eye' : 'ti-eye-off', s.visible_jugadores ? 'La ven los jugadores' : 'Oculta a los jugadores'));
 
-  // Botones
+  // Un solo botón: todo lo de la sesión (ejercicios, RPE, editar) está en Sesiones
   const acciones = crear('div', 'proxima-acciones');
-  const abrir = crear('button', 'boton', 'Abrir el día');
-  abrir.prepend(icono('ti-arrow-right'));
+  const abrir = crear('button', 'boton', 'Ver sesión ');
+  abrir.appendChild(icono('ti-arrow-right'));
   abrir.type = 'button';
   abrir.addEventListener('click', () => abrirSesionDia(s.fecha));
-  const editar = crear('button', 'boton secundario', ' Editar sesión de hoy');
-  editar.prepend(icono('ti-pencil'));
-  editar.type = 'button';
-  editar.addEventListener('click', () => abrirSesionDia(fechaISO(new Date())));
-  acciones.append(abrir, editar);
+  acciones.append(abrir);
 
   caja.appendChild(cuando);
   if (etiquetas.children.length) caja.appendChild(etiquetas);
@@ -933,7 +939,11 @@ function pintarIndicadoresHoy(filas) {
   tw.append(crear('strong', null, 'Wellness hoy'),
     crear('span', malos ? 'malo' : null, malos ? `${malos} con valores bajos` : hechos === total && total ? 'Todos lo han rellenado' : `Faltan ${total - hechos}`));
   w.appendChild(tw);
-  w.onclick = () => abrirWellness();   // está en lesiones.js
+  w.onclick = () => {
+    // El wellness de cada jugador está en Plantilla (vista Estado)
+    estado.plantilla = { ...(estado.plantilla ?? {}), vista: 'general' };
+    mostrarPestana('plantilla');
+  };
 
   const lesionados = filas.filter((f) => f.lesion);
   const l = $('ind-lesiones');
@@ -1241,11 +1251,17 @@ async function cargarDia() {
     if (!errLes) estado.readapDia = les;
     if (estado.diaSesion !== dia || estado.pestana !== 'sesion') return;
   }
-  // Resultados de test de las sesiones de ese día (para marcarlas como día de test)
+  // Resultados de test (para marcar el día de test) y RPE de cada sesión del día
+  estado.rpeDia = { jugadores: [], filas: [] };
   if (data.length) {
-    const { data: res, error: errRes } = await db.from('resultado').select('id_sesion, nombre_test, dni')
-      .in('id_sesion', data.map((s) => s.id_sesion));
-    if (!errRes) guardarTestsPorSesion(res);
+    const ids = data.map((s) => s.id_sesion);
+    const [res, rpe, jug] = await Promise.all([
+      db.from('resultado').select('id_sesion, nombre_test, dni').in('id_sesion', ids),
+      db.from('realiza').select('id_sesion, dni, rpe, minutos').in('id_sesion', ids),
+      db.from('jugador').select('dni, nombre_apellidos, dorsal').eq('id_equipo', idEquipo).order('dorsal')
+    ]);
+    if (!res.error) guardarTestsPorSesion(res.data);
+    estado.rpeDia = { jugadores: jug.data ?? [], filas: rpe.data ?? [] };
     if (estado.diaSesion !== dia || estado.pestana !== 'sesion') return;
   }
   pintarDia();
@@ -1259,6 +1275,7 @@ function pintarCabeceraDia() {
   $('dia-sesion-semana').textContent = estado.diaSesion === hoy ? 'Hoy · ' + diaSemana : diaSemana;
   $('dia-sesion-titulo').textContent = fecha.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
   $('elegir-otro-dia').value = estado.diaSesion;
+  $('boton-ir-hoy').hidden = estado.diaSesion === hoy;
 }
 
 // Texto de los datos de una tarea: "4 series × 8 rep · 70 % 1RM (RIR 3)"
@@ -1284,15 +1301,17 @@ function pintarDia() {
   const sesiones = estado.sesionesDia;
 
   const esHoy = estado.diaSesion === fechaISO(new Date());
-  $('texto-editar-dia').textContent = sesiones.length
-    ? (esHoy ? 'Editar sesión de hoy' : 'Editar sesión de este día')
-    : (esHoy ? 'Programar sesión de hoy' : 'Programar sesión de este día');
 
   if (!sesiones.length) {
+    // Día vacío = descanso. Un solo botón para programar
     const vacio = crear('div', 'tarjeta vacio');
+    const programar = crear('button', 'boton grande', ' Programar sesión');
+    programar.prepend(icono('ti-plus'));
+    programar.type = 'button';
+    programar.addEventListener('click', () => abrirEditor(estado.diaSesion, [], null));
     vacio.append(icono('ti-zzz', 'dibujo-vacio'),
-      crear('h3', null, esHoy ? 'Hoy no hay sesión disponible' : 'No hay sesión este día'),
-      crear('p', 'suave', 'Descanso'));
+      crear('h3', null, esHoy ? 'Hoy es descanso' : 'Descanso'),
+      programar);
     caja.appendChild(vacio);
     pintarReadapDia(caja);   // los lesionados hacen su readaptación aunque el grupo descanse
     return;
@@ -1320,8 +1339,8 @@ function pintarDia() {
     editar.prepend(icono('ti-pencil'));
     editar.type = 'button';
     editar.addEventListener('click', () => abrirEditor(estado.diaSesion, sesiones, s));
-    const duplicar = crear('button', 'boton secundario', ' Duplicar');
-    duplicar.prepend(icono('ti-copy'));
+    const duplicar = crear('button', 'icono-redondo');
+    duplicar.appendChild(icono('ti-copy'));
     duplicar.title = 'Duplicar en otro día';
     duplicar.setAttribute('aria-label', 'Duplicar en otro día');
     duplicar.type = 'button';
@@ -1341,10 +1360,51 @@ function pintarDia() {
       tarjeta.appendChild(sin);
     }
     tarjeta.appendChild(tareasAgrupadas(s));
+    // RPE de los jugadores (solo si la sesión ya ha pasado o es hoy)
+    if (s.fecha <= fechaISO(new Date())) tarjeta.appendChild(bloqueRpeSesion(s));
     caja.appendChild(tarjeta);
   });
 
+  // ¿Dos sesiones el mismo día? (p. ej. gimnasio por la mañana y campo por la tarde)
+  const otra = crear('button', 'enlace-texto otra-sesion', ' Añadir otra sesión este día');
+  otra.prepend(icono('ti-plus'));
+  otra.type = 'button';
+  otra.addEventListener('click', () => abrirEditor(estado.diaSesion, sesiones, null));
+  caja.appendChild(otra);
+
   pintarReadapDia(caja);
+}
+
+// RPE de una sesión: cuántos lo han puesto, la media y el de cada jugador.
+// Lo ponen los jugadores desde su app (RPE de 0 a 10 y minutos).
+function bloqueRpeSesion(s) {
+  const { jugadores, filas } = estado.rpeDia ?? { jugadores: [], filas: [] };
+  const deSesion = filas.filter((f) => f.id_sesion === s.id_sesion);
+  // En una sesión individual solo cuenta quien la hace
+  const lista = s.tipo === 'individual' ? jugadores.filter((j) => deSesion.some((f) => f.dni === j.dni)) : jugadores;
+  const conRpe = deSesion.filter((f) => f.rpe != null);
+  const media = conRpe.length ? conRpe.reduce((a, f) => a + f.rpe, 0) / conRpe.length : null;
+
+  const caja = crear('details', 'bloque-rpe');
+  const resumen = crear('summary');
+  resumen.append(icono('ti-gauge'), crear('strong', null, ' RPE'),
+    crear('span', 'rpe-cuantos', `${conRpe.length}/${lista.length}`));
+  if (media != null) resumen.appendChild(crear('span', 'rpe-media', 'media ' + media.toFixed(1).replace('.', ',')));
+  const [bInfo, tInfo] = info('Lo pone cada jugador en su app al acabar: lo dura que fue la sesión (0 = reposo, 10 = máximo) y los minutos. Carga = RPE × minutos.');
+  resumen.appendChild(bInfo);
+  caja.append(resumen, tInfo);
+
+  const rejilla = crear('div', 'rpe-jugadores');
+  for (const j of lista) {
+    const f = deSesion.find((x) => x.dni === j.dni);
+    const tiene = f?.rpe != null;
+    const item = crear('span', 'rpe-jugador' + (tiene ? (f.rpe >= 8 ? ' alto' : '') : ' falta'));
+    item.append(crear('span', null, j.nombre_apellidos.split(' ')[0]), crear('strong', null, tiene ? f.rpe : '—'));
+    item.title = tiene ? `${j.nombre_apellidos}: RPE ${f.rpe}${f.minutos ? ` · ${f.minutos} min` : ''}` : `${j.nombre_apellidos}: sin poner`;
+    rejilla.appendChild(item);
+  }
+  caja.appendChild(rejilla);
+  return caja;
 }
 
 // Lesionados de ese día y su readaptación
@@ -1396,13 +1456,11 @@ $('boton-dia-anterior').addEventListener('click', () => abrirSesionDia(fechaISO(
 $('boton-dia-siguiente').addEventListener('click', () => abrirSesionDia(fechaISO(sumarDias(aFecha(estado.diaSesion), 1))));
 $('boton-ir-hoy').addEventListener('click', () => abrirSesionDia(fechaISO(new Date())));
 $('elegir-otro-dia').addEventListener('change', (e) => { if (e.target.value) abrirSesionDia(e.target.value); });
-// «Otro día»: al pulsar el botón se abre el calendario del móvil o del navegador
+// Al tocar la fecha se abre el calendario del móvil o del navegador
 $('elegir-otro-dia').closest('label').addEventListener('click', (e) => {
   const input = $('elegir-otro-dia');
   if (e.target !== input && input.showPicker) { e.preventDefault(); try { input.showPicker(); } catch { input.focus(); } }
 });
-// «Editar sesión de hoy»: la primera sesión del día, o una nueva si no hay
-$('boton-editar-dia').addEventListener('click', () => abrirEditor(estado.diaSesion, estado.sesionesDia ?? [], estado.sesionesDia?.[0] ?? null));
 
 // ---------------------------------------------------------------------
 // 7. EDITOR DE UN DÍA
@@ -1502,19 +1560,6 @@ function ajustarEditorAlTipo() {
   if (partido && !form.elements.duracion_min.value) form.elements.duracion_min.placeholder = '90';
 }
 
-// Hora: la última que se puso para ese día de la semana (si se marcó «todos los lunes»)
-const NOMBRE_DIA_SEMANA = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
-const claveHora = (dia) => `fut-test-hora-${estado.equipoActual}-${aFecha(dia).getDay()}`;
-function leerHoraHabitual(dia) { try { return localStorage.getItem(claveHora(dia)) || ''; } catch { return ''; } }
-function guardarHoraHabitual(dia, hora) { try { localStorage.setItem(claveHora(dia), hora); } catch { /* sin almacenamiento */ } }
-function pintarMismaHora() {
-  const form = $('form-sesion');
-  const hora = form.elements.hora.value;
-  $('misma-hora').hidden = !estado.hayHora || !hora;
-  $('texto-misma-hora').textContent = `Usar las ${hora} todos los ${NOMBRE_DIA_SEMANA[aFecha(estado.editor.fecha).getDay()]}`;
-}
-$('form-sesion').elements.hora.addEventListener('input', pintarMismaHora);
-
 // Botones de arriba para elegir qué sesión del día editar
 function pintarSelectorSesiones() {
   const caja = $('sesiones-del-dia');
@@ -1550,8 +1595,7 @@ function elegirSesion(sesion) {
   form.elements.duracion_min.value = sesion?.duracion_min ?? '';
   form.elements.visible_jugadores.checked = sesion?.visible_jugadores ?? false;
   $('campo-hora').hidden = !estado.hayHora;
-  form.elements.hora.value = estado.hayHora ? (sesion?.hora?.slice(0, 5) ?? (sesion ? '' : leerHoraHabitual(ed.fecha))) : '';
-  form.elements.misma_hora.checked = false;
+  form.elements.hora.value = estado.hayHora ? (sesion?.hora?.slice(0, 5) ?? '') : '';
   $('boton-borrar-sesion').hidden = !sesion;
   $('nueva-tarea-nombre').value = '';
 
@@ -1559,7 +1603,6 @@ function elegirSesion(sesion) {
   pintarTareasEditor();
   pintarRepositorio();
   ajustarEditorAlTipo();
-  pintarMismaHora();
   pasoEditor(sesion ? 'datos' : 'tipo');   // sesión nueva: primero se elige el tipo
 }
 
@@ -1747,17 +1790,6 @@ $('form-sesion').addEventListener('submit', async (e) => {
       }
     }
 
-    // «Usar esta hora todos los lunes»: se recuerda para las sesiones nuevas de ese día
-    // y se pone en las que ya hay planificadas a partir de hoy
-    if (estado.hayHora && hora && form.elements.misma_hora.checked) {
-      guardarHoraHabitual(ed.fecha, hora);
-      const diaSemana = aFecha(ed.fecha).getDay();
-      const { data: futuras } = await db.from('sesion').select('id_sesion, fecha, tipo')
-        .eq('id_equipo', estado.equipoActual).gte('fecha', fechaISO(new Date())).eq('tipo', sesion.tipo);
-      const ids = (futuras ?? []).filter((x) => aFecha(x.fecha).getDay() === diaSemana).map((x) => x.id_sesion);
-      if (ids.length) await db.from('sesion').update({ hora }).in('id_sesion', ids);
-    }
-
     cerrarEditor();
     pintarSugerencias();
     await refrescar();
@@ -1888,11 +1920,8 @@ function filaJugador(f, etiquetas, avisos = 0) {
   const quien = crear('div', 'quien');
   const edad = calcularEdad(f.fecha_nacimiento);
   const nombre = crear('span', 'jugador-nombre', f.nombre_apellidos);
-  if (avisos) {
-    const marca = crear('span', 'marca-aviso', avisos);
-    marca.title = avisos === 1 ? '1 aviso' : `${avisos} avisos`;
-    nombre.appendChild(marca);
-  }
+  // Las filas con algo que mirar ya van arriba y con el borde rojo: sin numeritos
+  if (avisos) tr.title = avisos === 1 ? '1 cosa que mirar' : `${avisos} cosas que mirar`;
   quien.append(nombre, crear('span', 'jugador-datos', [f.posicion, edad != null ? edad + ' años' : null].filter(Boolean).join(' · ') || '—'));
   celda(quien);
   return { tr, celda };
@@ -1955,7 +1984,7 @@ function pintarPlantillaGeneral(p) {
   const ley = $('leyenda-iconos');
   ley.innerHTML = '';
   for (const [ic, txt, cls] of [['ti-circle-check', 'Disponible', 'bien'], ['ti-first-aid-kit', 'Lesionado (días)', 'alto'],
-    ['ti-heart', 'Wellness (4 bien · 28 mal)', 'bien'], ['ti-gauge', textoRpe, 'bien'], ['ti-alert-circle', 'Sin rellenar', 'medio']]) {
+    ['ti-alert-circle', 'Sin rellenar', 'medio']]) {
     const e = crear('span', 'leyenda-icono ' + cls);
     e.append(icono(ic), document.createTextNode(' ' + txt));
     ley.appendChild(e);
@@ -1992,7 +2021,8 @@ function pintarPlantillaGeneral(p) {
       const nivel = f.hooper >= UMBRALES.hooperAlto ? 'alto' : f.hooper >= UMBRALES.hooperMedio ? 'medio' : 'bien';
       const b = crear('button', 'boton-chip');
       b.type = 'button';
-      b.appendChild(chip(f.hooper, nivel, 'ti-heart', 'Ver el desglose del wellness'));
+      // En palabras (Bien / Regular / Mal); el número y cada pregunta, al pulsar
+      b.appendChild(chip({ bien: 'Bien', medio: 'Regular', alto: 'Mal' }[nivel], nivel, 'ti-heart', `Hooper ${f.hooper} (4 = muy bien, 28 = muy mal) · ver el desglose`));
       b.appendChild(icono('ti-chevron-right', 'suave'));
       b.addEventListener('click', () => abrirDesgloseWellness(f));
       celda(b);
@@ -2013,8 +2043,8 @@ function pintarPlantillaGeneral(p) {
     celda(borrar, 'col-acciones');
     cuerpo.appendChild(tr);
   }
-  $('leyenda-plantilla').textContent = 'Arriba salen los jugadores con algo que mirar (el número rojo junto al nombre). ' +
-    'Columnas: estado, wellness (índice de Hooper de hoy, de 4 = muy bien a 28 = muy mal) y RPE.' +
+  $('leyenda-plantilla').textContent = 'Arriba, con el borde rojo, los jugadores con algo que mirar. ' +
+    'Wellness de hoy: bien, regular o mal (pulsa para ver cada pregunta). El RPE lo pone cada jugador en su app; el de cada sesión está en Sesiones.' +
     (p.sesionRpe ? ` RPE: de la sesión del ${aFecha(p.sesionRpe.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })}.` : ' Aún no hay sesiones pasadas para el RPE.');
 }
 

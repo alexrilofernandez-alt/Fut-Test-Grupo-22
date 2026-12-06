@@ -30,27 +30,32 @@ jugador en cada sesión.
   `app.js` (lógica y conexión a Supabase) y `pretemporada.js` (plantillas de las
   pretemporadas de serie: 4 semanas con 3, 4 o 5 días de entreno; se cambian editando
   ese archivo). La justificación de las plantillas está en `docs/pretemporadas.pdf`.
-- Inicio del entrenador: arriba tres indicadores (wellness de hoy, lesionados y carga alta);
-  la sesión de hoy en grande; el calendario del mes (entreno azul de la app, test azul clarito,
-  partido azul oscuro y descanso blanco) y debajo el recuadro «Mañana» (lo planificado o un
-  botón para crear la sesión). Ya no hay «Avisos de hoy».
-- Pestaña Sesiones (entre Plantilla y Test, en `app.js`): la sesión del día elegido (por
-  defecto hoy; «Hoy no hay sesión disponible» si no hay nada), con «Editar/Programar sesión de
-  hoy» y «Otro día». El editor es una pantalla (no una ventana): primero se elige entrenamiento
+- Cada cosa tiene UN sitio (simplificación del 06/12/2026): RPE de cada sesión → Sesiones (lo
+  ponen los jugadores en su app); wellness y cargas de cada jugador → Plantilla; lesiones y
+  ejercicios de readaptación → Lesiones; test → Test. Inicio solo resume y lleva a esos sitios.
+- Inicio del entrenador: arriba tres indicadores (wellness → Plantilla, lesionados → Lesiones y
+  carga alta → Plantilla/Cargas); la sesión de hoy en grande con un solo botón «Ver sesión»; el
+  calendario del mes (entreno azul de la app, test azul clarito, partido azul oscuro y descanso
+  blanco) y debajo el recuadro «Mañana». El selector de equipo tiene «+ Nuevo equipo» como última
+  opción. Ya no hay «Avisos de hoy» ni botón de pretemporada en Inicio.
+- Pestaña Sesiones (entre Plantilla y Test, en `app.js`): ‹ día › (al tocar la fecha se elige
+  otro día; «Hoy» sale si no es hoy) y el botón «Pretemporada». Cada sesión del día con «Editar»,
+  duplicar (icono), sus ejercicios y el bloque RPE (x/y jugadores, media y el de cada uno; solo si
+  ya ha pasado o es hoy). Día vacío = descanso con un botón «Programar sesión»; debajo, «Añadir
+  otra sesión este día» y la readaptación de los lesionados. El editor es una pantalla (no una ventana): primero se elige entrenamiento
   o partido y luego datos opcionales (hora, duración, objetivo/rival, visible) y ejercicios del
   repositorio (catálogos `tarea_*`) u otros nuevos. Desde Inicio («Editar sesión de hoy», un día
   del calendario o «Mañana») se llega a esta misma pestaña. Un día sin sesiones es descanso.
 - Hora de la sesión: columna `sesion.hora` (migración 013, aplicada); si no existiera, el campo
-  no sale. «Usar esta hora todos los lunes» la pone en las sesiones de ese día
-  de la semana ya planificadas y la recuerda en el navegador para las nuevas.
+  no sale. (La opción «Usar esta hora todos los lunes» se quitó el 06/12/2026.)
 - `pizarra.js`: pizarra de los ejercicios de técnica-táctica (conos, jugadores de dos equipos,
   comodines, porteros, balón, porterías, zonas, pases, carreras y conducciones sobre un campo de
   100 × 64). Se abre con «Pizarra/Dibujar» en el editor de sesiones; las miniaturas salen en
   Sesiones y en la app del jugador (al tocarlas, en grande). Los ejercicios de serie traen su
   pizarra (`ESQUEMAS_DE_SERIE`, se guarda sola si falta).
 - Pestaña Plantilla (en `app.js`): una tabla de jugadores con dos vistas (Estado: lesión,
-  wellness y RPE de la última sesión, con los avisos marcados en cada fila; al pulsar el
-  wellness se ve el desglose de cada pregunta; Cargas: carga 7 días, A:C y últimas 4 semanas).
+  wellness de hoy en palabras —bien, regular o mal— y RPE de la última sesión; las filas con algo
+  que mirar van arriba con borde rojo; al pulsar el wellness se ve el desglose de cada pregunta; Cargas: carga 7 días, A:C y últimas 4 semanas).
   Los lesionados también rellenan el wellness.
 - `test.js`: pestaña Test (batería de test de serie, apuntar resultados, análisis y
   gráficas). La batería se añade sola al catálogo `test` si falta algún test. La vista «Test»
@@ -58,12 +63,13 @@ jugador en cada sesión.
   uno se abre su pantalla (descripción, resultados de los jugadores y «Añadir resultados»).
 - `lesiones.js`: pestaña Lesiones del cuerpo técnico (lesionados ahora, registrar lesión
   tocando un muñeco del cuerpo, readaptación con catálogo de ejercicios de serie que se
-  añade solo a `tarea_readaptacion`) y la ventana de wellness del equipo, que se abre
-  desde "Avisos de hoy" en Inicio. La readaptación de cada lesionado sale también en la
+  añade solo a `tarea_readaptacion`; los ejercicios se mandan con «Mandar/Cambiar ejercicios» en
+  la tarjeta de cada lesionado). También está la ventana de wellness del equipo (`abrirWellness()`),
+  que ya no se abre desde ningún sitio: el wellness se mira en Plantilla. La readaptación de cada lesionado sale también en la
   pestaña Sesión (debajo de las sesiones del día) y en la sesión del jugador lesionado
   (los mismos ejercicios todos los días; no depende de la sesión).
-- `jugador.js`: app del jugador (inicio con la sesión de hoy, wellness diario, RPE de
-  sesión, calendario, sus test si el entrenador lo permite y su readaptación visible).
+- `jugador.js`: app del jugador (inicio con «Para rellenar» —wellness y RPE pendientes, lo
+  primero en el móvil— y la sesión de hoy; el RPE solo se pide ahí, una vez; calendario, sus test si el entrenador lo permite y su readaptación visible).
   En la pantalla de entrada se elige "Cuerpo técnico" o "Jugador".
 - `tema-jugador.css`: la misma app en verde oscuro para los jugadores. Es un archivo
   GENERADO: no se edita a mano; se rehace con

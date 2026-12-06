@@ -261,11 +261,12 @@ function pintarLesionados() {
     }
 
     const acciones = crear('div', 'acciones-lesion');
-    const bReadap = crear('button', 'boton', ' Readaptación');
+    // Verbos claros: aquí es donde se mandan los ejercicios de readaptación
+    const bReadap = crear('button', 'boton', p.length ? ' Cambiar ejercicios' : ' Mandar ejercicios');
     bReadap.prepend(icono(p.length ? 'ti-pencil' : 'ti-plus'));
     bReadap.type = 'button';
     bReadap.addEventListener('click', () => abrirReadaptacion(l));
-    const bAlta = crear('button', 'boton secundario', ' Alta');
+    const bAlta = crear('button', 'boton secundario', ' Dar el alta');
     bAlta.prepend(icono('ti-circle-check'));
     bAlta.type = 'button';
     bAlta.addEventListener('click', () => darAlta(l));
