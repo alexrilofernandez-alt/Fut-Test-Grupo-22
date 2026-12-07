@@ -202,7 +202,11 @@ function tarjetaSesionJugador(s, tituloDia, grande = false) {
     }
     cont.appendChild(caja);
   }
-  if (tareasDeSesion(s).length) {
+  // En el detalle de un día: los ejercicios en orden, con su animación al tocarlos
+  if (!grande && tareasDeSesion(s).length) {
+    if (lesionado) cont.appendChild(crear('p', 'ayuda', 'Lo que hace el grupo:'));
+    cont.appendChild(listaSesion(tareasDeSesion(s)));
+  } else if (tareasDeSesion(s).length) {
     const t = crear('div', 'proxima-tareas');
     if (lesionado) t.appendChild(crear('p', 'ayuda', 'Lo que hace el grupo:'));
     // Iconos por tipo; al tocar uno se abre el detalle del día

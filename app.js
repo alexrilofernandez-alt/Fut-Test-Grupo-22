@@ -1450,12 +1450,27 @@ function listaSesion(tareas) {
       sum.append(crear('span', 'num-ejercicio', n), crear('span', 'punto ' + t.tipo), crear('span', 'ej-nombre', t.nombre_tarea),
         crear('span', 'ej-dato', datoCorto(t)));
       const pizarra = t.tipo === 'tecnico_tactica' && esquemaDe(t.nombre_tarea);
-      if (pizarra) { const p = icono('ti-chalkboard', 'ej-pizarra'); p.title = 'Tiene pizarra'; sum.appendChild(p); }
+      const conAnim = tieneAnimacion(t.tipo, t.nombre_tarea);
+      if (conAnim || pizarra) { const p = icono(conAnim ? 'ti-player-play' : 'ti-chalkboard', 'ej-pizarra'); p.title = conAnim ? 'Tiene animación' : 'Tiene pizarra'; sum.appendChild(p); }
       sum.appendChild(icono('ti-chevron-down', 'ej-flecha'));
       const dentro = crear('div', 'ej-detalle');
       const det = detalleTarea(t);
       dentro.appendChild(crear('p', null, TIPOS_TAREA[t.tipo].nombre + (det ? ' · ' + det : '')));
-      if (pizarra) dentro.appendChild(miniaturaEsquema(t.nombre_tarea, esquemaDe(t.nombre_tarea)));
+      // La animación se crea al abrir el ejercicio (así no se mueven las que no se ven)
+      if (conAnim) {
+        d.addEventListener('toggle', () => {
+          if (!d.open || dentro.querySelector('.anim-caja')) return;
+          const anim = animacionEjercicio(t.tipo, t.nombre_tarea);
+          if (anim) dentro.insertBefore(anim, verGrande);
+        });
+      }
+      const verGrande = pizarra && conAnim ? crear('button', 'enlace-texto', ' Ver la pizarra en grande') : null;
+      if (verGrande) {
+        verGrande.prepend(icono('ti-chalkboard'));
+        verGrande.type = 'button';
+        verGrande.addEventListener('click', () => abrirPizarra(t.nombre_tarea, { soloVer: true }));
+        dentro.appendChild(verGrande);
+      } else if (pizarra) dentro.appendChild(miniaturaEsquema(t.nombre_tarea, esquemaDe(t.nombre_tarea)));
       d.append(sum, dentro);
       caja.appendChild(d);
     }
@@ -1966,7 +1981,9 @@ function filaTareaEditor(t) {
   });
   acciones.appendChild(quitar);
   fila.appendChild(acciones);
-  if (t.tipo === 'tecnico_tactica' && esquemaDe(t.nombre_tarea)) fila.appendChild(miniaturaEsquema(t.nombre_tarea, esquemaDe(t.nombre_tarea)));
+  const anim = animacionEjercicio(t.tipo, t.nombre_tarea);
+  if (anim) fila.appendChild(anim);
+  else if (t.tipo === 'tecnico_tactica' && esquemaDe(t.nombre_tarea)) fila.appendChild(miniaturaEsquema(t.nombre_tarea, esquemaDe(t.nombre_tarea)));
   return fila;
 }
 
@@ -2043,7 +2060,26 @@ function pintarRepositorio() {
     if (tipo === 'tecnico_tactica' && esquemaDe(nombre)) b.appendChild(icono('ti-chalkboard', 'con-pizarra'));
     b.appendChild(icono(ya ? 'ti-check' : 'ti-plus', 'repo-accion'));
     b.addEventListener('click', () => { anadirDesdeRepo(tipo, nombre); pintarRepositorio(); });
-    caja.appendChild(b);
+    const fila = crear('div', 'repo-fila');
+    fila.appendChild(b);
+    if (tieneAnimacion(tipo, nombre)) {
+      const ver = crear('button', 'repo-ver');
+      ver.type = 'button';
+      ver.title = 'Ver cómo se hace';
+      ver.setAttribute('aria-label', `Ver cómo se hace: ${nombre}`);
+      ver.setAttribute('aria-expanded', 'false');
+      ver.appendChild(icono('ti-player-play'));
+      ver.addEventListener('click', () => {
+        const abierta = fila.querySelector('.anim-caja');
+        if (abierta) abierta.remove();
+        else { const anim = animacionEjercicio(tipo, nombre); if (anim) fila.appendChild(anim); }
+        ver.setAttribute('aria-expanded', String(!abierta));
+        ver.innerHTML = '';
+        ver.appendChild(icono(abierta ? 'ti-player-play' : 'ti-x'));
+      });
+      fila.appendChild(ver);
+    }
+    caja.appendChild(fila);
   }
   if (resultados.length > 80) caja.appendChild(crear('p', 'vacio-mini', `Y ${resultados.length - 80} más: escribe para buscar.`));
   $('repo-cuenta').textContent = r.anadidos ? `${r.anadidos} añadido${r.anadidos === 1 ? '' : 's'}` : '';
