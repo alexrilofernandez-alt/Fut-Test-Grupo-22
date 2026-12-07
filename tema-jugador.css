@@ -723,3 +723,7 @@ body:is(.modo-jugador, .login-jugador) .lista-raros li {
 body:is(.modo-jugador, .login-jugador) .svg-grafica .franja-referencia {
   fill: rgba(50, 171, 42, .12);
 }
+
+body:is(.modo-jugador, .login-jugador) .vs-marca.marcado {
+  background: rgba(50, 171, 42, .1);
+}

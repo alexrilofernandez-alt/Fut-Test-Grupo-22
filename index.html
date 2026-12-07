@@ -907,11 +907,65 @@
     </form>
   </dialog>
 
+  <!-- Medir un salto con un vídeo (video-salto.js) -->
+  <dialog id="dialogo-video" class="dialogo ancho">
+    <div class="dialogo-contenido">
+      <div class="dialogo-cabecera">
+        <div>
+          <h2><i class="ti ti-video" aria-hidden="true"></i> Medir con vídeo
+            <button type="button" class="boton-info" data-info="vs-ayuda" aria-label="Cómo grabar el salto"><i class="ti ti-info-circle" aria-hidden="true"></i></button></h2>
+          <p class="suave" id="vs-jugador"></p>
+        </div>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <p class="info-texto" id="vs-ayuda" hidden>Graba de lado, con el móvil quieto a la altura de los pies y en cámara lenta (120 o 240 fps): así el error es de menos de 1 cm; a 30 fps puede ser de unos 4 cm. Para la cámara lenta, graba con la cámara del móvil y elige el vídeo de la galería. Marca el primer fotograma con los dos pies en el aire y el primero en el que vuelven a tocar el suelo. Altura = 9,81 × tiempo de vuelo² / 8 (Balsalobre-Fernández et al., 2015, J Sports Sci). El vídeo no sale del móvil: solo se guardan los centímetros.</p>
+
+      <div id="vs-elegir" class="vs-elegir">
+        <label class="boton grande"><i class="ti ti-camera" aria-hidden="true"></i> Grabar
+          <input type="file" accept="video/*" capture="environment" id="vs-grabar" hidden></label>
+        <label class="boton grande secundario"><i class="ti ti-photo-video" aria-hidden="true"></i> Galería
+          <input type="file" accept="video/*" id="vs-galeria" hidden></label>
+        <p class="vs-consejo"><i class="ti ti-device-mobile-rotated" aria-hidden="true"></i> De lado, a la altura de los pies y en cámara lenta</p>
+      </div>
+
+      <div id="vs-medir" hidden>
+        <video id="vs-video" class="vs-video" playsinline muted preload="auto"></video>
+        <input type="range" id="vs-barra" min="0" value="0" step="1" aria-label="Fotograma">
+        <div class="vs-pasos">
+          <button type="button" class="boton secundario solo-icono" data-vs-paso="-10" aria-label="10 fotogramas atrás"><i class="ti ti-player-track-prev" aria-hidden="true"></i></button>
+          <button type="button" class="boton secundario solo-icono" data-vs-paso="-1" aria-label="Fotograma anterior"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
+          <span id="vs-fotograma" class="vs-fotograma">0</span>
+          <button type="button" class="boton secundario solo-icono" data-vs-paso="1" aria-label="Fotograma siguiente"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+          <button type="button" class="boton secundario solo-icono" data-vs-paso="10" aria-label="10 fotogramas adelante"><i class="ti ti-player-track-next" aria-hidden="true"></i></button>
+        </div>
+        <div class="vs-marcas">
+          <button type="button" class="vs-marca" id="vs-despega"><i class="ti ti-arrow-bar-up" aria-hidden="true"></i> Despega <span>—</span></button>
+          <button type="button" class="vs-marca" id="vs-aterriza"><i class="ti ti-arrow-bar-to-down" aria-hidden="true"></i> Aterriza <span>—</span></button>
+        </div>
+        <div class="vs-resultado">
+          <span class="vs-cm" id="vs-cm">— cm</span>
+          <span class="suave" id="vs-vuelo"></span>
+          <label class="vs-fps"><i class="ti ti-clock" aria-hidden="true"></i> Grabado a
+            <select id="vs-fps"><option>30</option><option>60</option><option>120</option><option>240</option></select> fps</label>
+          <p class="mensaje" id="vs-aviso"></p>
+        </div>
+        <div id="vs-intentos" class="vs-intentos"></div>
+        <div class="dialogo-acciones">
+          <button type="button" class="boton secundario" id="vs-guardar-intento"><i class="ti ti-plus" aria-hidden="true"></i> Intento</button>
+          <button type="button" class="boton fantasma" id="vs-otro"><i class="ti ti-video-plus" aria-hidden="true"></i> Otro vídeo</button>
+          <span class="hueco"></span>
+          <button type="button" class="boton" id="vs-usar" disabled>Usar</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <script src="pretemporada.js"></script>
   <script src="app.js"></script>
   <script src="pizarra.js"></script>
   <script src="referencias.js"></script>
   <script src="test.js"></script>
+  <script src="video-salto.js"></script>
   <script src="riesgo.js"></script>
   <script src="lesiones.js"></script>
   <script src="jugador.js"></script>

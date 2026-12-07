@@ -478,6 +478,11 @@ function pintarTablaApuntar() {
       input.setAttribute('aria-label', `${j.nombre_apellidos} ${c.p} ${c.l}`);
       input.addEventListener('input', () => revisarValorApuntado(input, def));
       td.appendChild(input);
+      // Saltos: botón de cámara para medirlo con un vídeo (video-salto.js)
+      if (typeof TEST_CON_VIDEO !== 'undefined' && TEST_CON_VIDEO.includes(def.nombre) && columnas.length === 1) {
+        td.classList.add('con-video');
+        td.appendChild(botonVideoSalto(input, j.nombre_apellidos, def.nombre));
+      }
       tr.appendChild(td);
     }
     tbody.appendChild(tr);
