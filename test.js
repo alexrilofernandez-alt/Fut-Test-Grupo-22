@@ -213,6 +213,8 @@ function pintarVistaTest() {
     return;
   }
   const vista = vistaTest();
+  // Dentro de un test ya hay su propio «Apuntar»: el de arriba de la pestaña se esconde
+  $('boton-apuntar').hidden = vista === 'test' && !!estado.test.abierto;
   if (vista === 'test') {
     // Primero todos los test en tarjetas; al pulsar uno, su pantalla
     if (estado.test.abierto) pintarPorTest(caja);
@@ -602,11 +604,7 @@ function pintarPorTest(caja) {
     caja.appendChild(aviso);
   }
   if (!porDni.size) {
-    const boton = crear('button', 'boton', ` Apuntar ${def.nombre}`);
-    boton.prepend(icono('ti-pencil-plus'));
-    boton.type = 'button';
-    boton.addEventListener('click', () => abrirApuntar(def.nombre));
-    caja.appendChild(vacioTest(`Sin datos de ${def.nombre}`, 'Apunta la primera toma y aquí verás el ranking y la evolución del equipo.', boton));
+    caja.appendChild(vacioTest(`Sin datos de ${def.nombre}`, 'Pulsa «Apuntar» arriba y aquí verás el ranking y la evolución del equipo.'));
     return;
   }
 
