@@ -63,6 +63,12 @@ jugador en cada sesión.
   fuertes/débiles, test cruzados, recomendados, sus test con evolución y comparación con su edad,
   PDF) y **Test** (tarjetas de todos los test; al pulsar uno: ranking con la franja de referencia de
   su edad, evolución, antes/después con «mejora real o error de medida» y tabla).
+- `video-salto.js` (07/12/2026): medir CMJ, SJ y Abalakov con un vídeo (como My Jump). En «Apuntar»
+  cada jugador tiene un botón de cámara: se graba o se elige un vídeo, se marca el fotograma en que
+  despega y en el que aterriza y altura = 9,81 × vuelo² / 8 (Balsalobre-Fernández 2015). Se pueden
+  guardar varios intentos y se usa el mejor. «Grabado a» (fps) se cambia si la cámara lenta viene
+  guardada a 30 fps. El vídeo no se sube: no toca la base de datos.
+- En la pantalla de un test solo hay un «Apuntar» (el de arriba de la pestaña se esconde).
 - `referencias.js`: valores de referencia por categoría (cadete <17, juvenil 17-19, senior por la
   edad del jugador), umbrales de riesgo (nórdico 279/337 N, asimetría 15 %, A:C 1,3/1,5, Hooper 20,
   lesión en 12 meses) y rangos posibles de cada test, todo con su fuente (`FUENTES`). Un valor fuera

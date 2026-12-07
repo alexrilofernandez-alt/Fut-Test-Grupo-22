@@ -2236,3 +2236,38 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 @media print {
   .bloque-riesgo, .factores-riesgo li { break-inside: avoid; }
 }
+
+/* ---------- Medir un salto con vídeo (video-salto.js) ---------- */
+.tabla-apuntar td.con-video { white-space: nowrap; }
+.boton-video {
+  margin-left: .35rem; width: 2.3rem; height: 2.3rem; border-radius: 12px; vertical-align: middle;
+  border: 1px solid var(--borde-fuerte); background: var(--marino-2); color: var(--celeste); cursor: pointer;
+}
+.boton-video:hover { border-color: var(--azul-vivo); }
+.boton-video .ti { font-size: 1.15rem; }
+.vs-elegir { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.vs-elegir .boton { display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: 1.4rem .5rem; cursor: pointer; }
+.vs-elegir .boton .ti { font-size: 1.8rem; }
+.vs-video { display: block; width: 100%; max-height: 40vh; background: #000; border-radius: 14px; object-fit: contain; }
+#vs-barra { width: 100%; margin: .6rem 0 .2rem; accent-color: var(--celeste); }
+.vs-pasos { display: flex; align-items: center; justify-content: center; gap: .5rem; }
+.vs-fotograma { min-width: 3.5rem; text-align: center; font-variant-numeric: tabular-nums; color: var(--texto-suave); font-weight: 700; }
+.vs-marcas { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .8rem; }
+.vs-marca {
+  display: flex; align-items: center; justify-content: center; gap: .35rem; padding: .75rem .5rem; border-radius: 14px;
+  border: 1px dashed var(--borde-fuerte); background: transparent; color: var(--texto); font: inherit; font-weight: 700; cursor: pointer;
+}
+.vs-marca span { color: var(--texto-tenue); font-variant-numeric: tabular-nums; }
+.vs-marca.marcado { border-style: solid; border-color: var(--celeste); background: rgba(56, 189, 248, .1); }
+.vs-marca.marcado span { color: var(--celeste); }
+.vs-resultado { display: grid; justify-items: center; gap: .2rem; margin-top: .8rem; text-align: center; }
+.vs-cm { font-family: var(--display); font-size: 2.2rem; font-weight: 800; color: var(--texto-fuerte); }
+.vs-resultado .suave { margin: 0; font-size: .85rem; }
+.vs-fps { display: flex; align-items: center; gap: .35rem; font-size: .85rem; color: var(--texto-suave); }
+.vs-fps select { width: auto; padding: .3rem .5rem; }
+.vs-intentos { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; margin-top: .4rem; }
+.vs-intentos:empty { display: none; }
+.vs-intento { display: inline-flex; align-items: center; gap: .2rem; padding: .3rem .4rem .3rem .7rem; border-radius: 999px; border: 1px solid var(--borde-fuerte); font-size: .85rem; }
+.vs-intento.mejor { border-color: var(--celeste); color: var(--celeste); }
+.vs-quitar { border: 0; background: none; color: var(--texto-tenue); cursor: pointer; padding: .1rem; }
+.vs-consejo { grid-column: 1 / -1; margin: .2rem 0 0; text-align: center; color: var(--texto-suave); font-size: .85rem; }
