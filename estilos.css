@@ -2460,3 +2460,32 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .copiar-item .repo-nombre .suave { font-weight: 500; font-size: .8rem; }
 .puntos-tipos { display: flex; gap: .2rem; }
 .puntos-tipos .punto { width: 8px; height: 8px; box-shadow: none; }
+
+/* ---------- Animaciones de los ejercicios (animaciones.js) ---------- */
+.anim-caja { position: relative; width: 100%; max-width: 420px; border-radius: 14px; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 0%, #10275a 0%, #071430 100%); border: 1px solid var(--borde); }
+.anim-svg { display: block; width: 100%; height: auto; }
+.anim-suelo { stroke: rgba(142, 168, 212, .35); stroke-width: 1.5; }
+.anim-muneco polyline, .anim-muneco line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.anim-cerca { stroke: #7dd3fc; stroke-width: 6; }
+.anim-tronco { stroke-width: 7; }
+.anim-lejos { stroke: #3b6aa8; stroke-width: 5.5; }
+.anim-cabeza { fill: #7dd3fc; }
+.anim-objeto { fill: #23417a; }
+.anim-zona { fill: rgba(56, 189, 248, .07); stroke: rgba(56, 189, 248, .35); stroke-dasharray: 4 4; }
+.anim-cono { fill: #fb923c; }
+.anim-disco { fill: #c7d2fe; stroke: #1e3a8a; stroke-width: 1.5; }
+.anim-eje { fill: #1e3a8a; }
+.anim-tope { fill: #fbbf24; }
+.anim-texto { fill: var(--texto-suave); font: 700 11px var(--display); }
+.anim-pausa { position: absolute; right: .4rem; bottom: .4rem; width: 2rem; height: 2rem; display: grid; place-items: center;
+  border-radius: 99px; border: 1px solid var(--borde-fuerte); background: rgba(4, 11, 28, .6); color: var(--texto); cursor: pointer; }
+.anim-pizarra .pz-flecha { opacity: .3; transition: opacity .2s; }
+.anim-pizarra .pz-el.activa .pz-flecha { opacity: 1; }
+.anim-pizarra .pz-flecha-toque { display: none; }
+.repo-fila { display: grid; grid-template-columns: 1fr auto; gap: .35rem; align-items: stretch; }
+.repo-fila .anim-caja { grid-column: 1 / -1; max-width: none; }
+.repo-ver { width: 2.8rem; border-radius: 12px; border: 1px solid var(--borde); background: var(--cristal); color: var(--celeste); cursor: pointer; font-size: 1.1rem; }
+.repo-ver:hover { border-color: var(--celeste); }
+.lista-tareas .fila-tarea .anim-caja { margin: 0 .8rem; width: auto; }
+.ej-detalle .anim-caja { max-width: 420px; }

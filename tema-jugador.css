@@ -763,3 +763,45 @@ body:is(.modo-jugador, .login-jugador) .lista-tareas .fila-tarea {
 body:is(.modo-jugador, .login-jugador) .fila-tarea-acciones .icono-boton:not(.peligro):hover {
   background: rgba(50, 171, 42, .1);
 }
+
+body:is(.modo-jugador, .login-jugador) .anim-caja {
+  background: radial-gradient(120% 90% at 50% 0%, #16542a 0%, #0a2d15 100%);
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-suelo {
+  stroke: rgba(88, 160, 107, .35);
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-cerca {
+  stroke: #3ed038;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-lejos {
+  stroke: #376841;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-cabeza {
+  fill: #3ed038;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-objeto {
+  fill: #2a733f;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-zona {
+  fill: rgba(50, 171, 42, .07);
+  stroke: rgba(50, 171, 42, .35);
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-disco {
+  fill: #cbfadf;
+  stroke: #268248;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-eje {
+  fill: #268248;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-pausa {
+  background: rgba(6, 26, 13, .6);
+}

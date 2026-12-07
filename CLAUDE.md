@@ -51,6 +51,13 @@ jugador en cada sesión.
   datos («Más datos» para los vacíos). «+ Ejercicio» en cada parte abre el repositorio con buscador y
   filtro por tipo (si no existe, «Crear»). El menú ⋯ tiene «Copiar en otro día» y «Eliminar sesión».
   En un partido: rival (en `objetivo`), casa/fuera, resultado y minutos de cada jugador (`realiza.minutos`).
+- `animaciones.js` (07/12/2026): «vídeos» dibujados con código de cómo se hace cada ejercicio del
+  repositorio (no son vídeos reales). Físicos: un muñeco de lado que repite el movimiento
+  (`ANIMACIONES_EJERCICIOS`: posturas con ángulos, objetos como barra, banco, cajón o conos).
+  Técnica-táctica, juegos reducidos y zigzag: la pizarra en movimiento (pases, carreras y
+  conducciones en orden; `ESQUEMAS_ANIMADOS` para los que no son de técnica-táctica). Salen al
+  abrir un ejercicio en Sesiones, en el editor, con ▶ en el repositorio y en el día del jugador.
+  Un ejercicio nuevo sin animación sale sin ella (hay que añadir sus posturas a mano).
 - Hora de la sesión: columna `sesion.hora` (migración 013, aplicada); si no existiera, el campo
   no sale. (La opción «Usar esta hora todos los lunes» se quitó el 06/12/2026.)
 - `pizarra.js`: pizarra de los ejercicios de técnica-táctica (conos, jugadores de dos equipos,
