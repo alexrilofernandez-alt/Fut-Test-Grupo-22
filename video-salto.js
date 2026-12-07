@@ -1,33 +1,65 @@
 // =====================================================================
 // video-salto.js · Fut-Test (Grupo 22)
 //
-// Medir la altura de un salto (CMJ, SJ, Abalakov) con un vídeo, como la
-// app My Jump: se marca el fotograma en el que despega y el fotograma en
-// el que aterriza, y con el tiempo de vuelo se calcula la altura:
-//     altura = 9,81 × tiempo² / 8
-// (Balsalobre-Fernández, Glaister y Lockey, 2015, J Sports Sci).
+// Medir un test con un vídeo, contando fotogramas. Se marcan dos
+// fotogramas y el tiempo entre ellos = fotogramas ÷ fps.
+//  · Saltos (CMJ, SJ, Abalakov), como la app My Jump: se marca cuándo
+//    despega y cuándo aterriza, y con el tiempo de vuelo
+//        altura = 9,81 × tiempo² / 8
+//    (Balsalobre-Fernández, Glaister y Lockey, 2015, J Sports Sci).
+//  · Sprints (10 y 30 m), como la app My Sprint: se marca cuándo sale y
+//    cuándo cruza la línea, y ese tiempo es el resultado.
 //
 // El vídeo se mira en el propio móvil: no se sube a ningún sitio. Solo
 // se rellena la casilla del jugador en la ventana «Apuntar».
 // =====================================================================
 
-const TEST_CON_VIDEO = ['CMJ', 'SJ', 'Abalakov'];
+// Cómo se mide cada tipo de test con vídeo
+const MODOS_VIDEO = {
+  salto: {
+    tests: ['CMJ', 'SJ', 'Abalakov'],
+    marcas: [['Despega', 'ti-arrow-bar-up'], ['Aterriza', 'ti-arrow-bar-to-down']],
+    // segundos entre las dos marcas → resultado
+    calcular: (t) => 9.81 * t * t / 8 * 100,
+    unidad: 'cm', decimales: 1, mejor: Math.max,
+    detalle: (t, f) => `${Math.round(t * 1000)} ms en el aire · ${f} fotogramas`,
+    falta: 'Marca cuándo despega y cuándo aterriza',
+    orden: 'El aterrizaje tiene que ir después del despegue.',
+    consejo: 'De lado, a la altura de los pies y en cámara lenta',
+    ayuda: 'Graba de lado, con el móvil quieto a la altura de los pies y en cámara lenta (120 o 240 fps): así el error es de menos de 1 cm; a 30 fps puede ser de unos 4 cm. Para la cámara lenta, graba con la cámara del móvil y elige el vídeo de la galería. Marca el primer fotograma con los dos pies en el aire y el primero en el que vuelven a tocar el suelo. Altura = 9,81 × tiempo de vuelo² / 8 (Balsalobre-Fernández et al., 2015, J Sports Sci). El vídeo no sale del móvil: solo se guardan los centímetros.'
+  },
+  sprint: {
+    tests: ['Sprint 10 m', 'Sprint 30 m'],
+    marcas: [['Sale', 'ti-flag'], ['Cruza', 'ti-flag-check']],
+    calcular: (t) => t,
+    unidad: 's', decimales: 2, mejor: Math.min,
+    detalle: (t, f) => `${f} fotogramas`,
+    falta: 'Marca cuándo sale y cuándo cruza la línea',
+    orden: 'La llegada tiene que ir después de la salida.',
+    consejo: 'De lado, a la altura de la línea de llegada y en cámara lenta',
+    ayuda: 'Pon el móvil quieto, de lado y justo a la altura de la línea de llegada (si grabas en diagonal parece que cruza antes o después). Mejor en cámara lenta: a 240 fps cada fotograma son 4 milésimas; a 30 fps, 33. Que se vea también la salida o, si no cabe, al menos el primer movimiento. Marca «Sale» en el primer fotograma en que el jugador se mueve y «Cruza» cuando el pecho pasa la línea. Así se cuenta también el tiempo de reacción: los tiempos salen algo más lentos que con fotocélulas (que empiezan a contar cuando corta la primera). El vídeo no sale del móvil: solo se guarda el tiempo.'
+  }
+};
+const modoVideoDe = (nombreTest) => Object.values(MODOS_VIDEO).find((m) => m.tests.includes(nombreTest)) ?? null;
+const TEST_CON_VIDEO = Object.values(MODOS_VIDEO).flatMap((m) => m.tests);
 
 const vs = {
   casilla: null,
-  test: 'CMJ',     // <input> de la ventana Apuntar que se rellenará
+  test: 'CMJ',
+  modo: MODOS_VIDEO.salto,     // <input> de la ventana Apuntar que se rellenará
   url: null,         // dirección temporal del vídeo (solo en este móvil)
   fpsVideo: 30,      // fotogramas por segundo del archivo (para avanzar de uno en uno)
   total: 0,          // número de fotogramas
   fotograma: 0,
   despega: null,
   aterriza: null,
-  intentos: []       // alturas en cm
+  intentos: []       // resultados (cm o s)
 };
 
 // Altura en cm a partir del tiempo de vuelo en segundos
-const alturaPorVuelo = (t) => 9.81 * t * t / 8 * 100;
-const cm1 = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const alturaPorVuelo = (t) => MODOS_VIDEO.salto.calcular(t);
+const redondearVideo = (v) => Number(v.toFixed(vs.modo.decimales));
+const conUnidadVideo = (v) => `${v.toLocaleString('es-ES', { minimumFractionDigits: vs.modo.decimales, maximumFractionDigits: vs.modo.decimales })} ${vs.modo.unidad}`;
 
 // Botón de cámara que se pone al lado de cada casilla en «Apuntar»
 function botonVideoSalto(casilla, nombreJugador, nombreTest) {
@@ -43,6 +75,13 @@ function botonVideoSalto(casilla, nombreJugador, nombreTest) {
 function abrirMedidorSalto(casilla, nombreJugador, nombreTest) {
   vs.casilla = casilla;
   vs.test = nombreTest;
+  vs.modo = modoVideoDe(nombreTest) ?? MODOS_VIDEO.salto;
+  $('vs-ayuda').textContent = vs.modo.ayuda;
+  $('vs-consejo').textContent = vs.modo.consejo;
+  for (const [id, [texto, ic]] of [['vs-despega', vs.modo.marcas[0]], ['vs-aterriza', vs.modo.marcas[1]]]) {
+    $(id).querySelector('b').textContent = texto;
+    $(id).querySelector('.ti').className = 'ti ' + ic;
+  }
   vs.intentos = [];
   $('vs-jugador').textContent = `${nombreTest} · ${nombreJugador}`;
   mostrarEleccionVideo();
@@ -138,11 +177,12 @@ $('vs-despega').addEventListener('click', () => { vs.despega = vs.fotograma; pin
 $('vs-aterriza').addEventListener('click', () => { vs.aterriza = vs.fotograma; pintarMarcas(); });
 $('vs-fps').addEventListener('change', pintarMarcas);
 
-// Altura del intento que se está marcando (o null)
+// Resultado del intento que se está marcando (o null)
 function alturaActual() {
   if (vs.despega == null || vs.aterriza == null || vs.aterriza <= vs.despega) return null;
   const fps = Number($('vs-fps').value);
-  return { cm: alturaPorVuelo((vs.aterriza - vs.despega) / fps), ms: (vs.aterriza - vs.despega) / fps * 1000, fotogramas: vs.aterriza - vs.despega };
+  const t = (vs.aterriza - vs.despega) / fps;
+  return { valor: vs.modo.calcular(t), segundos: t, fotogramas: vs.aterriza - vs.despega };
 }
 
 function pintarMarcas() {
@@ -151,15 +191,15 @@ function pintarMarcas() {
   $('vs-despega').classList.toggle('marcado', vs.despega != null);
   $('vs-aterriza').classList.toggle('marcado', vs.aterriza != null);
   const a = alturaActual();
-  $('vs-cm').textContent = a ? `${cm1(a.cm)} cm` : '— cm';
-  $('vs-vuelo').textContent = a ? `${Math.round(a.ms)} ms en el aire · ${a.fotogramas} fotogramas` : 'Marca cuándo despega y cuándo aterriza';
+  $('vs-cm').textContent = a ? conUnidadVideo(a.valor) : `— ${vs.modo.unidad}`;
+  $('vs-vuelo').textContent = a ? vs.modo.detalle(a.segundos, a.fotogramas) : vs.modo.falta;
   $('vs-guardar-intento').disabled = !a;
   pintarIntentos();
   if (vs.despega != null && vs.aterriza != null && vs.aterriza <= vs.despega) {
-    mensaje('vs-aviso', 'El aterrizaje tiene que ir después del despegue.', 'aviso');
-  } else if (a && Number($('vs-fps').value) < 100 && a.cm > 60) {
+    mensaje('vs-aviso', vs.modo.orden, 'aviso');
+  } else if (a && Number($('vs-fps').value) < 100 && !valorPosible(vs.test, a.valor) && (vs.modo === MODOS_VIDEO.sprint || a.valor > 60)) {
     mensaje('vs-aviso', '¿Era cámara lenta? Si el vídeo va lento, cambia «Grabado a» a 120 o 240 fps.', 'aviso');
-  } else if (a && !valorPosible(vs.test, a.cm)) {
+  } else if (a && !valorPosible(vs.test, a.valor)) {
     mensaje('vs-aviso', 'Esa altura no parece posible: revisa las marcas o los fps.', 'aviso');
   } else mensaje('vs-aviso', '');
 }
@@ -167,7 +207,7 @@ function pintarMarcas() {
 $('vs-guardar-intento').addEventListener('click', () => {
   const a = alturaActual();
   if (!a) return;
-  vs.intentos.push(Math.round(a.cm * 10) / 10);
+  vs.intentos.push(redondearVideo(a.valor));
   vs.despega = vs.aterriza = null;
   pintarMarcas();
   pintarIntentos();
@@ -179,12 +219,12 @@ $('vs-otro').addEventListener('click', mostrarEleccionVideo);
 function pintarIntentos() {
   const caja = $('vs-intentos');
   caja.innerHTML = '';
-  const mejor = vs.intentos.length ? Math.max(...vs.intentos) : null;
+  const mejor = vs.intentos.length ? vs.modo.mejor(...vs.intentos) : null;
   const total = mejorAltura();
   vs.intentos.forEach((cm, i) => {
     const chip = crear('span', 'vs-intento' + (cm === mejor ? ' mejor' : ''));
     if (cm === mejor) chip.appendChild(icono('ti-trophy'));
-    chip.appendChild(document.createTextNode(` ${i + 1}º · ${cm1(cm)} cm `));
+    chip.appendChild(document.createTextNode(` ${i + 1}º · ${conUnidadVideo(cm)} `));
     const quitar = crear('button', 'vs-quitar');
     quitar.type = 'button';
     quitar.setAttribute('aria-label', `Quitar el intento ${i + 1}`);
@@ -195,14 +235,14 @@ function pintarIntentos() {
   });
   const usar = $('vs-usar');
   usar.disabled = total == null;
-  usar.textContent = total == null ? 'Usar' : `Usar ${cm1(total)} cm`;
+  usar.textContent = total == null ? 'Usar' : `Usar ${conUnidadVideo(total)}`;
 }
 
 // El mejor de los intentos guardados y del que se está marcando ahora
 function mejorAltura() {
   const a = alturaActual();
-  const todos = [...vs.intentos, ...(a ? [Math.round(a.cm * 10) / 10] : [])];
-  return todos.length ? Math.max(...todos) : null;
+  const todos = [...vs.intentos, ...(a ? [redondearVideo(a.valor)] : [])];
+  return todos.length ? vs.modo.mejor(...todos) : null;
 }
 
 $('vs-usar').addEventListener('click', () => {
