@@ -9,6 +9,8 @@
 //    (Balsalobre-Fernández, Glaister y Lockey, 2015, J Sports Sci).
 //  · Sprints (10 y 30 m), como la app My Sprint: se marca cuándo sale y
 //    cuándo cruza la línea, y ese tiempo es el resultado.
+//  · 505: con el móvil en la línea de los 5 m, se marca cuando la cruza
+//    a la ida y cuando la vuelve a cruzar tras girar.
 //
 // El vídeo se mira en el propio móvil: no se sube a ningún sitio. Solo
 // se rellena la casilla del jugador en la ventana «Apuntar».
@@ -40,6 +42,15 @@ const MODOS_VIDEO = {
     ayuda: 'Pon el móvil quieto, de lado y justo a la altura de la línea de llegada (si grabas en diagonal parece que cruza antes o después). Mejor en cámara lenta: a 240 fps cada fotograma son 4 milésimas; a 30 fps, 33. Que se vea también la salida o, si no cabe, al menos el primer movimiento. Marca «Sale» en el primer fotograma en que el jugador se mueve y «Cruza» cuando el pecho pasa la línea. Así se cuenta también el tiempo de reacción: los tiempos salen algo más lentos que con fotocélulas (que empiezan a contar cuando corta la primera). El vídeo no sale del móvil: solo se guarda el tiempo.'
   }
 };
+MODOS_VIDEO.giro = {
+  ...MODOS_VIDEO.sprint,
+  tests: ['505'],
+  marcas: [['Ida', 'ti-arrow-right'], ['Vuelta', 'ti-arrow-back-up']],
+  falta: 'Marca cuándo cruza la línea a la ida y a la vuelta',
+  orden: 'La vuelta tiene que ir después de la ida.',
+  consejo: 'De lado, a la altura de la línea de los 5 m y en cámara lenta',
+  ayuda: 'Pon el móvil quieto, de lado y justo a la altura de la línea donde iría la fotocélula (a 5 m del giro). El jugador sale 10 m antes, cruza la línea, gira 180° en la línea de los 5 m y vuelve. Marca «Ida» cuando el pecho cruza la línea al ir y «Vuelta» cuando la vuelve a cruzar. Mejor en cámara lenta (120 o 240 fps). Se apunta cada pie de giro por separado. El vídeo no sale del móvil: solo se guarda el tiempo.'
+};
 const modoVideoDe = (nombreTest) => Object.values(MODOS_VIDEO).find((m) => m.tests.includes(nombreTest)) ?? null;
 const TEST_CON_VIDEO = Object.values(MODOS_VIDEO).flatMap((m) => m.tests);
 
@@ -62,13 +73,13 @@ const redondearVideo = (v) => Number(v.toFixed(vs.modo.decimales));
 const conUnidadVideo = (v) => `${v.toLocaleString('es-ES', { minimumFractionDigits: vs.modo.decimales, maximumFractionDigits: vs.modo.decimales })} ${vs.modo.unidad}`;
 
 // Botón de cámara que se pone al lado de cada casilla en «Apuntar»
-function botonVideoSalto(casilla, nombreJugador, nombreTest) {
+function botonVideoSalto(casilla, nombreJugador, nombreTest, lado = null) {
   const b = crear('button', 'boton-video');
   b.type = 'button';
   b.title = 'Medir con vídeo';
-  b.setAttribute('aria-label', `Medir con vídeo: ${nombreJugador}`);
+  b.setAttribute('aria-label', `Medir con vídeo: ${nombreJugador}${lado ? ', ' + lado : ''}`);
   b.appendChild(icono('ti-video'));
-  b.addEventListener('click', () => abrirMedidorSalto(casilla, nombreJugador, nombreTest));
+  b.addEventListener('click', () => abrirMedidorSalto(casilla, nombreJugador + (lado ? ' · ' + lado : ''), nombreTest));
   return b;
 }
 
