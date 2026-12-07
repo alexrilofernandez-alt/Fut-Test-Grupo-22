@@ -71,6 +71,9 @@ jugador en cada sesión.
   despega y en el que aterriza y altura = 9,81 × vuelo² / 8 (Balsalobre-Fernández 2015). Se pueden
   guardar varios intentos y se usa el mejor. «Grabado a» (fps) se cambia si la cámara lenta viene
   guardada a 30 fps. El vídeo no se sube: no toca la base de datos.
+  También Sprint 10 m y 30 m (07/12/2026): se marca «Sale» (primer movimiento) y «Cruza» (el pecho
+  pasa la línea); tiempo = fotogramas ÷ fps y se usa el mejor (el menor). Cada modo está en
+  `MODOS_VIDEO`.
 - En la pantalla de un test solo hay un «Apuntar» (el de arriba de la pestaña se esconde).
 - `referencias.js`: valores de referencia por categoría (cadete <17, juvenil 17-19, senior por la
   edad del jugador), umbrales de riesgo (nórdico 279/337 N, asimetría 15 %, A:C 1,3/1,5, Hooper 20,
