@@ -727,3 +727,7 @@ body:is(.modo-jugador, .login-jugador) .svg-grafica .franja-referencia {
 body:is(.modo-jugador, .login-jugador) .vs-marca.marcado {
   background: rgba(50, 171, 42, .1);
 }
+
+body:is(.modo-jugador, .login-jugador) .acceso-test-icono {
+  background: rgba(50, 171, 42, .14);
+}

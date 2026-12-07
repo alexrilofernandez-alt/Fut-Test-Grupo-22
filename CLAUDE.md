@@ -63,6 +63,9 @@ jugador en cada sesión.
   fuertes/débiles, test cruzados, recomendados, sus test con evolución y comparación con su edad,
   PDF) y **Test** (tarjetas de todos los test; al pulsar uno: ranking con la franja de referencia de
   su edad, evolución, antes/después con «mejora real o error de medida» y tabla).
+  La portada de cada test (07/12/2026) solo tiene «Apuntar», la descripción, la media del equipo y
+  cuatro accesos; Ranking, Evolución, Antes y después y Resultados son pantallas aparte
+  (`APARTADOS_TEST` y `estado.test.apartado` en `test.js`).
 - `video-salto.js` (07/12/2026): medir CMJ, SJ y Abalakov con un vídeo (como My Jump). En «Apuntar»
   cada jugador tiene un botón de cámara: se graba o se elige un vídeo, se marca el fotograma en que
   despega y en el que aterriza y altura = 9,81 × vuelo² / 8 (Balsalobre-Fernández 2015). Se pueden

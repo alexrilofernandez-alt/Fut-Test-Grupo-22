@@ -2271,3 +2271,24 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .vs-intento.mejor { border-color: var(--celeste); color: var(--celeste); }
 .vs-quitar { border: 0; background: none; color: var(--texto-tenue); cursor: pointer; padding: .1rem; }
 .vs-consejo { grid-column: 1 / -1; margin: .2rem 0 0; text-align: center; color: var(--texto-suave); font-size: .85rem; }
+
+/* ---------- Portada de cada test: media y accesos a sus apartados ---------- */
+.media-test { display: grid; gap: .15rem; padding: 1.1rem 1.2rem; margin: .2rem 0 1rem; border-radius: var(--radio);
+  background: var(--degradado); box-shadow: var(--brillo); color: #fff; }
+.media-test .cifra-titulo { color: rgba(255, 255, 255, .85); }
+.media-test-valor { font-family: var(--display); font-size: 2.6rem; font-weight: 800; line-height: 1.1; }
+.media-test-nota { font-size: .85rem; color: rgba(255, 255, 255, .85); }
+.media-test .cambio { color: #fff; font-weight: 700; }
+.accesos-test { display: grid; gap: .6rem; }
+.acceso-test {
+  display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; column-gap: .8rem; align-items: center;
+  width: 100%; padding: .8rem 1rem; border-radius: 16px; border: 1px solid var(--borde); background: var(--cristal);
+  color: var(--texto); font: inherit; text-align: left; cursor: pointer;
+}
+.acceso-test:hover, .acceso-test:focus-visible { border-color: var(--celeste); }
+.acceso-test-icono { grid-row: 1 / 3; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px;
+  background: rgba(56, 189, 248, .14); color: var(--celeste); font-size: 1.35rem; }
+.acceso-test strong { color: var(--texto-fuerte); font-size: 1rem; }
+.acceso-test-dato { grid-column: 2; font-size: .82rem; color: var(--texto-suave); }
+.acceso-test > .ti-chevron-right { grid-column: 3; grid-row: 1 / 3; color: var(--texto-tenue); font-size: 1.2rem; }
+.nota-grafica { margin: .6rem 0 0; font-size: .82rem; color: var(--texto-suave); }

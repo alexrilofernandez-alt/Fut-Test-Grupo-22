@@ -563,29 +563,41 @@ $('form-apuntar').addEventListener('submit', async (e) => {
 // ---------------------------------------------------------------------
 function pintarPorTest(caja) {
   const def = definicionTest(estado.test.abierto ?? estado.test.elegido);
+  // Apartado abierto dentro del test (ranking, evolución, antes y después, resultados) o null = portada
+  const apartado = estado.test.apartado?.test === def.nombre ? estado.test.apartado.cual : null;
+  const datosApartado = APARTADOS_TEST.find((a) => a.clave === apartado);
 
-  // Cabecera: volver a todos los test, nombre y botón para apuntar
+  // Cabecera: volver, nombre y (solo en la portada del test) el botón para apuntar
   const cab = crear('div', 'cabecera-test');
   const volver = crear('button', 'icono-redondo');
   volver.type = 'button';
-  volver.setAttribute('aria-label', 'Volver a todos los test');
-  volver.title = 'Todos los test';
+  volver.setAttribute('aria-label', apartado ? `Volver a ${def.nombre}` : 'Volver a todos los test');
+  volver.title = apartado ? def.nombre : 'Todos los test';
   volver.appendChild(icono('ti-arrow-left'));
-  volver.addEventListener('click', () => { estado.test.abierto = null; pintarVistaTest(); });
+  volver.addEventListener('click', () => {
+    if (apartado) estado.test.apartado = null; else estado.test.abierto = null;
+    pintarVistaTest();
+    window.scrollTo({ top: 0 });
+  });
   const [tipo, ic] = tipoDeTest(def.categoria);
   const titulo = crear('div', 'cabecera-test-titulo');
   const antes = crear('span', 'antetitulo');
-  antes.append(icono(ic), document.createTextNode(' ' + tipo));
-  titulo.append(antes, crear('h2', null, def.nombre));
-  const apuntar = crear('button', 'boton', ' Apuntar');
-  apuntar.prepend(icono('ti-plus'));
-  apuntar.type = 'button';
-  apuntar.addEventListener('click', () => abrirApuntar(def.nombre));
-  cab.append(volver, titulo, apuntar);
+  if (apartado) antes.append(icono(ic), document.createTextNode(' ' + def.nombre));
+  else antes.append(icono(ic), document.createTextNode(' ' + tipo));
+  titulo.append(antes, crear('h2', null, apartado ? datosApartado.nombre : def.nombre));
+  cab.append(volver, titulo);
+  if (!apartado) {
+    const apuntar = crear('button', 'boton', ' Apuntar');
+    apuntar.prepend(icono('ti-plus'));
+    apuntar.type = 'button';
+    apuntar.addEventListener('click', () => abrirApuntar(def.nombre));
+    cab.appendChild(apuntar);
+  }
   caja.appendChild(cab);
 
   // Qué mide en una línea; cómo se hace y el material, detrás de ⓘ
   const fichaCorta = crear('div', 'ficha-test-corta');
+  if (apartado) fichaCorta.hidden = true;
   const linea = crear('p', 'ficha-objetivo');
   linea.append(icono(def.mas_es_mejor ? 'ti-arrow-up' : 'ti-arrow-down'),
     document.createTextNode(' ' + (def.objetivo ?? def.nombre) + (def.mas_es_mejor ? ' Más es mejor.' : ' Menos es mejor.')));
@@ -599,7 +611,7 @@ function pintarPorTest(caja) {
 
   const porDni = tomasPorJugador(def.nombre);
   const raros = estado.test.tomas.filter((t) => t.test === def.nombre && t.sospechosa);
-  if (raros.length) {
+  if (raros.length && !apartado) {
     const aviso = crear('p', 'aviso-raros');
     aviso.append(icono('ti-alert-triangle'), document.createTextNode(` ${raros.length} ${raros.length === 1 ? 'valor parece mal apuntado' : 'valores parecen mal apuntados'} (fuera de ${rangoTexto(def.nombre)}) y no se usa${raros.length === 1 ? '' : 'n'}. `));
     const corregir = crear('button', 'enlace-texto', 'Corregir');
@@ -629,29 +641,65 @@ function pintarPorTest(caja) {
   const catEquipo = cats.sort((a, b) => cats.filter((c) => c === b).length - cats.filter((c) => c === a).length)[0];
   const ref = referenciaTest(def.nombre, catEquipo);
 
-  // Cifras rápidas
-  const cifras = crear('div', 'cifras');
-  const mejor = filas[0];
-  cifras.append(
-    cifraTest('Media del equipo', conUnidad(media, def), `${filas.length} jugadores con datos`),
-    cifraTest('Mejor marca', conUnidad(mejor.ultima.valor, def), mejor.j.nombre_apellidos, true)
-  );
-  if (ref) {
-    const enMedia = filas.filter((f) => f.ref && f.ref.nivel !== 'debajo').length;
-    cifras.appendChild(ref.sd != null || ref.bandas
-      ? cifraTest('Su edad', `${enMedia}/${filas.length}`, `en la media o por encima de ${NOMBRES_CATEGORIA[catEquipo]} (${citaCorta(ref.fuente)})`, true)
-      : cifraTest('Su edad', conUnidad(ref.media, def), `media de ${NOMBRES_CATEGORIA[catEquipo]} (${citaCorta(ref.fuente)})`, true));
-  }
-  caja.appendChild(cifras);
+  if (!apartado) {
+    // Portada del test: la media del equipo en grande y los accesos a cada apartado
+    const mediaCaja = crear('div', 'media-test');
+    const mt = crear('span', 'cifra-titulo', ' Media del equipo');
+    mt.prepend(icono('ti-math-avg'));
+    const conCambio = filas.filter((f) => f.cambio != null);
+    const cambioMedio = conCambio.length ? mediaDe(conCambio.map((f) => f.cambio)) : null;
+    mediaCaja.append(mt, crear('span', 'media-test-valor', conUnidad(media, def)));
+    const nota = crear('span', 'media-test-nota', `${filas.length} jugadores`);
+    if (cambioMedio != null && Math.abs(cambioMedio) > 0.5) {
+      nota.append(document.createTextNode(' · '), crear('span', 'cambio ' + (cambioMedio > 0 ? 'mejora' : 'empeora'),
+        `${cambioMedio > 0 ? '▲' : '▼'} ${Math.abs(cambioMedio).toLocaleString('es-ES', { maximumFractionDigits: 1 })} % desde la toma anterior`));
+    }
+    mediaCaja.appendChild(nota);
+    caja.appendChild(mediaCaja);
 
-  // Ranking (con la referencia de su edad) + evolución
-  const graficas = crear('div', 'rejilla-graficas');
+    const accesos = crear('div', 'accesos-test');
+    const mejor = filas[0];
+    const resumen = {
+      ranking: `1º ${mejor.j.nombre_apellidos.split(' ')[0]} · ${conUnidad(mejor.ultima.valor, def)}`,
+      evolucion: `${new Set([...porDni.values()].flat().map((t) => t.fecha)).size} tomas`,
+      antes: cambioMedio != null ? `${conCambio.filter((f) => f.cambio > 0.5).length} de ${conCambio.length} mejoran` : 'Hace falta una 2ª toma',
+      tabla: `${filas.length} jugadores`
+    };
+    for (const a of APARTADOS_TEST) {
+      const b = crear('button', 'acceso-test');
+      b.type = 'button';
+      const ico = crear('span', 'acceso-test-icono');
+      ico.appendChild(icono(a.icono));
+      b.append(ico, crear('strong', null, a.nombre), crear('span', 'acceso-test-dato', resumen[a.clave]), icono('ti-chevron-right'));
+      b.addEventListener('click', () => {
+        estado.test.apartado = { test: def.nombre, cual: a.clave };
+        pintarVistaTest();
+        window.scrollTo({ top: 0 });
+      });
+      accesos.appendChild(b);
+    }
+    caja.appendChild(accesos);
+    return;
+  }
+
+  // Ranking (con la referencia de su edad)
+  if (apartado === 'ranking') {
   const ranking = crear('div', 'tarjeta grafica');
   tituloInfo(ranking, 'Ranking', `Última toma de cada jugador. Línea discontinua: media del equipo (${conUnidad(media, def)}).` +
     (ref ? ` Franja: ${ref.sd != null ? 'zona media' : 'media'} de ${NOMBRES_CATEGORIA[catEquipo]} (${citaCorta(ref.fuente)}). ${ref.nota ?? ''}` : ' Este test no tiene una referencia fiable para su edad: se compara con el equipo.'));
   ranking.append(graficaRanking(filas.map((f) => ({ etiqueta: f.j.nombre_apellidos, valor: f.ultima.valor })), media, def, ref));
-  graficas.appendChild(ranking);
+  if (ref) {
+    const enMedia = filas.filter((f) => f.ref && f.ref.nivel !== 'debajo').length;
+    ranking.appendChild(crear('p', 'nota-grafica', ref.sd != null || ref.bandas
+      ? `${enMedia} de ${filas.length} en la media o por encima de ${NOMBRES_CATEGORIA[catEquipo]} (${citaCorta(ref.fuente)})`
+      : `Media de ${NOMBRES_CATEGORIA[catEquipo]}: ${conUnidad(ref.media, def)} (${citaCorta(ref.fuente)})`));
+  }
+  caja.appendChild(ranking);
+  return;
+  }
 
+  // Evolución: media del equipo y, si se elige, un jugador
+  if (apartado === 'evolucion') {
   const evolucion = crear('div', 'tarjeta grafica');
   const selJugador = document.createElement('select');
   selJugador.className = 'select-pequeno';
@@ -669,14 +717,18 @@ function pintarPorTest(caja) {
   cabEvolucion.append(crear('h3', null, 'Evolución'), selJugador);
   evolucion.append(cabEvolucion, cajaLinea);
   pintarLinea();
-  graficas.appendChild(evolucion);
-  caja.appendChild(graficas);
+  caja.appendChild(evolucion);
+  return;
+  }
 
   // Antes y después (si hay al menos dos tomas)
-  const ad = bloqueAntesDespues(def);
-  if (ad) caja.appendChild(ad);
+  if (apartado === 'antes') {
+    const ad = bloqueAntesDespues(def);
+    caja.appendChild(ad ?? vacioTest('Hace falta una segunda toma', 'Cuando un jugador tenga dos tomas verás si ha mejorado de verdad o es el error de la medida.'));
+    return;
+  }
 
-  // Tabla
+  // Resultados: tabla con la última toma de cada jugador
   const tarjeta = crear('div', 'tarjeta tabla-contenedor');
   const tabla = document.createElement('table');
   tabla.className = 'tabla-test';
@@ -700,6 +752,14 @@ function pintarPorTest(caja) {
   tarjeta.appendChild(tabla);
   caja.appendChild(tarjeta);
 }
+
+// Apartados de la pantalla de cada test (cada uno es una pantalla aparte)
+const APARTADOS_TEST = [
+  { clave: 'ranking', nombre: 'Ranking', icono: 'ti-trophy' },
+  { clave: 'evolucion', nombre: 'Evolución', icono: 'ti-chart-line' },
+  { clave: 'antes', nombre: 'Antes y después', icono: 'ti-arrows-diff' },
+  { clave: 'tabla', nombre: 'Resultados', icono: 'ti-table' }
+];
 
 // Celda «Su edad»: por debajo / en la media / por encima
 function celdaReferencia(c) {
@@ -775,7 +835,10 @@ function graficaRanking(datos, media, def, ref = null) {
     const hasta = ref.sd != null ? ref.media + ref.sd * 0.5 : ref.media;
     if (ref.sd != null) g.appendChild(svg('rect', { x: x(desde), y: arriba - 4, width: Math.max(2, x(hasta) - x(desde)), height: alto - arriba - 18, class: 'franja-referencia' }));
     g.appendChild(svg('line', { x1: x(ref.media), x2: x(ref.media), y1: arriba - 4, y2: alto - 18, class: 'linea-referencia' }));
-    g.appendChild(texto(x(ref.media), alto - 4, 'su edad', { class: 'eje-texto texto-referencia', 'text-anchor': 'middle' }));
+    // Si las dos líneas están muy juntas, cada texto se va hacia su lado para que no se pisen
+    const xmRef = x(media), cerca = Math.abs(x(ref.media) - xmRef) < 40;
+    const lado = !cerca ? 'middle' : x(ref.media) < xmRef ? 'end' : 'start';
+    g.appendChild(texto(x(ref.media) + (lado === 'end' ? -3 : lado === 'start' ? 3 : 0), alto - 4, 'su edad', { class: 'eje-texto texto-referencia', 'text-anchor': lado }));
   }
   datos.forEach((d, i) => {
     const y = arriba + i * fila;
@@ -788,7 +851,8 @@ function graficaRanking(datos, media, def, ref = null) {
   const xm = x(media);
   g.appendChild(svg('line', { x1: xm, x2: xm, y1: arriba - 4, y2: alto - 18, class: 'linea-media' }));
   const juntas = ref && Math.abs(x(ref.media) - xm) < 40;
-  g.appendChild(texto(xm, alto - 4, 'equipo', { class: 'eje-texto', 'text-anchor': juntas ? (xm < x(ref.media) ? 'end' : 'start') : 'middle' }));
+  const anclaEquipo = juntas ? (xm < x(ref.media) ? 'end' : 'start') : 'middle';
+  g.appendChild(texto(xm + (anclaEquipo === 'end' ? -3 : anclaEquipo === 'start' ? 3 : 0), alto - 4, 'equipo', { class: 'eje-texto', 'text-anchor': anclaEquipo }));
   return g;
 }
 
