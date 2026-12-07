@@ -127,7 +127,10 @@
         "Duración",
         "Objetivo",
         "Tipo",
-        "Visible para jugadores"
+        "Visible para jugadores",
+        "Casa o fuera",
+        "Goles a favor",
+        "Goles en contra"
       ],
       "clave": [
         "ID sesión"
@@ -136,7 +139,7 @@
         "ID equipo"
       ],
       "x": 890,
-      "y": 720
+      "y": 690
     },
     {
       "id": "emwysq28y9w5",
@@ -151,7 +154,7 @@
       ],
       "foranea": [],
       "x": 890,
-      "y": 1000
+      "y": 1040
     },
     {
       "id": "emwysv087f4u",
@@ -167,7 +170,7 @@
       ],
       "foranea": [],
       "x": 1270,
-      "y": 1000
+      "y": 1040
     },
     {
       "id": "emx5ynkiduiw",
@@ -212,7 +215,7 @@
       ],
       "foranea": [],
       "x": 1650,
-      "y": 1000
+      "y": 1040
     },
     {
       "id": "emxeq0ipo001",
@@ -426,7 +429,9 @@
         "Nombre de la tarea",
         "ID sesión",
         "Tiempo",
-        "Prescripción intensidad"
+        "Prescripción intensidad",
+        "Orden",
+        "Parte"
       ],
       "clave": [
         "Nombre de la tarea",
@@ -459,7 +464,9 @@
         "Nombre de la tarea",
         "Series",
         "Repeticiones",
-        "Prescripcion intensidad"
+        "Prescripcion intensidad",
+        "Orden",
+        "Parte"
       ],
       "clave": [
         "ID sesión",
@@ -491,7 +498,9 @@
         "Nombre de la tarea",
         "ID sesión",
         "Series",
-        "Repeticiones"
+        "Repeticiones",
+        "Orden",
+        "Parte"
       ],
       "clave": [
         "Nombre de la tarea",
@@ -523,7 +532,9 @@
         "Nombre de la tarea",
         "ID sesión",
         "Repeticiones",
-        "Descanso"
+        "Descanso",
+        "Orden",
+        "Parte"
       ],
       "clave": [
         "Nombre de la tarea",
@@ -557,7 +568,9 @@
         "Repeticiones",
         "Carga",
         "Distancia",
-        "Descanso"
+        "Descanso",
+        "Orden",
+        "Parte"
       ],
       "clave": [
         "Nombre de la tarea",
@@ -700,7 +713,9 @@
         "Jugadores",
         "Espacio",
         "Contenido",
-        "Observaciones"
+        "Observaciones",
+        "Orden",
+        "Parte"
       ],
       "clave": [
         "ID sesión",

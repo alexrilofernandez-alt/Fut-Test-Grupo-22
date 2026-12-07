@@ -257,9 +257,11 @@
               <input type="date" id="elegir-otro-dia" aria-label="Elegir otro día">
             </label>
             <button type="button" class="icono-redondo" id="boton-dia-siguiente" aria-label="Día siguiente">›</button>
-            <button type="button" class="chip-boton" id="boton-ir-hoy" hidden>Hoy</button>
           </div>
-          <button id="boton-pretemporada" class="boton secundario" type="button" title="Cargar una pretemporada de serie"><i class="ti ti-calendar-week" aria-hidden="true"></i> Pretemporada</button>
+        </div>
+        <!-- La semana: 7 días con lo que hay y la carga (el botón «Hoy» se pinta aquí) -->
+        <div id="semana-sesiones" class="semana-sesiones">
+          <button type="button" class="chip-boton" id="boton-ir-hoy" hidden><i class="ti ti-calendar-event" aria-hidden="true"></i> Hoy</button>
         </div>
         <div id="detalle-dia" class="detalle-dia"></div>
         <p class="mensaje" id="mensaje-dia"></p>
@@ -273,6 +275,14 @@
             <div class="cabecera-editor-titulo">
               <p class="antetitulo" id="dia-semana-dialogo"></p>
               <h2 id="titulo-dialogo-dia"></h2>
+            </div>
+            <!-- Menú ⋯: copiar en otro día y eliminar (lejos de «Guardar») -->
+            <div class="menu-editor">
+              <button type="button" class="icono-redondo" id="editor-menu" aria-label="Más opciones" aria-haspopup="true" aria-expanded="false" title="Más opciones"><i class="ti ti-dots" aria-hidden="true"></i></button>
+              <div class="menu-desplegable" id="menu-editor" hidden>
+                <button type="button" id="menu-duplicar"><i class="ti ti-copy" aria-hidden="true"></i> Copiar en otro día</button>
+                <button type="button" id="boton-borrar-sesion" class="peligro"><i class="ti ti-trash" aria-hidden="true"></i> Eliminar sesión</button>
+              </div>
             </div>
           </div>
 
@@ -289,6 +299,10 @@
               <button type="button" class="tipo-grande partido" data-elegir-tipo="partido">
                 <i class="ti ti-ball-football" aria-hidden="true"></i><strong>Partido</strong>
               </button>
+            </div>
+            <div class="otras-formas">
+              <button type="button" class="boton secundario" id="boton-copiar-sesion"><i class="ti ti-copy" aria-hidden="true"></i> Copiar una sesión anterior</button>
+              <button type="button" class="boton fantasma" id="boton-pretemporada"><i class="ti ti-calendar-week" aria-hidden="true"></i> Pretemporada de serie</button>
             </div>
           </div>
 
@@ -312,6 +326,19 @@
                   <input type="text" name="objetivo" placeholder="Fuerza + juego reducido">
                 </label>
               </div>
+              <!-- Solo en partidos: casa o fuera y resultado -->
+              <div id="datos-partido" class="datos-partido" hidden>
+                <div class="segmentado casa-fuera">
+                  <label><input type="radio" name="en_casa" value="si"><span><i class="ti ti-home" aria-hidden="true"></i> Casa</span></label>
+                  <label><input type="radio" name="en_casa" value="no"><span><i class="ti ti-bus" aria-hidden="true"></i> Fuera</span></label>
+                </div>
+                <div class="marcador-editor">
+                  <span><i class="ti ti-scoreboard" aria-hidden="true"></i> Resultado</span>
+                  <input type="number" name="goles_favor" min="0" max="99" inputmode="numeric" aria-label="Goles a favor" placeholder="–">
+                  <span class="guion">–</span>
+                  <input type="number" name="goles_contra" min="0" max="99" inputmode="numeric" aria-label="Goles en contra" placeholder="–">
+                </div>
+              </div>
               <label class="interruptor">
                 <input type="checkbox" name="visible_jugadores">
                 <span class="pista-interruptor"></span>
@@ -320,27 +347,21 @@
             </div>
 
             <div class="tarjeta" id="bloque-ejercicios">
-              <h3 class="subtitulo-editor"><i class="ti ti-list-check" aria-hidden="true"></i> Ejercicios <span class="contador-suave" id="contador-ejercicios"></span></h3>
+              <h3 class="subtitulo-editor"><i class="ti ti-list-check" aria-hidden="true"></i> Ejercicios <span class="contador-suave" id="contador-ejercicios"></span> <span class="suma-minutos" id="suma-minutos"></span></h3>
               <div id="lista-tareas" class="lista-tareas"></div>
-              <p id="sin-tareas" class="vacio-mini"><i class="ti ti-list" aria-hidden="true"></i> Sin ejercicios</p>
+              <p class="pista-editor"><i class="ti ti-grip-vertical" aria-hidden="true"></i> Arrastra para cambiar el orden o la parte</p>
+            </div>
 
-              <h4 class="subtitulo-repositorio"><i class="ti ti-books" aria-hidden="true"></i> Repositorio</h4>
-              <div class="segmentado tipos-repositorio" id="tipos-repositorio" role="radiogroup" aria-label="Tipo de ejercicio"></div>
-              <div class="repositorio" id="repositorio"></div>
-
-              <div class="anadir-tarea">
-                <!-- El tipo es el de la pestaña del repositorio elegida (el desplegable va oculto) -->
-                <select id="nueva-tarea-tipo" aria-label="Tipo de ejercicio" hidden></select>
-                <input id="nueva-tarea-nombre" list="catalogo-tareas" placeholder="Otro ejercicio de este tipo…">
-                <datalist id="catalogo-tareas"></datalist>
-                <button type="button" class="boton secundario" id="boton-anadir-tarea"><i class="ti ti-plus" aria-hidden="true"></i> Añadir</button>
-              </div>
+            <!-- Solo en partidos: minutos jugados de cada jugador (realiza.minutos) -->
+            <div class="tarjeta" id="bloque-minutos" hidden>
+              <h3 class="subtitulo-editor"><i class="ti ti-clock" aria-hidden="true"></i> Minutos jugados
+                <button type="button" class="enlace-texto" id="minutos-todos">Poner 90′ a los vacíos</button></h3>
+              <div id="lista-minutos" class="lista-minutos"></div>
             </div>
 
             <p class="mensaje" id="mensaje-sesion"></p>
 
             <div class="acciones-editor">
-              <button type="button" class="boton peligro" id="boton-borrar-sesion"><i class="ti ti-trash" aria-hidden="true"></i> Eliminar</button>
               <span class="hueco"></span>
               <button type="button" class="boton secundario" id="editor-cancelar">Cancelar</button>
               <button type="submit" class="boton" id="boton-guardar-sesion"><i class="ti ti-device-floppy" aria-hidden="true"></i> Guardar</button>
@@ -907,6 +928,42 @@
     </form>
   </dialog>
 
+  <!-- Añadir ejercicio: repositorio con buscador (app.js) -->
+  <dialog id="dialogo-repositorio" class="dialogo ancho">
+    <div class="dialogo-contenido">
+      <div class="dialogo-cabecera">
+        <div>
+          <h2><i class="ti ti-books" aria-hidden="true"></i> Añadir ejercicio</h2>
+          <p class="suave" id="repo-parte"></p>
+        </div>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <label class="buscador"><i class="ti ti-search" aria-hidden="true"></i>
+        <input type="search" id="repo-buscar" placeholder="Buscar o escribir uno nuevo…" autocomplete="off"></label>
+      <div class="chips-tipos" id="repo-tipos"></div>
+      <div id="repo-lista" class="repo-lista"></div>
+      <div class="dialogo-acciones">
+        <span class="suave" id="repo-cuenta"></span>
+        <span class="hueco"></span>
+        <button type="button" class="boton" data-cerrar>Hecho</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Copiar una sesión anterior en la sesión nueva (app.js) -->
+  <dialog id="dialogo-copiar-sesion" class="dialogo ancho">
+    <div class="dialogo-contenido">
+      <div class="dialogo-cabecera">
+        <h2><i class="ti ti-copy" aria-hidden="true"></i> Copiar una sesión</h2>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <label class="buscador"><i class="ti ti-search" aria-hidden="true"></i>
+        <input type="search" id="copiar-buscar" placeholder="Buscar por objetivo…" autocomplete="off"></label>
+      <div id="copiar-lista" class="repo-lista"></div>
+      <p class="mensaje" id="mensaje-copiar"></p>
+    </div>
+  </dialog>
+
   <!-- Medir un salto o un sprint con un vídeo (video-salto.js) -->
   <dialog id="dialogo-video" class="dialogo ancho">
     <div class="dialogo-contenido">
@@ -960,6 +1017,7 @@
     </div>
   </dialog>
 
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
   <script src="pretemporada.js"></script>
   <script src="app.js"></script>
   <script src="pizarra.js"></script>
