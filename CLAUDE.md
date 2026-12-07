@@ -38,14 +38,19 @@ jugador en cada sesión.
   calendario del mes (entreno azul de la app, test azul clarito, partido azul oscuro y descanso
   blanco) y debajo el recuadro «Mañana». El selector de equipo tiene «+ Nuevo equipo» como última
   opción. Ya no hay «Avisos de hoy» ni botón de pretemporada en Inicio.
-- Pestaña Sesiones (entre Plantilla y Test, en `app.js`): ‹ día › (al tocar la fecha se elige
-  otro día; «Hoy» sale si no es hoy) y el botón «Pretemporada». Cada sesión del día con «Editar»,
-  duplicar (icono), sus ejercicios y el bloque RPE (x/y jugadores, media y el de cada uno; solo si
-  ya ha pasado o es hoy). Día vacío = descanso con un botón «Programar sesión»; debajo, «Añadir
-  otra sesión este día» y la readaptación de los lesionados. El editor es una pantalla (no una ventana): primero se elige entrenamiento
-  o partido y luego datos opcionales (hora, duración, objetivo/rival, visible) y ejercicios del
-  repositorio (catálogos `tarea_*`) u otros nuevos. Desde Inicio («Editar sesión de hoy», un día
-  del calendario o «Mañana») se llega a esta misma pestaña. Un día sin sesiones es descanso.
+- Pestaña Sesiones (entre Plantilla y Test, en `app.js`; rehecha el 07/12/2026): ‹ día › y debajo la
+  **semana** (7 días con icono —entreno, partido, test o descanso—, barra y minutos; «Hoy» en su
+  cabecera) con los minutos planificados y la carga real (RPE × minutos, media por jugador). Cada
+  sesión: «Editar», duplicar, un **resumen** («6 ejercicios · 58′ de 90′» y barra de minutos por tipo)
+  y los ejercicios **en orden y por partes** (calentamiento, principal, vuelta a la calma), una línea
+  cada uno; al tocarlo, el detalle y la pizarra. Un partido enseña casa/fuera, resultado y minutos.
+  Día vacío = descanso con «Programar sesión». Debajo, «Añadir otra sesión este día» y la readaptación.
+- Editor (una pantalla): primero entrenamiento o partido (o «Copiar una sesión anterior», que hace de
+  plantilla, o «Pretemporada de serie»). Los ejercicios van por partes, plegados en una línea; se
+  arrastran para cambiar orden o parte (SortableJS por CDN; también ↑ ↓) y al abrir uno salen sus
+  datos («Más datos» para los vacíos). «+ Ejercicio» en cada parte abre el repositorio con buscador y
+  filtro por tipo (si no existe, «Crear»). El menú ⋯ tiene «Copiar en otro día» y «Eliminar sesión».
+  En un partido: rival (en `objetivo`), casa/fuera, resultado y minutos de cada jugador (`realiza.minutos`).
 - Hora de la sesión: columna `sesion.hora` (migración 013, aplicada); si no existiera, el campo
   no sale. (La opción «Usar esta hora todos los lunes» se quitó el 06/12/2026.)
 - `pizarra.js`: pizarra de los ejercicios de técnica-táctica (conos, jugadores de dos equipos,
@@ -146,12 +151,14 @@ La **secret key** NO se apunta aquí ni en ningún otro sitio del repositorio.
   - 015 (una sola tabla de técnica y táctica con pizarra: `tarea_tecnico_tactica` e
     `incluye_tecnico_tactica`; borra las tablas de la 014): aprobada por Alejandro y aplicada el
     05/12/2026.
+  - 016 (`orden` y `parte` en las seis `incluye_*`; `en_casa`, `goles_favor` y `goles_contra` en
+    `sesion`): aprobada por Alejandro y aplicada el 07/12/2026.
 
 ## Modelo de datos (resumen)
 
 El modelo E-R está en `docs/modelo-er.json` (se abre con el Editor E-R del grupo).
 `docs/modelo-er.png` es el diagrama antiguo. Este resumen describe la base de datos
-tal y como está en Supabase (hasta la migración 015). Todos los nombres van en español, en
+tal y como está en Supabase (hasta la migración 016). Todos los nombres van en español, en
 minúsculas y sin tildes.
 
 | Tabla | Clave primaria | Qué guarda |
@@ -161,12 +168,12 @@ minúsculas y sin tildes.
 | `dirige` | `id_usuario` + `id_equipo` | Qué personas llevan cada equipo y con qué rol (entrenador, preparador_fisico, fisioterapeuta, otro) (N:M) |
 | `jugador` | `dni` | Datos del jugador: equipo, nombre, email, fecha de nacimiento, dorsal, altura, peso, posición, pierna dominante |
 | `test` | `nombre_test` | Catálogo de test: categoría, objetivo, explicación, material y si más es mejor |
-| `sesion` | `id_sesion` | Sesiones de un equipo: fecha, hora (opcional), duración, objetivo, tipo (entrenamiento, partido o individual) y si la ven los jugadores |
+| `sesion` | `id_sesion` | Sesiones de un equipo: fecha, hora (opcional), duración, objetivo (en un partido, el rival), tipo (entrenamiento, partido o individual), si la ven los jugadores y, en partidos, casa/fuera y goles |
 | `resultado` | `dni` + `nombre_test` + `id_sesion` + `parametro` + `lado` | Resultado de un jugador en un test, dentro de una sesión (valor, unidad de medida y lado) |
 | `realiza` | `id_sesion` + `dni` | Qué jugadores hacen cada sesión, su RPE y sus minutos (carga = RPE × minutos) (N:M jugador–sesión) |
 | `tarea_resistencia`, `tarea_fuerza`, `tarea_salto`, `tarea_cambio_direccion`, `tarea_sprint` | `nombre_tarea` | Catálogos de tareas físicas por tipo |
 | `tarea_tecnico_tactica` | `nombre_tarea` | Catálogo de técnica y táctica: orientación (técnica, táctica o mixta), explicación, material, vídeo y esquema (pizarra en JSON) |
-| `incluye_resistencia`, `incluye_fuerza`, `incluye_salto`, `incluye_cambio_direccion`, `incluye_sprint`, `incluye_tecnico_tactica` | `id_sesion` + `nombre_tarea` | Qué tareas tiene cada sesión y con qué carga (N:M sesión–tarea). Técnica-táctica: minutos, series, repeticiones, jugadores, espacio, contenido y observaciones |
+| `incluye_resistencia`, `incluye_fuerza`, `incluye_salto`, `incluye_cambio_direccion`, `incluye_sprint`, `incluye_tecnico_tactica` | `id_sesion` + `nombre_tarea` | Qué tareas tiene cada sesión, con qué carga, en qué orden y en qué parte (calentamiento, principal o vuelta a la calma) (N:M sesión–tarea). Técnica-táctica: minutos, series, repeticiones, jugadores, espacio, contenido y observaciones |
 | `lesion` | `id` | Lesiones de cada jugador: fechas de lesión y alta, zona, lado, tipo, mecanismo, contexto y si es recaída |
 | `bienestar` | `dni` + `fecha` | Wellness que el jugador rellena cada mañana (sueño, fatiga, dolor muscular y estrés de 1 a 7, y horas de sueño) |
 | `tarea_readaptacion` | `nombre_tarea` | Catálogo de ejercicios de readaptación |

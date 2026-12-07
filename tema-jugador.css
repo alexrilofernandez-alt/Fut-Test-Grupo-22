@@ -731,3 +731,35 @@ body:is(.modo-jugador, .login-jugador) .vs-marca.marcado {
 body:is(.modo-jugador, .login-jugador) .acceso-test-icono {
   background: rgba(50, 171, 42, .14);
 }
+
+body:is(.modo-jugador, .login-jugador) {
+  --c-fuerza: #3ccc8a;
+  --c-resistencia: #32ab2a;
+  --c-salto: #43942a;
+  --c-cambio_direccion: #2fc34b;
+  --c-sprint: #44d45b;
+}
+
+body:is(.modo-jugador, .login-jugador) .dia-semana.elegido {
+  background: rgba(50, 171, 42, .14);
+}
+
+body:is(.modo-jugador, .login-jugador) .dia-semana-barra {
+  background: rgba(51, 212, 99, .08);
+}
+
+body:is(.modo-jugador, .login-jugador) .ejercicio-sesion {
+  background: rgba(6, 26, 13, .35);
+}
+
+body:is(.modo-jugador, .login-jugador) .boton-mas:hover {
+  background: rgba(50, 171, 42, .1);
+}
+
+body:is(.modo-jugador, .login-jugador) .lista-tareas .fila-tarea {
+  background: rgba(6, 26, 13, .35);
+}
+
+body:is(.modo-jugador, .login-jugador) .fila-tarea-acciones .icono-boton:not(.peligro):hover {
+  background: rgba(50, 171, 42, .1);
+}

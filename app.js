@@ -507,7 +507,7 @@ for (const boton of document.querySelectorAll('#pestanas button[data-pestana]'))
 
 // Pide cada sesión junto con sus tareas de las 5 tablas incluye_*
 // (Supabase las trae "dentro" de cada sesión gracias a las claves ajenas)
-let CONSULTA_SESION = 'id_sesion, fecha, tipo, objetivo, duracion_min, visible_jugadores, ' +
+let CONSULTA_SESION = 'id_sesion, fecha, tipo, objetivo, duracion_min, visible_jugadores, en_casa, goles_favor, goles_contra, ' +
   Object.keys(TIPOS_TAREA).map((t) => `incluye_${t} (*)`).join(', ');
 
 // ¿Existe la columna sesion.hora? (migración 013, ya aplicada)
@@ -619,8 +619,31 @@ function tareasDeSesion(sesion) {
       lista.push({ tipo, ...resto });
     }
   }
-  return lista;
+  return ordenarTareas(lista);
 }
+
+// Partes de una sesión (migración 016: columna «parte» de cada incluye_*; vacía = principal)
+const PARTES_SESION = [
+  ['calentamiento', 'Calentamiento', 'ti-flame'],
+  ['principal', 'Parte principal', 'ti-target-arrow'],
+  ['vuelta_calma', 'Vuelta a la calma', 'ti-leaf']
+];
+const parteDe = (t) => t.parte || 'principal';
+
+// Orden real de la sesión: por parte y luego por «orden». Las tareas antiguas
+// (sin orden) van detrás, agrupadas por tipo como antes
+function ordenarTareas(lista) {
+  const rango = (t) => PARTES_SESION.findIndex(([c]) => c === parteDe(t));
+  const tipos = Object.keys(TIPOS_TAREA);
+  return lista.map((t, i) => ({ t, i }))
+    .sort((a, b) => rango(a.t) - rango(b.t) || (a.t.orden ?? 999) - (b.t.orden ?? 999) ||
+      tipos.indexOf(a.t.tipo) - tipos.indexOf(b.t.tipo) || a.i - b.i)
+    .map((x) => x.t);
+}
+
+// Dato corto de una tarea, sin el nombre: "4×6", "12′", "6×30 m"
+const datoCorto = (t) => resumenTarea(t).slice(t.nombre_tarea.length).replace(/^ · /, '');
+const minutosDe = (tareas) => tareas.reduce((a, t) => a + (Number(t.tiempo_min) || 0), 0);
 
 // Texto corto de una tarea: "Sentadilla · 4×6", "Rondo · 12′", "Sprint · 6×30 m"
 function resumenTarea(t) {
@@ -1225,6 +1248,7 @@ async function cargarDia() {
   mensaje('mensaje-dia', '');
   pintarCabeceraDia();
   await comprobarHora();
+  cargarSemana(idEquipo, dia);   // la tira de la semana se pinta sola cuando llega
 
   const { data, error } = await db
     .from('sesion')
@@ -1352,14 +1376,14 @@ function pintarDia() {
     const bloqueTest = bloqueTestsSesion(s);
     if (bloqueTest) tarjeta.appendChild(bloqueTest);
 
-    // Tareas agrupadas por tipo
+    // Partido: rival, casa/fuera, resultado y minutos. Entreno: resumen y ejercicios en orden
     const tareas = tareasDeSesion(s);
-    if (!tareas.length) {
-      const sin = crear('p', 'vacio-mini', ' Sin tareas');
+    if (s.tipo === 'partido') tarjeta.appendChild(bloquePartido(s));
+    else if (!tareas.length) {
+      const sin = crear('p', 'vacio-mini', ' Sin ejercicios');
       sin.prepend(icono('ti-list'));
       tarjeta.appendChild(sin);
-    }
-    tarjeta.appendChild(tareasAgrupadas(s));
+    } else tarjeta.append(resumenSesion(s, tareas), listaSesion(tareas));
     // RPE de los jugadores (solo si la sesión ya ha pasado o es hoy)
     if (s.fecha <= fechaISO(new Date())) tarjeta.appendChild(bloqueRpeSesion(s));
     caja.appendChild(tarjeta);
@@ -1373,6 +1397,189 @@ function pintarDia() {
   caja.appendChild(otra);
 
   pintarReadapDia(caja);
+}
+
+// Resumen de una sesión: «6 ejercicios · 58′ de 90′» y una barra con el
+// tiempo de cada tipo (si no hay minutos, cuenta los ejercicios)
+function resumenSesion(s, tareas) {
+  const caja = crear('div', 'resumen-sesion');
+  const min = minutosDe(tareas);
+  const linea = crear('p', 'resumen-sesion-texto');
+  linea.append(icono('ti-list-check'), document.createTextNode(` ${tareas.length} ${tareas.length === 1 ? 'ejercicio' : 'ejercicios'}`));
+  if (min) linea.append(document.createTextNode(' · '), crear('strong', null, `${min}′`), document.createTextNode(s.duracion_min ? ` de ${s.duracion_min}′` : ''));
+  caja.appendChild(linea);
+  const pesos = new Map();
+  for (const t of tareas) pesos.set(t.tipo, (pesos.get(t.tipo) ?? 0) + (min ? (Number(t.tiempo_min) || 0) : 1));
+  const barra = crear('div', 'barra-tipos');
+  const leyenda = crear('div', 'leyenda-tipos');
+  for (const [tipo, peso] of pesos) {
+    if (!peso) continue;
+    const seg = crear('span', 'seg ' + tipo);
+    seg.style.flexGrow = peso;
+    seg.title = `${TIPOS_TAREA[tipo].nombre}: ${min ? peso + '′' : peso}`;
+    barra.appendChild(seg);
+    const l = crear('span');
+    l.append(crear('span', 'punto ' + tipo), document.createTextNode(` ${TIPOS_TAREA[tipo].nombre}${min ? ' ' + peso + '′' : ''}`));
+    leyenda.appendChild(l);
+  }
+  caja.append(barra, leyenda);
+  return caja;
+}
+
+// Ejercicios de una sesión, en orden y por partes. Una línea cada uno;
+// al tocarlo se abre el detalle y la pizarra
+function listaSesion(tareas) {
+  const caja = crear('div', 'lista-sesion');
+  const usadas = new Set(tareas.map(parteDe));
+  const conPartes = usadas.size > 1 || !usadas.has('principal');
+  let n = 0;
+  for (const [clave, nombre, ic] of PARTES_SESION) {
+    const deParte = tareas.filter((t) => parteDe(t) === clave);
+    if (!deParte.length) continue;
+    if (conPartes) {
+      const h = crear('h4', 'parte-sesion ' + clave);
+      h.append(icono(ic), document.createTextNode(` ${nombre}`));
+      const min = minutosDe(deParte);
+      if (min) h.appendChild(crear('span', 'parte-min', `${min}′`));
+      caja.appendChild(h);
+    }
+    for (const t of deParte) {
+      n++;
+      const d = crear('details', 'ejercicio-sesion');
+      const sum = crear('summary');
+      sum.append(crear('span', 'num-ejercicio', n), crear('span', 'punto ' + t.tipo), crear('span', 'ej-nombre', t.nombre_tarea),
+        crear('span', 'ej-dato', datoCorto(t)));
+      const pizarra = t.tipo === 'tecnico_tactica' && esquemaDe(t.nombre_tarea);
+      if (pizarra) { const p = icono('ti-chalkboard', 'ej-pizarra'); p.title = 'Tiene pizarra'; sum.appendChild(p); }
+      sum.appendChild(icono('ti-chevron-down', 'ej-flecha'));
+      const dentro = crear('div', 'ej-detalle');
+      const det = detalleTarea(t);
+      dentro.appendChild(crear('p', null, TIPOS_TAREA[t.tipo].nombre + (det ? ' · ' + det : '')));
+      if (pizarra) dentro.appendChild(miniaturaEsquema(t.nombre_tarea, esquemaDe(t.nombre_tarea)));
+      d.append(sum, dentro);
+      caja.appendChild(d);
+    }
+  }
+  return caja;
+}
+
+// Partido: rival, casa o fuera, resultado y minutos de cada jugador
+function bloquePartido(s) {
+  const caja = crear('div', 'bloque-partido');
+  const fila = crear('div', 'partido-fila');
+  if (s.en_casa != null) {
+    const lugar = crear('span', 'chip-lugar', s.en_casa ? ' Casa' : ' Fuera');
+    lugar.prepend(icono(s.en_casa ? 'ti-home' : 'ti-bus'));
+    fila.appendChild(lugar);
+  }
+  if (s.goles_favor != null && s.goles_contra != null) {
+    const r = s.goles_favor > s.goles_contra ? ['victoria', 'Victoria'] : s.goles_favor < s.goles_contra ? ['derrota', 'Derrota'] : ['empate', 'Empate'];
+    fila.append(crear('span', 'marcador', `${s.goles_favor} – ${s.goles_contra}`), crear('span', 'resultado ' + r[0], r[1]));
+  } else if (s.fecha <= fechaISO(new Date())) {
+    fila.appendChild(crear('span', 'suave', 'Sin resultado'));
+  }
+  if (fila.children.length) caja.appendChild(fila);
+
+  const { jugadores, filas } = estado.rpeDia ?? { jugadores: [], filas: [] };
+  const conMin = filas.filter((f) => f.id_sesion === s.id_sesion && f.minutos);
+  if (conMin.length) {
+    const d = crear('details', 'bloque-rpe');
+    const sum = crear('summary');
+    sum.append(icono('ti-clock'), crear('strong', null, ' Minutos'), crear('span', 'rpe-cuantos', `${conMin.length} jugadores`));
+    const rej = crear('div', 'rpe-jugadores');
+    for (const f of conMin.sort((a, b) => b.minutos - a.minutos)) {
+      const j = jugadores.find((x) => x.dni === f.dni);
+      const item = crear('span', 'rpe-jugador');
+      item.append(crear('span', null, (j?.nombre_apellidos ?? f.dni).split(' ')[0]), crear('strong', null, `${f.minutos}′`));
+      rej.appendChild(item);
+    }
+    d.append(sum, rej);
+    caja.appendChild(d);
+  }
+  return caja;
+}
+
+// ---------------------------------------------------------------------
+// LA SEMANA: tira de 7 días con lo que hay cada día y la carga
+// ---------------------------------------------------------------------
+function lunesDe(dia) {
+  const f = aFecha(dia);
+  return fechaISO(sumarDias(f, -((f.getDay() + 6) % 7)));
+}
+
+async function cargarSemana(idEquipo, dia) {
+  const lunes = lunesDe(dia);
+  const domingo = fechaISO(sumarDias(aFecha(lunes), 6));
+  // Mientras llega, se mueve la marca del día si ya estaba pintada esta semana
+  if (estado.semana?.lunes === lunes && estado.semana.idEquipo === idEquipo) pintarSemana();
+  const { data: ses, error } = await db.from('sesion').select('id_sesion, fecha, tipo, objetivo, duracion_min')
+    .eq('id_equipo', idEquipo).gte('fecha', lunes).lte('fecha', domingo).order('fecha');
+  if (error) return;
+  let realiza = [];
+  if (ses.length) {
+    const r = await db.from('realiza').select('id_sesion, dni, rpe, minutos').in('id_sesion', ses.map((x) => x.id_sesion));
+    realiza = r.data ?? [];
+  }
+  if (estado.equipoActual !== idEquipo || lunesDe(estado.diaSesion) !== lunes) return;
+  estado.semana = { lunes, idEquipo, sesiones: ses, realiza };
+  pintarSemana();
+}
+
+function pintarSemana() {
+  const caja = $('semana-sesiones');
+  const sem = estado.semana;
+  if (!caja || !sem) return;
+  const irHoy = $('boton-ir-hoy');   // se guarda antes de vaciar (se vuelve a poner en la cabecera)
+  caja.innerHTML = '';
+  const hoy = fechaISO(new Date());
+  const dias = [...Array(7)].map((_, i) => fechaISO(sumarDias(aFecha(sem.lunes), i)));
+  const minDia = (d) => sem.sesiones.filter((x) => x.fecha === d).reduce((a, x) => a + (x.duracion_min ?? 0), 0);
+  const maxMin = Math.max(90, ...dias.map(minDia));
+
+  const tira = crear('div', 'tira-semana');
+  for (const d of dias) {
+    const deDia = sem.sesiones.filter((x) => x.fecha === d);
+    const tipo = tipoDeDia(deDia);
+    const b = crear('button', `dia-semana ${tipo}${d === estado.diaSesion ? ' elegido' : ''}${d === hoy ? ' hoy' : ''}`);
+    b.type = 'button';
+    const f = aFecha(d);
+    b.title = `${f.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })}: ${deDia.map((x) => x.objetivo || NOMBRES_TIPO_SESION[x.tipo]).join(' + ') || 'descanso'}`;
+    const min = minDia(d);
+    const barra = crear('span', 'dia-semana-barra');
+    const relleno = crear('span');
+    relleno.style.height = `${Math.round(min / maxMin * 100)}%`;
+    barra.appendChild(relleno);
+    b.append(crear('span', 'dia-semana-letra', f.toLocaleDateString('es-ES', { weekday: 'narrow' })),
+      crear('span', 'dia-semana-num', f.getDate()),
+      icono({ descanso: 'ti-zzz', partido: 'ti-ball-football', test: 'ti-chart-bar', entreno: 'ti-run' }[tipo], 'dia-semana-icono'),
+      barra, crear('span', 'dia-semana-min', min ? `${min}′` : ''));
+    b.addEventListener('click', () => abrirSesionDia(d));
+    tira.appendChild(b);
+  }
+
+  // Carga: minutos planificados y carga real (RPE × minutos, media por jugador)
+  const planificados = dias.reduce((a, d) => a + minDia(d), 0);
+  const porJugador = new Map();
+  for (const r of sem.realiza) {
+    if (r.rpe == null) continue;
+    const minutos = r.minutos ?? sem.sesiones.find((x) => x.id_sesion === r.id_sesion)?.duracion_min;
+    if (!minutos) continue;
+    porJugador.set(r.dni, (porJugador.get(r.dni) ?? 0) + r.rpe * minutos);
+  }
+  const real = porJugador.size ? [...porJugador.values()].reduce((a, b) => a + b, 0) / porJugador.size : null;
+  const pie = crear('div', 'carga-semana');
+  const a = crear('span', 'carga-dato');
+  a.append(icono('ti-calendar-time'), crear('strong', null, ` ${planificados}′`), document.createTextNode(' planificados'));
+  const b = crear('span', 'carga-dato');
+  b.append(icono('ti-gauge'), crear('strong', null, real != null ? ` ${Math.round(real).toLocaleString('es-ES')}` : ' —'), document.createTextNode(' carga real'));
+  const [bInfo, tInfo] = info('Planificados: la suma de la duración de las sesiones de la semana. Carga real: RPE × minutos de cada jugador, sumado en la semana; es la media del equipo y solo cuenta a quien ha puesto su RPE.');
+  pie.append(a, b, bInfo);
+
+  const cab = crear('div', 'cabecera-semana');
+  const finSemana = aFecha(dias[6]);
+  cab.appendChild(crear('span', 'antetitulo', `Semana ${aFecha(dias[0]).getDate()}–${finSemana.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`));
+  cab.appendChild(irHoy);
+  caja.append(cab, tira, pie, tInfo);
 }
 
 // RPE de una sesión: cuántos lo han puesto, la media y el de cada jugador.
@@ -1481,24 +1688,9 @@ async function cargarCatalogo() {
   pintarSugerencias();
 }
 
-// Desplegable de tipos de tarea (se rellena una vez)
-for (const [clave, info] of Object.entries(TIPOS_TAREA)) {
-  const opcion = document.createElement('option');
-  opcion.value = clave;
-  opcion.textContent = info.nombre;
-  $('nueva-tarea-tipo').appendChild(opcion);
-}
-$('nueva-tarea-tipo').addEventListener('change', pintarSugerencias);
-
-// Sugerencias del catálogo para el tipo de tarea elegido
+// Si la ventana del repositorio está abierta, se repinta con el catálogo nuevo
 function pintarSugerencias() {
-  const lista = $('catalogo-tareas');
-  lista.innerHTML = '';
-  for (const nombre of estado.catalogo[$('nueva-tarea-tipo').value] ?? []) {
-    const opcion = document.createElement('option');
-    opcion.value = nombre;
-    lista.appendChild(opcion);
-  }
+  if ($('dialogo-repositorio').open) pintarRepositorio();
 }
 
 // Abre la ventana de edición de un día. "elegida" = sesión a editar
@@ -1520,8 +1712,15 @@ async function abrirEditor(dia, sesiones, elegida = null) {
     fecha: dia,
     sesiones,
     actual: null,     // sesión que se está editando (null = nueva)
-    tareas: []        // tareas de esa sesión mientras se editan
+    tareas: [],       // tareas de esa sesión mientras se editan (en orden)
+    abierta: null,    // tarea desplegada en el editor
+    minutos: new Map()  // partido: minutos de cada jugador (dni → minutos)
   };
+  // Jugadores del equipo (para los minutos de un partido)
+  if (!estado.rpeDia?.jugadores?.length) {
+    const { data } = await db.from('jugador').select('dni, nombre_apellidos, dorsal').eq('id_equipo', estado.equipoActual).order('dorsal');
+    estado.rpeDia = { jugadores: data ?? [], filas: estado.rpeDia?.filas ?? [] };
+  }
   elegirSesion(elegida);
   $('seccion-sesion').hidden = true;
   $('seccion-editor').hidden = false;
@@ -1555,6 +1754,9 @@ function ajustarEditorAlTipo() {
   const form = $('form-sesion');
   const partido = form.elements.tipo.value === 'partido';
   $('bloque-ejercicios').hidden = partido;
+  $('datos-partido').hidden = !partido;
+  $('bloque-minutos').hidden = !partido;
+  if (partido) pintarMinutos();
   $('etiqueta-objetivo').textContent = partido ? 'Rival' : 'Objetivo';
   form.elements.objetivo.placeholder = partido ? 'Ej.: Celta B (fuera)' : 'Fuerza + juego reducido';
   if (partido && !form.elements.duracion_min.value) form.elements.duracion_min.placeholder = '90';
@@ -1594,135 +1796,374 @@ function elegirSesion(sesion) {
   form.elements.objetivo.value = sesion?.objetivo ?? '';
   form.elements.duracion_min.value = sesion?.duracion_min ?? '';
   form.elements.visible_jugadores.checked = sesion?.visible_jugadores ?? false;
+  form.elements.en_casa.value = sesion?.en_casa == null ? '' : sesion.en_casa ? 'si' : 'no';
+  form.elements.goles_favor.value = sesion?.goles_favor ?? '';
+  form.elements.goles_contra.value = sesion?.goles_contra ?? '';
+  ed.abierta = null;
+  ed.minutos = new Map((estado.rpeDia?.filas ?? []).filter((f) => sesion && f.id_sesion === sesion.id_sesion && f.minutos != null)
+    .map((f) => [f.dni, f.minutos]));
+  ed.minutosAntes = new Map(ed.minutos);
   $('campo-hora').hidden = !estado.hayHora;
   form.elements.hora.value = estado.hayHora ? (sesion?.hora?.slice(0, 5) ?? '') : '';
-  $('boton-borrar-sesion').hidden = !sesion;
-  $('nueva-tarea-nombre').value = '';
+  $('editor-menu').hidden = !sesion;   // copiar y eliminar, solo si ya existe
+  cerrarMenuEditor();
 
   pintarSelectorSesiones();
   pintarTareasEditor();
-  pintarRepositorio();
   ajustarEditorAlTipo();
   pasoEditor(sesion ? 'datos' : 'tipo');   // sesión nueva: primero se elige el tipo
 }
 
-// Repositorio de ejercicios: los del catálogo del tipo elegido; al pulsar uno se añade
-const tipoRepositorio = () => document.querySelector('#tipos-repositorio input:checked')?.value ?? Object.keys(TIPOS_TAREA)[0];
-function pintarTiposRepositorio() {
-  const caja = $('tipos-repositorio');
-  if (caja.children.length) return;
-  Object.entries(TIPOS_TAREA).forEach(([clave, info], n) => {
-    const l = crear('label');
-    const r = document.createElement('input');
-    r.type = 'radio'; r.name = 'tipo-repositorio'; r.value = clave; r.checked = n === 0;
-    r.addEventListener('change', () => { $('nueva-tarea-tipo').value = clave; pintarSugerencias(); pintarRepositorio(); });
-    const span = crear('span', null, ' ' + info.nombre);
-    span.prepend(icono(ICONOS_TAREA[clave]));
-    l.append(r, span);
-    caja.appendChild(l);
-  });
-}
-function pintarRepositorio() {
-  pintarTiposRepositorio();
-  const tipo = tipoRepositorio();
-  const caja = $('repositorio');
+// ---------------------------------------------------------------------
+// Ejercicios del editor: por partes (calentamiento, principal, vuelta a la
+// calma), en orden, cada uno plegado en una línea. Se arrastran (SortableJS)
+// para cambiar el orden o la parte. «+» abre el repositorio con buscador.
+// ---------------------------------------------------------------------
+function pintarTareasEditor() {
+  const ed = estado.editor;
+  const caja = $('lista-tareas');
   caja.innerHTML = '';
-  const ya = new Set(estado.editor.tareas.filter((t) => t.tipo === tipo).map((t) => t.nombre_tarea));
-  let nombres = [...(estado.catalogo[tipo] ?? [])].filter((n) => !ya.has(n));
-  if (tipo === 'tecnico_tactica') {
-    // Filtro: todas, técnica, táctica o mixta
-    const filtro = crear('div', 'filtro-orientacion');
-    for (const [clave, texto] of [['todas', 'Todas'], ['tecnica', 'Técnica'], ['tactica', 'Táctica'], ['mixta', 'Mixta']]) {
-      const b = crear('button', 'chip-boton' + ((estado.filtroTT ?? 'todas') === clave ? ' activo' : ''), texto);
-      b.type = 'button';
-      b.addEventListener('click', () => { estado.filtroTT = clave; pintarRepositorio(); });
-      filtro.appendChild(b);
-    }
-    caja.appendChild(filtro);
-    const f = estado.filtroTT ?? 'todas';
-    if (f !== 'todas') nombres = nombres.filter((n) => (estado.catalogoTT?.get(n)?.orientacion ?? 'mixta') === f);
+  for (const [clave, nombre, ic] of PARTES_SESION) {
+    const deParte = ed.tareas.filter((t) => parteDe(t) === clave);
+    const bloque = crear('section', 'parte-editor ' + clave + (deParte.length ? '' : ' vacia'));
+    const cab = crear('div', 'parte-editor-cabecera');
+    const h = crear('h4', null, ' ' + nombre);
+    h.prepend(icono(ic));
+    const min = minutosDe(deParte);
+    if (min) h.appendChild(crear('span', 'parte-min', `${min}′`));
+    const mas = crear('button', 'boton-mas', ' Ejercicio');
+    mas.prepend(icono('ti-plus'));
+    mas.type = 'button';
+    mas.setAttribute('aria-label', `Añadir ejercicio a ${nombre}`);
+    mas.addEventListener('click', () => abrirRepositorio(clave));
+    cab.append(h, mas);
+    const lista = crear('div', 'lista-parte');
+    lista.dataset.parte = clave;
+    for (const t of deParte) lista.appendChild(filaTareaEditor(t));
+    bloque.append(cab, lista);
+    caja.appendChild(bloque);
   }
-  if (!nombres.length) caja.appendChild(crear('p', 'vacio-mini', 'No hay más ejercicios de este tipo: añade otro abajo.'));
-  for (const nombre of nombres) {
-    const b = crear('button', 'chip-ejercicio ' + tipo, ' ' + nombre);
+  // Arrastrar para ordenar (también de una parte a otra)
+  if (window.Sortable) {
+    for (const lista of caja.querySelectorAll('.lista-parte')) {
+      Sortable.create(lista, {
+        group: 'tareas-sesion', handle: '.asa', animation: 150, ghostClass: 'arrastrando',
+        onEnd: leerOrdenDelEditor
+      });
+    }
+  }
+  const total = ed.tareas.length;
+  $('contador-ejercicios').textContent = total || '';
+  const min = minutosDe(ed.tareas);
+  const dur = Number($('form-sesion').elements.duracion_min.value) || null;
+  $('suma-minutos').textContent = min ? `${min}′${dur ? ' de ' + dur + '′' : ''}` : '';
+  document.querySelector('.pista-editor').hidden = total < 2 || !window.Sortable;
+}
+$('form-sesion').elements.duracion_min.addEventListener('input', () => { if (estado.editor) pintarTareasEditor(); });
+
+// Tras arrastrar: el orden y la parte salen de cómo han quedado las filas
+function leerOrdenDelEditor() {
+  const ed = estado.editor;
+  const nuevas = [];
+  for (const lista of $('lista-tareas').querySelectorAll('.lista-parte')) {
+    for (const fila of lista.querySelectorAll('.fila-tarea')) {
+      const t = ed.tareas[Number(fila.dataset.i)];
+      t.parte = lista.dataset.parte;
+      nuevas.push(t);
+    }
+  }
+  ed.tareas = nuevas;
+  pintarTareasEditor();
+}
+
+// Mover una tarea un puesto arriba o abajo (sin arrastrar)
+function moverTarea(t, paso) {
+  const ed = estado.editor;
+  const misma = ed.tareas.filter((x) => parteDe(x) === parteDe(t));
+  const k = misma.indexOf(t) + paso;
+  if (k < 0 || k >= misma.length) return;
+  const otra = misma[k];
+  const a = ed.tareas.indexOf(t), b = ed.tareas.indexOf(otra);
+  [ed.tareas[a], ed.tareas[b]] = [ed.tareas[b], ed.tareas[a]];
+  pintarTareasEditor();
+}
+
+// Una tarea en el editor: plegada en una línea; al tocarla se abren sus datos
+function filaTareaEditor(t) {
+  const ed = estado.editor;
+  const abierta = ed.abierta === t;
+  const fila = crear('div', 'fila-tarea' + (abierta ? ' abierta' : ''));
+  fila.dataset.i = ed.tareas.indexOf(t);
+
+  const linea = crear('div', 'fila-tarea-titulo');
+  const asa = crear('span', 'asa');
+  asa.title = 'Arrastrar';
+  asa.appendChild(icono('ti-grip-vertical'));
+  const abrir = crear('button', 'fila-tarea-abrir');
+  abrir.type = 'button';
+  abrir.setAttribute('aria-expanded', String(abierta));
+  abrir.append(crear('span', 'punto ' + t.tipo), crear('span', 'fila-tarea-nombre', t.nombre_tarea),
+    crear('span', 'fila-tarea-dato', datoCorto(t)), icono(abierta ? 'ti-chevron-up' : 'ti-chevron-down'));
+  abrir.addEventListener('click', () => { ed.abierta = abierta ? null : t; pintarTareasEditor(); });
+  linea.append(asa, abrir);
+  fila.appendChild(linea);
+  if (!abierta) return fila;
+
+  // Datos: se ven los que tienen valor (o los dos primeros); el resto, con «Más datos»
+  const campos = crear('div', 'fila-tarea-campos');
+  const todos = TIPOS_TAREA[t.tipo].campos;
+  const conValor = todos.filter((c) => t[c.col] != null && String(t[c.col]) !== '');
+  const visibles = ed.todosLosCampos === t ? todos : (conValor.length ? conValor : todos.slice(0, 2));
+  for (const campo of visibles) {
+    const label = crear('label', campo.col === 'observaciones' || campo.col === 'contenido' ? 'ancho' : null, campo.texto);
+    const input = document.createElement('input');
+    input.type = campo.numero ? 'number' : 'text';
+    if (campo.numero) { input.min = 0; input.step = 'any'; input.inputMode = 'decimal'; }
+    if (campo.ejemplo) input.placeholder = campo.ejemplo;
+    input.value = t[campo.col] ?? '';
+    input.addEventListener('input', () => { t[campo.col] = input.value; });
+    input.addEventListener('change', () => pintarTareasEditor());   // al salir, se actualiza la línea de resumen
+    label.appendChild(input);
+    campos.appendChild(label);
+  }
+  fila.appendChild(campos);
+
+  const acciones = crear('div', 'fila-tarea-acciones');
+  if (visibles.length < todos.length) {
+    const mas = crear('button', 'enlace-texto', ' Más datos');
+    mas.prepend(icono('ti-plus'));
+    mas.type = 'button';
+    mas.addEventListener('click', () => { ed.todosLosCampos = t; pintarTareasEditor(); });
+    acciones.appendChild(mas);
+  }
+  if (t.tipo === 'tecnico_tactica') {
+    const tiene = !!esquemaDe(t.nombre_tarea);
+    const pizarra = crear('button', 'boton secundario boton-pizarra', tiene ? ' Pizarra' : ' Dibujar');
+    pizarra.prepend(icono('ti-chalkboard'));
+    pizarra.type = 'button';
+    pizarra.addEventListener('click', () => abrirPizarra(t.nombre_tarea));
+    acciones.appendChild(pizarra);
+  }
+  acciones.appendChild(crear('span', 'hueco'));
+  for (const [ic, paso, txt] of [['ti-arrow-up', -1, 'Subir'], ['ti-arrow-down', 1, 'Bajar']]) {
+    const b = crear('button', 'icono-boton');
     b.type = 'button';
-    b.prepend(icono('ti-plus'));
-    if (tipo === 'tecnico_tactica' && esquemaDe(nombre)) { const p = icono('ti-chalkboard', 'con-pizarra'); p.title = 'Tiene pizarra'; b.appendChild(p); }
-    b.addEventListener('click', () => {
-      estado.editor.tareas.push({ tipo, nombre_tarea: nombre });
-      pintarTareasEditor();
-      pintarRepositorio();
-    });
+    b.title = txt;
+    b.setAttribute('aria-label', txt);
+    b.appendChild(icono(ic));
+    b.addEventListener('click', () => moverTarea(t, paso));
+    acciones.appendChild(b);
+  }
+  const quitar = crear('button', 'icono-boton peligro');
+  quitar.type = 'button';
+  quitar.title = 'Quitar de la sesión';
+  quitar.setAttribute('aria-label', 'Quitar de la sesión');
+  quitar.appendChild(icono('ti-trash'));
+  quitar.addEventListener('click', () => {
+    ed.tareas.splice(ed.tareas.indexOf(t), 1);
+    ed.abierta = null;
+    pintarTareasEditor();
+  });
+  acciones.appendChild(quitar);
+  fila.appendChild(acciones);
+  if (t.tipo === 'tecnico_tactica' && esquemaDe(t.nombre_tarea)) fila.appendChild(miniaturaEsquema(t.nombre_tarea, esquemaDe(t.nombre_tarea)));
+  return fila;
+}
+
+// ---------------------------------------------------------------------
+// Repositorio: ventana con buscador y filtro por tipo. Al tocar un
+// ejercicio se añade a la parte elegida; si no existe, se crea.
+// ---------------------------------------------------------------------
+function abrirRepositorio(parte) {
+  estado.repo = { parte, tipo: estado.repo?.tipo ?? 'todos', anadidos: 0 };
+  $('repo-parte').textContent = 'a ' + PARTES_SESION.find(([c]) => c === parte)[1].toLowerCase();
+  $('repo-buscar').value = '';
+  pintarTiposRepo();
+  pintarRepositorio();
+  $('dialogo-repositorio').showModal();
+}
+
+function pintarTiposRepo() {
+  const caja = $('repo-tipos');
+  caja.innerHTML = '';
+  for (const [clave, nombre] of [['todos', 'Todos'], ...Object.entries(TIPOS_TAREA).map(([c, i]) => [c, i.nombre])]) {
+    const b = crear('button', 'chip-boton' + (estado.repo.tipo === clave ? ' activo' : ''), ' ' + nombre);
+    if (clave !== 'todos') b.prepend(icono(ICONOS_TAREA[clave]));
+    b.type = 'button';
+    b.addEventListener('click', () => { estado.repo.tipo = clave; pintarTiposRepo(); pintarRepositorio(); });
     caja.appendChild(b);
   }
 }
 
-// Lista de tareas en el editor, con sus datos (series, reps…) editables
-function pintarTareasEditor() {
-  const lista = $('lista-tareas');
-  lista.innerHTML = '';
-  const tareas = estado.editor.tareas;
+// Para buscar sin tildes ni mayúsculas
+const normalizar = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
-  tareas.forEach((t, i) => {
-    const fila = crear('div', 'fila-tarea');
-
-    const titulo = crear('div', 'fila-tarea-titulo');
-    const quitar = crear('button', 'icono-boton', '✕');
-    quitar.type = 'button';
-    quitar.title = 'Quitar tarea';
-    quitar.addEventListener('click', () => { tareas.splice(i, 1); pintarTareasEditor(); pintarRepositorio(); });
-    titulo.append(crear('span', 'punto ' + t.tipo), crear('span', null, t.nombre_tarea),
-      crear('span', 'tipo-tarea', TIPOS_TAREA[t.tipo].nombre));
-    if (t.tipo === 'tecnico_tactica') {
-      const tiene = !!esquemaDe(t.nombre_tarea);
-      const pizarra = crear('button', 'boton secundario boton-pizarra', tiene ? ' Pizarra' : ' Dibujar');
-      pizarra.prepend(icono('ti-chalkboard'));
-      pizarra.type = 'button';
-      pizarra.addEventListener('click', () => abrirPizarra(t.nombre_tarea));
-      titulo.appendChild(pizarra);
+function pintarRepositorio() {
+  const r = estado.repo;
+  const ed = estado.editor;
+  const caja = $('repo-lista');
+  caja.innerHTML = '';
+  const texto = $('repo-buscar').value.trim();
+  const q = normalizar(texto);
+  const tipos = r.tipo === 'todos' ? Object.keys(TIPOS_TAREA) : [r.tipo];
+  const resultados = [];
+  for (const tipo of tipos) {
+    for (const nombre of estado.catalogo[tipo] ?? []) {
+      if (!q || normalizar(nombre).includes(q)) resultados.push({ tipo, nombre });
     }
-    titulo.appendChild(quitar);
-
-    const campos = crear('div', 'fila-tarea-campos');
-    for (const campo of TIPOS_TAREA[t.tipo].campos) {
-      const label = crear('label', null, campo.texto);
-      const input = document.createElement('input');
-      input.type = campo.numero ? 'number' : 'text';
-      if (campo.numero) { input.min = 0; input.step = 'any'; }
-      if (campo.ejemplo) input.placeholder = campo.ejemplo;
-      input.value = t[campo.col] ?? '';
-      input.addEventListener('input', () => { t[campo.col] = input.value; });
-      label.appendChild(input);
-      campos.appendChild(label);
-    }
-
-    fila.append(titulo, campos);
-    if (t.tipo === 'tecnico_tactica' && esquemaDe(t.nombre_tarea)) fila.appendChild(miniaturaEsquema(t.nombre_tarea, esquemaDe(t.nombre_tarea)));
-    lista.appendChild(fila);
-  });
-
-  $('sin-tareas').hidden = tareas.length > 0;
-  $('contador-ejercicios').textContent = tareas.length || '';
-}
-
-// Añadir una tarea a la sesión que se está editando
-function anadirTarea() {
-  const tipo = $('nueva-tarea-tipo').value;
-  const nombre = $('nueva-tarea-nombre').value.trim();
-  if (!nombre) return mensaje('mensaje-sesion', 'Escribe el nombre de la tarea.');
-  if (estado.editor.tareas.some((t) => t.tipo === tipo && t.nombre_tarea === nombre)) {
-    return mensaje('mensaje-sesion', 'Esa tarea ya está en la sesión.');
   }
-  estado.editor.tareas.push({ tipo, nombre_tarea: nombre });
-  $('nueva-tarea-nombre').value = '';
-  mensaje('mensaje-sesion', '');
-  pintarTareasEditor();
-  pintarRepositorio();
+  resultados.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+
+  // Crear uno nuevo con lo escrito (si no existe exactamente)
+  if (texto && !resultados.some((x) => normalizar(x.nombre) === q)) {
+    const fila = crear('div', 'repo-crear');
+    const tipoNuevo = document.createElement('select');
+    tipoNuevo.setAttribute('aria-label', 'Tipo del ejercicio nuevo');
+    for (const [c, i] of Object.entries(TIPOS_TAREA)) tipoNuevo.appendChild(new Option(i.nombre, c));
+    if (r.tipo !== 'todos') tipoNuevo.value = r.tipo;
+    const crearB = crear('button', 'boton', ` Crear «${texto}»`);
+    crearB.prepend(icono('ti-plus'));
+    crearB.type = 'button';
+    crearB.addEventListener('click', () => {
+      anadirDesdeRepo(tipoNuevo.value, texto);
+      $('repo-buscar').value = '';
+      pintarRepositorio();
+    });
+    fila.append(crearB, tipoNuevo);
+    caja.appendChild(fila);
+  }
+
+  if (!resultados.length && !texto) caja.appendChild(crear('p', 'vacio-mini', 'No hay ejercicios de este tipo todavía: escribe uno arriba.'));
+  for (const { tipo, nombre } of resultados.slice(0, 80)) {
+    const ya = ed.tareas.some((t) => t.tipo === tipo && t.nombre_tarea === nombre);
+    const b = crear('button', 'repo-item' + (ya ? ' ya' : ''));
+    b.type = 'button';
+    b.disabled = ya;
+    b.append(crear('span', 'punto ' + tipo), crear('span', 'repo-nombre', nombre), crear('span', 'repo-tipo', TIPOS_TAREA[tipo].nombre));
+    if (tipo === 'tecnico_tactica' && esquemaDe(nombre)) b.appendChild(icono('ti-chalkboard', 'con-pizarra'));
+    b.appendChild(icono(ya ? 'ti-check' : 'ti-plus', 'repo-accion'));
+    b.addEventListener('click', () => { anadirDesdeRepo(tipo, nombre); pintarRepositorio(); });
+    caja.appendChild(b);
+  }
+  if (resultados.length > 80) caja.appendChild(crear('p', 'vacio-mini', `Y ${resultados.length - 80} más: escribe para buscar.`));
+  $('repo-cuenta').textContent = r.anadidos ? `${r.anadidos} añadido${r.anadidos === 1 ? '' : 's'}` : '';
 }
-$('boton-anadir-tarea').addEventListener('click', anadirTarea);
-$('nueva-tarea-nombre').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') { e.preventDefault(); anadirTarea(); }   // Enter añade, no guarda
+$('repo-buscar').addEventListener('input', pintarRepositorio);
+$('repo-buscar').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); $('repo-lista').querySelector('button:not([disabled])')?.click(); }
 });
+
+function anadirDesdeRepo(tipo, nombre) {
+  const ed = estado.editor;
+  if (ed.tareas.some((t) => t.tipo === tipo && t.nombre_tarea === nombre)) return;
+  // Va al final de su parte
+  const parte = estado.repo.parte;
+  const ultimo = ed.tareas.map(parteDe).lastIndexOf(parte);
+  const rango = (p) => PARTES_SESION.findIndex(([c]) => c === p);
+  let donde = ultimo >= 0 ? ultimo + 1 : ed.tareas.findIndex((t) => rango(parteDe(t)) > rango(parte));
+  if (donde < 0) donde = ed.tareas.length;
+  ed.tareas.splice(donde, 0, { tipo, nombre_tarea: nombre, parte });
+  estado.repo.anadidos++;
+  pintarTareasEditor();
+}
+
+// ---------------------------------------------------------------------
+// Partido: minutos jugados de cada jugador (se guardan en realiza.minutos)
+// ---------------------------------------------------------------------
+function pintarMinutos() {
+  const ed = estado.editor;
+  const caja = $('lista-minutos');
+  caja.innerHTML = '';
+  for (const j of estado.rpeDia?.jugadores ?? []) {
+    const fila = crear('label', 'fila-minutos');
+    const input = document.createElement('input');
+    input.type = 'number'; input.min = 0; input.max = 150; input.inputMode = 'numeric'; input.placeholder = '–';
+    input.value = ed.minutos.get(j.dni) ?? '';
+    input.setAttribute('aria-label', `Minutos de ${j.nombre_apellidos}`);
+    input.addEventListener('input', () => {
+      if (input.value === '') ed.minutos.delete(j.dni); else ed.minutos.set(j.dni, Number(input.value));
+    });
+    fila.append(crear('span', 'dorsal', j.dorsal ?? '–'), crear('span', 'jugador-nombre', j.nombre_apellidos), input, crear('span', 'suave', '′'));
+    caja.appendChild(fila);
+  }
+  if (!caja.children.length) caja.appendChild(crear('p', 'vacio-mini', 'No hay jugadores en el equipo.'));
+}
+$('minutos-todos').addEventListener('click', () => {
+  const ed = estado.editor;
+  const dur = Number($('form-sesion').elements.duracion_min.value) || 90;
+  for (const j of estado.rpeDia?.jugadores ?? []) if (!ed.minutos.has(j.dni)) ed.minutos.set(j.dni, dur);
+  pintarMinutos();
+});
+
+// ---------------------------------------------------------------------
+// Menú ⋯ del editor (copiar en otro día y eliminar)
+// ---------------------------------------------------------------------
+function cerrarMenuEditor() {
+  $('menu-editor').hidden = true;
+  $('editor-menu').setAttribute('aria-expanded', 'false');
+}
+$('editor-menu').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const abrir = $('menu-editor').hidden;
+  $('menu-editor').hidden = !abrir;
+  $('editor-menu').setAttribute('aria-expanded', String(abrir));
+});
+document.addEventListener('click', (e) => { if (!e.target.closest('.menu-editor')) cerrarMenuEditor(); });
+$('menu-duplicar').addEventListener('click', () => { cerrarMenuEditor(); if (estado.editor.actual) abrirDuplicar(estado.editor.actual); });
+
+// ---------------------------------------------------------------------
+// Copiar una sesión anterior (las «plantillas»: cualquier sesión hecha
+// sirve de plantilla para una nueva)
+// ---------------------------------------------------------------------
+$('boton-copiar-sesion').addEventListener('click', async () => {
+  mensaje('mensaje-copiar', '');
+  $('copiar-buscar').value = '';
+  $('copiar-lista').innerHTML = '';
+  $('dialogo-copiar-sesion').showModal();
+  const { data, error } = await db.from('sesion').select(CONSULTA_SESION).eq('id_equipo', estado.equipoActual)
+    .neq('tipo', 'partido').order('fecha', { ascending: false }).limit(60);
+  if (error) return mensaje('mensaje-copiar', explicarError(error));
+  estado.sesionesParaCopiar = data;
+  pintarCopiarSesion();
+});
+$('copiar-buscar').addEventListener('input', pintarCopiarSesion);
+
+function pintarCopiarSesion() {
+  const caja = $('copiar-lista');
+  caja.innerHTML = '';
+  const q = normalizar($('copiar-buscar').value);
+  const lista = (estado.sesionesParaCopiar ?? []).filter((x) => !q || normalizar(x.objetivo ?? '').includes(q));
+  if (!lista.length) caja.appendChild(crear('p', 'vacio-mini', 'No hay sesiones para copiar.'));
+  for (const x of lista) {
+    const tareas = tareasDeSesion(x);
+    const b = crear('button', 'repo-item copiar-item');
+    b.type = 'button';
+    const textos = crear('span', 'repo-nombre');
+    textos.append(crear('strong', null, x.objetivo || 'Sesión sin título'),
+      crear('span', 'suave', `${aFecha(x.fecha).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · ${tareas.length} ejercicios${x.duracion_min ? ' · ' + x.duracion_min + '′' : ''}`));
+    const puntos = crear('span', 'puntos-tipos');
+    for (const tipo of new Set(tareas.map((t) => t.tipo))) puntos.appendChild(crear('span', 'punto ' + tipo));
+    b.append(textos, puntos, icono('ti-chevron-right', 'repo-accion'));
+    b.addEventListener('click', () => copiarSesionEnEditor(x));
+    caja.appendChild(b);
+  }
+}
+
+function copiarSesionEnEditor(x) {
+  const ed = estado.editor;
+  const form = $('form-sesion');
+  form.elements.tipo.value = x.tipo === 'individual' ? 'entrenamiento' : x.tipo;
+  form.elements.objetivo.value = x.objetivo ?? '';
+  form.elements.duracion_min.value = x.duracion_min ?? '';
+  form.elements.visible_jugadores.checked = !!x.visible_jugadores;
+  ed.tareas = tareasDeSesion(x).map(({ id_sesion, ...t }) => ({ ...t }));
+  ed.abierta = null;
+  $('dialogo-copiar-sesion').close();
+  pintarTareasEditor();
+  ajustarEditorAlTipo();
+  pasoEditor('datos');
+  avisoFlotante('Sesión copiada: cambia lo que quieras y guarda');
+}
 
 // Guardar la sesión y sus tareas
 $('form-sesion').addEventListener('submit', async (e) => {
@@ -1741,6 +2182,12 @@ $('form-sesion').addEventListener('submit', async (e) => {
     duracion_min: datos.duracion_min,
     visible_jugadores: form.elements.visible_jugadores.checked
   };
+  // Partido: casa/fuera y resultado (migración 016). En un entreno se dejan vacíos
+  const esPartido = sesion.tipo === 'partido';
+  const enCasa = form.elements.en_casa.value;
+  sesion.en_casa = esPartido && enCasa ? enCasa === 'si' : null;
+  sesion.goles_favor = esPartido && form.elements.goles_favor.value !== '' ? Number(form.elements.goles_favor.value) : null;
+  sesion.goles_contra = esPartido && form.elements.goles_contra.value !== '' ? Number(form.elements.goles_contra.value) : null;
   const hora = form.elements.hora.value;
   if (estado.hayHora) sesion.hora = hora || null;
   // Un partido no tiene ejercicios
@@ -1757,6 +2204,9 @@ $('form-sesion').addEventListener('submit', async (e) => {
       if (error) throw error;
       idSesion = data.id_sesion;
     }
+
+    // Orden de cada tarea dentro de su parte (1, 2, 3…)
+    for (const [clave] of PARTES_SESION) ed.tareas.filter((t) => parteDe(t) === clave).forEach((t, k) => { t.orden = k + 1; });
 
     for (const tipo of Object.keys(TIPOS_TAREA)) {
       const deEsteTipo = ed.tareas.filter((t) => t.tipo === tipo);
@@ -1777,7 +2227,7 @@ $('form-sesion').addEventListener('submit', async (e) => {
 
       if (deEsteTipo.length) {
         const filas = deEsteTipo.map((t) => {
-          const fila = { id_sesion: idSesion, nombre_tarea: t.nombre_tarea };
+          const fila = { id_sesion: idSesion, nombre_tarea: t.nombre_tarea, orden: t.orden, parte: parteDe(t) };
           for (const campo of TIPOS_TAREA[tipo].campos) {
             const valor = t[campo.col];
             const vacio = valor == null || String(valor).trim() === '';
@@ -1790,8 +2240,22 @@ $('form-sesion').addEventListener('submit', async (e) => {
       }
     }
 
+    // 4) Partido: minutos de cada jugador en realiza (sin tocar su RPE)
+    if (esPartido) {
+      const filas = [...ed.minutos].map(([dni, minutos]) => ({ id_sesion: idSesion, dni, minutos }));
+      if (filas.length) {
+        const { error } = await db.from('realiza').upsert(filas, { onConflict: 'id_sesion,dni' });
+        if (error) throw error;
+      }
+      // Los que se han borrado: minutos vacíos
+      const quitados = [...(ed.minutosAntes ?? [])].map(([dni]) => dni).filter((dni) => !ed.minutos.has(dni));
+      if (quitados.length) {
+        const { error } = await db.from('realiza').update({ minutos: null }).eq('id_sesion', idSesion).in('dni', quitados);
+        if (error) throw error;
+      }
+    }
+
     cerrarEditor();
-    pintarSugerencias();
     await refrescar();
     avisoFlotante('Sesión guardada');
   } catch (error) {
@@ -1803,6 +2267,7 @@ $('form-sesion').addEventListener('submit', async (e) => {
 
 // Borrar la sesión elegida (sus tareas se borran solas, en cascada)
 $('boton-borrar-sesion').addEventListener('click', async () => {
+  cerrarMenuEditor();
   const s = estado.editor.actual;
   if (!s || !confirm('¿Eliminar esta sesión y todas sus tareas?')) return;
   const { error } = await db.from('sesion').delete().eq('id_sesion', s.id_sesion);
@@ -2264,7 +2729,7 @@ $('pretemporada-siguiente').addEventListener('click', () => {
   pasoPretemporada(2);
 });
 $('pretemporada-atras').addEventListener('click', () => pasoPretemporada(1));
-$('boton-pretemporada').addEventListener('click', abrirPretemporada);
+$('boton-pretemporada').addEventListener('click', () => { cerrarEditor(); abrirPretemporada(); });
 
 // Fecha de cada sesión: semana s, día d -> "AAAA-MM-DD".
 // Devuelve null si no hay fecha de inicio o no se han elegido tantos días

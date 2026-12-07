@@ -2294,3 +2294,169 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .nota-grafica { margin: .6rem 0 0; font-size: .82rem; color: var(--texto-suave); }
 @media (max-width: 640px) { .tabla-apuntar td.con-video input { width: 4.4rem; } .tabla-apuntar td.con-video { padding-left: .3rem; padding-right: .3rem; } }
 @media (max-width: 640px) { .tabla-apuntar:has(td.con-video ~ td.con-video) td:first-child { white-space: normal; min-width: 6.5rem; } .tabla-apuntar:has(td.con-video ~ td.con-video) .jugador-nombre { font-size: .85rem; } }
+
+/* =====================================================================
+   SESIONES (07/12/2026): semana, sesión compacta y editor por partes
+   ===================================================================== */
+:root {
+  --c-fuerza: #818cf8; --c-resistencia: #38bdf8; --c-salto: #22d3ee;
+  --c-cambio_direccion: #60a5fa; --c-sprint: #93c5fd; --c-tecnico_tactica: #34d399;
+}
+
+/* ---------- La semana ---------- */
+.semana-sesiones { display: grid; gap: .55rem; margin: .2rem 0 1rem; }
+.semana-sesiones:not(:has(.tira-semana)) { display: none; }
+.cabecera-semana { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2rem; }
+.cabecera-semana .chip-boton { display: inline-flex; align-items: center; gap: .3rem; }
+.tira-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; }
+.dia-semana {
+  display: grid; justify-items: center; gap: .15rem; padding: .45rem .1rem .4rem; border-radius: 14px;
+  border: 1px solid var(--borde); background: var(--cristal); color: var(--texto-suave); font: inherit; cursor: pointer;
+}
+.dia-semana:hover { border-color: var(--borde-fuerte); }
+.dia-semana.elegido { border-color: var(--celeste); background: rgba(56, 189, 248, .14); color: var(--texto-fuerte); box-shadow: 0 0 0 1px var(--celeste) inset; }
+.dia-semana.hoy .dia-semana-num { color: var(--celeste); }
+.dia-semana-letra { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.dia-semana-num { font-family: var(--display); font-weight: 800; font-size: 1.05rem; color: var(--texto-fuerte); line-height: 1; }
+.dia-semana-icono { font-size: 1.05rem; color: var(--azul-vivo); }
+.dia-semana.partido .dia-semana-icono { color: #fde047; }
+.dia-semana.test .dia-semana-icono { color: var(--cian); }
+.dia-semana.descanso .dia-semana-icono { color: var(--texto-tenue); }
+.dia-semana-barra { display: flex; align-items: flex-end; width: 60%; height: 22px; border-radius: 4px; background: rgba(120, 165, 255, .08); overflow: hidden; }
+.dia-semana-barra span { width: 100%; background: var(--degradado); border-radius: 4px 4px 0 0; }
+.dia-semana.partido .dia-semana-barra span { background: #fde047; }
+.dia-semana-min { font-size: .68rem; min-height: .9rem; font-variant-numeric: tabular-nums; }
+.carga-semana { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1rem; font-size: .85rem; color: var(--texto-suave); }
+.carga-dato { display: inline-flex; align-items: center; gap: .2rem; }
+.carga-dato .ti { color: var(--celeste); font-size: 1.05rem; }
+.carga-dato strong { color: var(--texto-fuerte); }
+
+/* ---------- Una sesión ---------- */
+.resumen-sesion { display: grid; gap: .4rem; }
+.resumen-sesion-texto { display: flex; align-items: center; gap: .3rem; margin: 0; color: var(--texto-suave); font-size: .9rem; }
+.resumen-sesion-texto .ti { color: var(--celeste); font-size: 1.1rem; }
+.resumen-sesion-texto strong { color: var(--texto-fuerte); }
+.barra-tipos { display: flex; gap: 2px; height: 8px; border-radius: 99px; overflow: hidden; }
+.barra-tipos .seg { min-width: 6px; }
+.seg.fuerza { background: var(--c-fuerza); } .seg.resistencia { background: var(--c-resistencia); } .seg.salto { background: var(--c-salto); }
+.seg.cambio_direccion { background: var(--c-cambio_direccion); } .seg.sprint { background: var(--c-sprint); } .seg.tecnico_tactica { background: var(--c-tecnico_tactica); }
+.leyenda-tipos { display: flex; flex-wrap: wrap; gap: .2rem .8rem; font-size: .75rem; color: var(--texto-suave); }
+.leyenda-tipos > span { display: inline-flex; align-items: center; gap: .3rem; }
+.leyenda-tipos .punto { width: 7px; height: 7px; box-shadow: none; }
+
+.lista-sesion { display: grid; gap: .35rem; }
+.parte-sesion { display: flex; align-items: center; gap: .35rem; margin: .5rem 0 .1rem; font-size: .78rem; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--texto-suave); }
+.parte-sesion:first-child { margin-top: 0; }
+.parte-sesion .ti { font-size: 1rem; color: var(--celeste); }
+.parte-sesion.calentamiento .ti { color: #fb923c; }
+.parte-sesion.vuelta_calma .ti { color: #34d399; }
+.parte-min { margin-left: auto; font-weight: 700; color: var(--texto-tenue); letter-spacing: 0; }
+.ejercicio-sesion { border: 1px solid var(--borde); border-radius: 14px; background: rgba(4, 11, 28, .35); }
+.ejercicio-sesion[open] { border-color: var(--borde-fuerte); }
+.ejercicio-sesion summary { display: flex; align-items: center; gap: .55rem; padding: .65rem .8rem; cursor: pointer; list-style: none; }
+.ejercicio-sesion summary::-webkit-details-marker { display: none; }
+.num-ejercicio { width: 1.4rem; text-align: center; font-weight: 800; font-size: .8rem; color: var(--texto-tenue); font-variant-numeric: tabular-nums; }
+.ej-nombre { flex: 1; min-width: 0; font-weight: 700; color: var(--texto-fuerte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ej-dato { font-size: .82rem; color: var(--texto-suave); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ej-pizarra { color: var(--c-tecnico_tactica); }
+.ej-flecha { color: var(--texto-tenue); transition: transform .15s; }
+.ejercicio-sesion[open] .ej-flecha { transform: rotate(180deg); }
+.ej-detalle { display: grid; gap: .6rem; padding: 0 .8rem .8rem 2.75rem; }
+.ej-detalle p { margin: 0; font-size: .86rem; color: var(--texto-suave); }
+.ej-detalle .miniatura-pizarra { width: 100%; max-width: 420px; }
+
+.bloque-partido { display: grid; gap: .7rem; }
+.partido-fila { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.chip-lugar { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .7rem; border-radius: 99px; border: 1px solid var(--borde-fuerte); font-size: .85rem; font-weight: 700; }
+.marcador { font-family: var(--display); font-size: 1.6rem; font-weight: 800; color: var(--texto-fuerte); font-variant-numeric: tabular-nums; }
+.resultado { padding: .2rem .6rem; border-radius: 99px; font-size: .8rem; font-weight: 800; }
+.resultado.victoria { background: var(--bien-fondo); color: var(--bien); }
+.resultado.empate { background: var(--medio-fondo); color: var(--medio); }
+.resultado.derrota { background: var(--alto-fondo); color: var(--alto); }
+
+/* ---------- Editor ---------- */
+.cabecera-editor { align-items: center; }
+.cabecera-editor-titulo { flex: 1; }
+.menu-editor { position: relative; }
+.menu-desplegable {
+  position: absolute; right: 0; top: calc(100% + .4rem); z-index: 20; display: grid; min-width: 210px; padding: .35rem;
+  border-radius: 14px; border: 1px solid var(--borde-fuerte); background: var(--noche); box-shadow: var(--sombra);
+}
+.menu-desplegable button { display: flex; align-items: center; gap: .5rem; padding: .65rem .75rem; border: 0; border-radius: 10px;
+  background: none; color: var(--texto); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.menu-desplegable button:hover { background: var(--marino-2); }
+.menu-desplegable button.peligro { color: var(--alto); }
+.otras-formas { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: 1rem; }
+.datos-partido { display: grid; gap: .7rem; margin: .2rem 0 .8rem; }
+.casa-fuera { max-width: 320px; }
+.marcador-editor { display: flex; align-items: center; gap: .5rem; color: var(--texto-suave); font-size: .9rem; }
+.marcador-editor > span:first-child { display: inline-flex; align-items: center; gap: .3rem; margin-right: .3rem; }
+.marcador-editor input { width: 4rem; text-align: center; font-size: 1.2rem; font-weight: 800; }
+.marcador-editor .guion { font-weight: 800; color: var(--texto-fuerte); }
+.suma-minutos { margin-left: auto; font-size: .85rem; font-weight: 700; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.subtitulo-editor { display: flex; align-items: center; gap: .4rem; }
+.subtitulo-editor .enlace-texto { margin-left: auto; font-size: .82rem; }
+
+.parte-editor { display: grid; gap: .4rem; padding: .2rem 0 .6rem; border-bottom: 1px solid var(--borde); }
+.parte-editor:last-child { border-bottom: 0; padding-bottom: 0; }
+.parte-editor-cabecera { display: flex; align-items: center; gap: .5rem; }
+.parte-editor-cabecera h4 { display: flex; align-items: center; gap: .35rem; flex: 1; margin: .3rem 0; font-size: .8rem; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--texto-suave); }
+.parte-editor.calentamiento h4 .ti { color: #fb923c; }
+.parte-editor.principal h4 .ti { color: var(--celeste); }
+.parte-editor.vuelta_calma h4 .ti { color: #34d399; }
+.boton-mas { display: inline-flex; align-items: center; gap: .2rem; padding: .35rem .7rem; border-radius: 99px; border: 1px solid var(--borde-fuerte);
+  background: transparent; color: var(--celeste); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.boton-mas:hover { background: rgba(56, 189, 248, .1); }
+.lista-parte { display: grid; gap: .4rem; min-height: .6rem; }
+.parte-editor.vacia .lista-parte { min-height: 2.2rem; border: 1px dashed var(--borde); border-radius: 12px; }
+
+.lista-tareas .fila-tarea { display: grid; gap: .6rem; padding: 0; border-radius: 14px; border: 1px solid var(--borde); background: rgba(4, 11, 28, .35); }
+.lista-tareas .fila-tarea.abierta { border-color: var(--celeste); padding-bottom: .7rem; }
+.lista-tareas .fila-tarea-titulo { display: flex; align-items: center; gap: 0; font-weight: 700; }
+.asa { display: grid; place-items: center; align-self: stretch; padding: 0 .2rem 0 .45rem; color: var(--texto-tenue); cursor: grab; touch-action: none; }
+.asa .ti { font-size: 1.15rem; }
+.fila-tarea-abrir { flex: 1; min-width: 0; display: flex; align-items: center; gap: .5rem; padding: .7rem .8rem .7rem .3rem; border: 0;
+  background: none; color: var(--texto-fuerte); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.fila-tarea-nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fila-tarea-dato { font-size: .8rem; font-weight: 600; color: var(--texto-suave); white-space: nowrap; }
+.fila-tarea-abrir .ti { color: var(--texto-tenue); }
+.lista-tareas .fila-tarea-campos { padding: 0 .8rem; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.lista-tareas .fila-tarea-campos label.ancho { grid-column: 1 / -1; }
+.fila-tarea-acciones { display: flex; align-items: center; gap: .4rem; padding: 0 .8rem; flex-wrap: wrap; }
+.fila-tarea-acciones .hueco { flex: 1; }
+.fila-tarea-acciones .icono-boton { width: 2.2rem; height: 2.2rem; display: grid; place-items: center; }
+.fila-tarea-acciones .icono-boton:not(.peligro):hover { color: var(--celeste); background: rgba(56, 189, 248, .1); }
+.lista-tareas .fila-tarea .miniatura-pizarra { margin: 0 .8rem; }
+.arrastrando { opacity: .45; }
+.pista-editor { display: flex; align-items: center; gap: .3rem; margin: .4rem 0 0; font-size: .78rem; color: var(--texto-tenue); }
+
+.lista-minutos { display: grid; gap: .35rem; }
+.fila-minutos { display: flex; align-items: center; gap: .6rem; font-size: .9rem; }
+.fila-minutos .jugador-nombre { flex: 1; min-width: 0; }
+.fila-minutos input { width: 4.6rem; padding: .4rem .5rem; text-align: right; }
+
+/* ---------- Ventanas: repositorio y copiar sesión ---------- */
+.buscador { display: flex; align-items: center; gap: .5rem; padding: 0 .8rem; border-radius: 14px; border: 1px solid var(--borde-fuerte); background: var(--marino-2); }
+.buscador .ti { color: var(--texto-suave); font-size: 1.15rem; }
+.buscador input { flex: 1; border: 0; background: transparent; padding: .75rem 0; box-shadow: none; }
+.buscador input:focus { outline: none; }
+.chips-tipos { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .2rem; scrollbar-width: none; }
+.chips-tipos .chip-boton { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .25rem; }
+.chips-tipos .chip-boton.activo { background: var(--degradado); color: var(--abismo); border-color: transparent; }
+.repo-lista { display: grid; gap: .35rem; max-height: 50vh; overflow-y: auto; }
+.repo-item { display: flex; align-items: center; gap: .6rem; padding: .7rem .8rem; border-radius: 12px; border: 1px solid var(--borde);
+  background: var(--cristal); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.repo-item:hover:not([disabled]) { border-color: var(--celeste); }
+.repo-item.ya { opacity: .55; cursor: default; }
+.repo-nombre { flex: 1; min-width: 0; font-weight: 700; color: var(--texto-fuerte); }
+.repo-tipo { font-size: .75rem; color: var(--texto-suave); }
+.repo-accion { color: var(--celeste); font-size: 1.15rem; }
+.repo-item .con-pizarra { color: var(--c-tecnico_tactica); }
+.repo-crear { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.repo-crear select { width: auto; flex: 1; min-width: 140px; }
+.copiar-item .repo-nombre { display: grid; gap: .1rem; }
+.copiar-item .repo-nombre .suave { font-weight: 500; font-size: .8rem; }
+.puntos-tipos { display: flex; gap: .2rem; }
+.puntos-tipos .punto { width: 8px; height: 8px; box-shadow: none; }
