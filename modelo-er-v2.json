@@ -21,8 +21,8 @@
       "foranea": [
         "ID equipo"
       ],
-      "x": 510,
-      "y": 380
+      "x": 540,
+      "y": 450
     },
     {
       "id": "emwesav61y7e",
@@ -46,8 +46,8 @@
       "foranea": [
         "DNI"
       ],
-      "x": 130,
-      "y": 380
+      "x": 140,
+      "y": 450
     },
     {
       "id": "emwys68cmo3t",
@@ -68,8 +68,8 @@
       "foranea": [
         "DNI"
       ],
-      "x": 130,
-      "y": 720
+      "x": 340,
+      "y": 790
     },
     {
       "id": "emwysapdmnod",
@@ -95,8 +95,8 @@
         "Nombre del test",
         "ID sesión"
       ],
-      "x": 510,
-      "y": 720
+      "x": 540,
+      "y": 860
     },
     {
       "id": "emwysd6h38jr",
@@ -113,8 +113,8 @@
         "Nombre del test"
       ],
       "foranea": [],
-      "x": 130,
-      "y": 960
+      "x": 140,
+      "y": 830
     },
     {
       "id": "emwysfydx2i4",
@@ -138,8 +138,8 @@
       "foranea": [
         "ID equipo"
       ],
-      "x": 890,
-      "y": 690
+      "x": 920,
+      "y": 450
     },
     {
       "id": "emwysq28y9w5",
@@ -153,8 +153,8 @@
         "Nombre de la tarea"
       ],
       "foranea": [],
-      "x": 890,
-      "y": 1040
+      "x": 1640,
+      "y": 620
     },
     {
       "id": "emwysv087f4u",
@@ -169,8 +169,8 @@
         "Nombre de la tarea"
       ],
       "foranea": [],
-      "x": 1270,
-      "y": 1040
+      "x": 1640,
+      "y": 780
     },
     {
       "id": "emx5ynkiduiw",
@@ -184,8 +184,8 @@
         "Nombre de la tarea"
       ],
       "foranea": [],
-      "x": 1650,
-      "y": 480
+      "x": 1640,
+      "y": 320
     },
     {
       "id": "emx5yse85mmy",
@@ -199,8 +199,8 @@
         "Nombre de la tarea"
       ],
       "foranea": [],
-      "x": 1650,
-      "y": 740
+      "x": 1640,
+      "y": 470
     },
     {
       "id": "emx5yvf2pov8",
@@ -214,8 +214,8 @@
         "Nombre de la tarea"
       ],
       "foranea": [],
-      "x": 1650,
-      "y": 1040
+      "x": 1640,
+      "y": 950
     },
     {
       "id": "emxeq0ipo001",
@@ -231,8 +231,8 @@
         "ID equipo"
       ],
       "foranea": [],
-      "x": 890,
-      "y": 100
+      "x": 840,
+      "y": 70
     },
     {
       "id": "emxcu3rp0tec",
@@ -246,8 +246,8 @@
         "ID usuario"
       ],
       "foranea": [],
-      "x": 1650,
-      "y": 100
+      "x": 420,
+      "y": 70
     },
     {
       "id": "emxre4dapt01",
@@ -262,8 +262,8 @@
         "Nombre de la tarea"
       ],
       "foranea": [],
-      "x": 130,
-      "y": 100
+      "x": 140,
+      "y": 70
     },
     {
       "id": "emxtact1ca01",
@@ -280,8 +280,8 @@
         "Nombre de la tarea"
       ],
       "foranea": [],
-      "x": 1650,
-      "y": 270
+      "x": 1640,
+      "y": 110
     }
   ],
   "correspondencias": [
@@ -291,8 +291,8 @@
       "atributos": [],
       "clave": [],
       "foranea": [],
-      "x": 320,
-      "y": 380,
+      "x": 340,
+      "y": 450,
       "conexiones": [
         {
           "entidad": "emweru0odpom",
@@ -312,8 +312,8 @@
       "atributos": [],
       "clave": [],
       "foranea": [],
-      "x": 320,
-      "y": 560,
+      "x": 340,
+      "y": 640,
       "conexiones": [
         {
           "entidad": "emweru0odpom",
@@ -333,8 +333,8 @@
       "atributos": [],
       "clave": [],
       "foranea": [],
-      "x": 510,
-      "y": 620,
+      "x": 540,
+      "y": 720,
       "conexiones": [
         {
           "entidad": "emweru0odpom",
@@ -354,8 +354,8 @@
       "atributos": [],
       "clave": [],
       "foranea": [],
-      "x": 320,
-      "y": 960,
+      "x": 340,
+      "y": 1010,
       "conexiones": [
         {
           "entidad": "emwysapdmnod",
@@ -386,8 +386,8 @@
         "ID sesión",
         "DNI"
       ],
-      "x": 700,
-      "y": 540,
+      "x": 735,
+      "y": 450,
       "conexiones": [
         {
           "entidad": "emweru0odpom",
@@ -407,8 +407,8 @@
       "atributos": [],
       "clave": [],
       "foranea": [],
-      "x": 700,
-      "y": 720,
+      "x": 740,
+      "y": 860,
       "conexiones": [
         {
           "entidad": "emwysapdmnod",
@@ -441,8 +441,8 @@
         "Nombre de la tarea",
         "ID sesión"
       ],
-      "x": 700,
-      "y": 900,
+      "x": 1170,
+      "y": 638,
       "conexiones": [
         {
           "entidad": "emwysfydx2i4",
@@ -454,7 +454,11 @@
           "cardinalidad": "M",
           "obligatoria": false
         }
-      ]
+      ],
+      "ab": {
+        "dx": 113,
+        "dy": -96
+      }
     },
     {
       "id": "rmwysu0lqpr3",
@@ -476,8 +480,8 @@
         "ID sesión",
         "Nombre de la tarea"
       ],
-      "x": 1080,
-      "y": 900,
+      "x": 1170,
+      "y": 798,
       "conexiones": [
         {
           "entidad": "emwysfydx2i4",
@@ -489,7 +493,11 @@
           "cardinalidad": "M",
           "obligatoria": false
         }
-      ]
+      ],
+      "ab": {
+        "dx": 113,
+        "dy": -106
+      }
     },
     {
       "id": "rmx5yofq8u3m",
@@ -510,8 +518,8 @@
         "Nombre de la tarea",
         "ID sesión"
       ],
-      "x": 1270,
-      "y": 560,
+      "x": 1170,
+      "y": 336,
       "conexiones": [
         {
           "entidad": "emwysfydx2i4",
@@ -523,7 +531,11 @@
           "cardinalidad": "M",
           "obligatoria": false
         }
-      ]
+      ],
+      "ab": {
+        "dx": 113,
+        "dy": -96
+      }
     },
     {
       "id": "rmx5yt582mny",
@@ -544,8 +556,8 @@
         "Nombre de la tarea",
         "ID sesión"
       ],
-      "x": 1270,
-      "y": 740,
+      "x": 1170,
+      "y": 487,
       "conexiones": [
         {
           "entidad": "emwysfydx2i4",
@@ -557,7 +569,11 @@
           "cardinalidad": "M",
           "obligatoria": false
         }
-      ]
+      ],
+      "ab": {
+        "dx": 113,
+        "dy": -96
+      }
     },
     {
       "id": "rmx5yw2z44f5",
@@ -580,8 +596,8 @@
         "Nombre de la tarea",
         "ID sesión"
       ],
-      "x": 1460,
-      "y": 900,
+      "x": 1170,
+      "y": 976,
       "conexiones": [
         {
           "entidad": "emwysfydx2i4",
@@ -593,7 +609,11 @@
           "cardinalidad": "M",
           "obligatoria": false
         }
-      ]
+      ],
+      "ab": {
+        "dx": 113,
+        "dy": -114
+      }
     },
     {
       "id": "rmxjueg4en01",
@@ -601,8 +621,8 @@
       "atributos": [],
       "clave": [],
       "foranea": [],
-      "x": 510,
-      "y": 100,
+      "x": 540,
+      "y": 270,
       "conexiones": [
         {
           "entidad": "emxeq0ipo001",
@@ -632,8 +652,8 @@
         "ID usuario",
         "ID equipo"
       ],
-      "x": 1270,
-      "y": 100,
+      "x": 620,
+      "y": 70,
       "conexiones": [
         {
           "entidad": "emxcu3rp0tec",
@@ -653,8 +673,8 @@
       "atributos": [],
       "clave": [],
       "foranea": [],
-      "x": 890,
-      "y": 300,
+      "x": 920,
+      "y": 270,
       "conexiones": [
         {
           "entidad": "emxeq0ipo001",
@@ -686,8 +706,8 @@
         "ID lesión",
         "Nombre de la tarea"
       ],
-      "x": 320,
-      "y": 220,
+      "x": 140,
+      "y": 250,
       "conexiones": [
         {
           "entidad": "emwesav61y7e",
@@ -699,7 +719,11 @@
           "cardinalidad": "M",
           "obligatoria": false
         }
-      ]
+      ],
+      "ab": {
+        "dx": 146,
+        "dy": -88
+      }
     },
     {
       "id": "rmxinctact01",
@@ -725,8 +749,8 @@
         "ID sesión",
         "Nombre de la tarea"
       ],
-      "x": 1270,
-      "y": 290,
+      "x": 1170,
+      "y": 140,
       "conexiones": [
         {
           "entidad": "emwysfydx2i4",
@@ -738,7 +762,11 @@
           "cardinalidad": "M",
           "obligatoria": false
         }
-      ]
+      ],
+      "ab": {
+        "dx": 113,
+        "dy": -142
+      }
     }
   ]
 }
