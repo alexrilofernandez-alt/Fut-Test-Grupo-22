@@ -164,6 +164,8 @@ La **secret key** NO se apunta aquí ni en ningún otro sitio del repositorio.
 ## Modelo de datos (resumen)
 
 El modelo E-R está en `docs/modelo-er.json` (se abre con el Editor E-R del grupo).
+`modelo-er-v2.json` (en la raíz) es una copia exacta de ese archivo (actualizada el 10/12/2026;
+antes tenía una propuesta del 02/12 que no se aplicó). Si cambia el modelo, se cambian los dos.
 `docs/modelo-er.png` es el diagrama antiguo. Este resumen describe la base de datos
 tal y como está en Supabase (hasta la migración 016). Todos los nombres van en español, en
 minúsculas y sin tildes.
