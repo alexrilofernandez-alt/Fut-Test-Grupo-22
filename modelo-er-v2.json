@@ -138,7 +138,7 @@
       "foranea": [
         "ID equipo"
       ],
-      "x": 920,
+      "x": 900,
       "y": 450
     },
     {
@@ -447,7 +447,12 @@
         {
           "entidad": "emwysfydx2i4",
           "cardinalidad": "N",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "l",
+            "pe": "r",
+            "pos": 1072
+          }
         },
         {
           "entidad": "emwysq28y9w5",
@@ -486,7 +491,12 @@
         {
           "entidad": "emwysfydx2i4",
           "cardinalidad": "N",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "l",
+            "pe": "r",
+            "pos": 1058
+          }
         },
         {
           "entidad": "emwysv087f4u",
@@ -524,7 +534,12 @@
         {
           "entidad": "emwysfydx2i4",
           "cardinalidad": "N",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "l",
+            "pe": "r",
+            "pos": 1015
+          }
         },
         {
           "entidad": "emx5ynkiduiw",
@@ -562,7 +577,12 @@
         {
           "entidad": "emwysfydx2i4",
           "cardinalidad": "N",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "l",
+            "pe": "r",
+            "pos": 1086
+          }
         },
         {
           "entidad": "emx5yse85mmy",
@@ -602,7 +622,12 @@
         {
           "entidad": "emwysfydx2i4",
           "cardinalidad": "N",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "l",
+            "pe": "r",
+            "pos": 1044
+          }
         },
         {
           "entidad": "emx5yvf2pov8",
@@ -673,8 +698,8 @@
       "atributos": [],
       "clave": [],
       "foranea": [],
-      "x": 920,
-      "y": 270,
+      "x": 760,
+      "y": 290,
       "conexiones": [
         {
           "entidad": "emxeq0ipo001",
@@ -755,7 +780,12 @@
         {
           "entidad": "emwysfydx2i4",
           "cardinalidad": "N",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "l",
+            "pe": "r",
+            "pos": 990
+          }
         },
         {
           "entidad": "emxtact1ca01",
