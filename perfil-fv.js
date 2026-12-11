@@ -116,9 +116,9 @@ function orientacionFV(j, equipo = perfilesEquipoFV()) {
     return (yo[clave] - m) / sd;
   };
   const zf = z('f0rel'), zv = z('v0');
-  if (zf - zv <= -0.5) return { tipo: 'velocidad', zf, zv, texto: 'Perfil de velocidad: tiene menos fuerza horizontal que el resto (F0). Prioridad: arrastres de trineo pesado, aceleraciones y fuerza de cadera.' };
-  if (zv - zf <= -0.5) return { tipo: 'fuerza', zf, zv, texto: 'Perfil de fuerza: empuja bien al arrancar, pero llega a menos velocidad (V0). Prioridad: sprint lanzado y sprint con ayuda.' };
-  return { tipo: 'equilibrado', zf, zv, texto: 'Perfil equilibrado respecto al equipo: puede trabajar las dos cosas (aceleraciones y sprint lanzado).' };
+  if (zf - zv <= -0.5) return { tipo: 'velocidad', zf, zv, texto: 'Le falta fuerza al arrancar (F0). Trabajo: trineo pesado y aceleraciones.' };
+  if (zv - zf <= -0.5) return { tipo: 'fuerza', zf, zv, texto: 'Le falta velocidad máxima (V0). Trabajo: sprint lanzado y sprint con ayuda.' };
+  return { tipo: 'equilibrado', zf, zv, texto: 'Equilibrado: aceleraciones y sprint lanzado.' };
 }
 
 const fmtFV = (n, d = 1) => n == null ? '—' : n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -150,7 +150,7 @@ function pintarApartadoFV(caja) {
   const tarjeta = crear('div', 'tarjeta tabla-contenedor');
   const tabla = document.createElement('table');
   tabla.className = 'tabla-test';
-  tabla.innerHTML = '<thead><tr><th>Jugador</th><th class="numero">F0 (N/kg)</th><th class="numero">V0 (m/s)</th><th class="numero">Pmax (W/kg)</th><th class="numero">Vmax (m/s)</th><th class="numero">DRF (%)</th><th>Le falta</th></tr></thead>';
+  tabla.innerHTML = '<thead><tr><th>Jugador</th><th class="numero">F0 (N/kg)</th><th class="numero">V0 (m/s)</th><th class="numero solo-pc">Pmax (W/kg)</th><th class="numero solo-pc">Vmax (m/s)</th><th class="numero solo-pc">DRF (%)</th><th>Le falta</th></tr></thead>';
   const tbody = document.createElement('tbody');
   const NOMBRE_TIPO = { velocidad: ['Fuerza', 'medio'], fuerza: ['Velocidad', 'medio'], equilibrado: ['Equilibrado', 'bien'] };
   for (const { j, p } of eq.sort((a, b) => b.p.pmaxRel - a.p.pmaxRel)) {
@@ -162,7 +162,7 @@ function pintarApartadoFV(caja) {
     nombre.appendChild(enlace);
     if (p.ajusteDudoso) nombre.appendChild(crear('span', 'jugador-datos', 'Parciales poco regulares: revísalos'));
     tr.append(nombre, crear('td', 'numero', fmtFV(p.f0rel, 2)), crear('td', 'numero', fmtFV(p.v0, 2)),
-      crear('td', 'numero', fmtFV(p.pmaxRel)), crear('td', 'numero', fmtFV(p.vmax, 2)), crear('td', 'numero', fmtFV(p.drf, 1)));
+      crear('td', 'numero solo-pc', fmtFV(p.pmaxRel)), crear('td', 'numero solo-pc', fmtFV(p.vmax, 2)), crear('td', 'numero solo-pc', fmtFV(p.drf, 1)));
     const o = orientacionFV(j, eq);
     const td = crear('td');
     if (o) td.appendChild(crear('span', 'etiqueta ' + NOMBRE_TIPO[o.tipo][1], NOMBRE_TIPO[o.tipo][0]));

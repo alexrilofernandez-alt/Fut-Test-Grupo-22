@@ -153,8 +153,9 @@ async function pintarVistaEquipo(caja) {
   const cargando = crear('p', 'ayuda', 'Cargando…');
   caja.appendChild(cargando);
   const idEquipo = estado.equipoActual;
+  const vez = caja.dataset.vez;
   await cargarDatosRiesgo(idEquipo);
-  if (estado.equipoActual !== idEquipo || vistaTest() !== 'equipo' || !caja.isConnected) return;
+  if (estado.equipoActual !== idEquipo || vistaTest() !== 'equipo' || !caja.isConnected || caja.dataset.vez !== vez) return;
   cargando.remove();
 
   caja.appendChild(tarjetaSemaforo());
@@ -190,7 +191,17 @@ function tarjetaSemaforo() {
   t.appendChild(resumen);
 
   const rejilla = crear('div', 'rejilla-semaforo');
+  const tranquilos = crear('div', 'semaforo-tranquilos');   // sin avisos o sin datos: en pequeño
   for (const { j, p, clave } of perfiles) {
+    if (clave === 'bajo' || clave === 'sin_datos') {
+      const c = crear('button', 'chip-jugador ' + clave);
+      c.type = 'button';
+      c.append(crear('span', 'semaforo ' + clave), document.createTextNode(' ' + (j.dorsal ? j.dorsal + ' · ' : '') + j.nombre_apellidos.split(' ')[0]));
+      c.title = `${j.nombre_apellidos}: ${NOMBRE_NIVEL_RIESGO[p.nivel]}`;
+      c.addEventListener('click', () => abrirFichaJugador(j.dni));
+      tranquilos.appendChild(c);
+      continue;
+    }
     const b = crear('button', 'jugador-riesgo ' + clave);
     b.type = 'button';
     const nombre = crear('span', 'jr-nombre');
@@ -209,7 +220,8 @@ function tarjetaSemaforo() {
     b.addEventListener('click', () => abrirFichaJugador(j.dni));
     rejilla.appendChild(b);
   }
-  t.appendChild(rejilla);
+  if (rejilla.children.length) t.appendChild(rejilla);
+  if (tranquilos.children.length) t.appendChild(tranquilos);
   return t;
 }
 
