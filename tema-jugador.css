@@ -832,3 +832,7 @@ body:is(.modo-jugador, .login-jugador) .distancias-vift {
   background: rgba(50, 171, 42, .08);
   border: 1px solid rgba(50, 171, 42, .25);
 }
+
+body:is(.modo-jugador, .login-jugador) .veredicto {
+  background: rgba(88, 160, 107, .1);
+}

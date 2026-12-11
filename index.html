@@ -952,6 +952,43 @@
    </div>
   </dialog>
 
+  <!-- Plan individual a partir de los test (plan-test.js) -->
+  <dialog id="dialogo-plan" class="dialogo ancho">
+    <form id="form-plan" method="dialog">
+      <div class="dialogo-cabecera">
+        <div>
+          <h2><i class="ti ti-calendar-plus" aria-hidden="true"></i> Plan individual <button type="button" class="boton-info" data-info="ayuda-plan" aria-label="Qué es el plan individual"><i class="ti ti-info-circle" aria-hidden="true"></i></button></h2>
+          <p class="suave" id="plan-jugador"></p>
+        </div>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <p class="info-texto" id="ayuda-plan" hidden>Convierte sus ejercicios recomendados en sesiones individuales (solo para él) con progresión semana a semana. Al acabar, una sesión de retest repite los test que lo motivaron: en su ficha y en «¿Ha funcionado?» de cada test se verá si mejoró de verdad. Las sesiones se pueden cambiar después en Sesiones, como cualquier otra.</p>
+      <div id="plan-ejercicios" class="plan-ejercicios"></div>
+      <div class="rejilla-3">
+        <label><span><i class="ti ti-calendar-week" aria-hidden="true"></i> Semanas</span>
+          <select name="semanas"><option value="4">4</option><option value="6" selected>6</option><option value="8">8</option></select>
+        </label>
+        <label><span><i class="ti ti-repeat" aria-hidden="true"></i> Días por semana</span>
+          <select name="dias"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
+        </label>
+        <label><span><i class="ti ti-calendar" aria-hidden="true"></i> Empieza</span>
+          <input type="date" name="inicio" required>
+        </label>
+      </div>
+      <div class="plan-opciones">
+        <label class="casilla"><input type="checkbox" name="visible" checked> Lo ve el jugador</label>
+        <label class="casilla"><input type="checkbox" name="retest" checked> Retest al acabar</label>
+      </div>
+      <p class="plan-resumen" id="plan-resumen"></p>
+      <p class="mensaje" id="mensaje-plan"></p>
+      <div class="dialogo-acciones">
+        <span class="hueco"></span>
+        <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton">Crear plan</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Añadir ejercicio: repositorio con buscador (app.js) -->
   <dialog id="dialogo-repositorio" class="dialogo ancho">
     <div class="dialogo-contenido">
@@ -1050,6 +1087,7 @@
   <script src="test.js"></script>
   <script src="ift3015.js"></script>
   <script src="perfil-fv.js"></script>
+  <script src="plan-test.js"></script>
   <script src="video-salto.js"></script>
   <script src="riesgo.js"></script>
   <script src="lesiones.js"></script>
