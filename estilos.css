@@ -2589,3 +2589,23 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .veredicto .ti { font-size: 1.2rem; margin-top: .05rem; }
 .veredicto.bien .ti { color: var(--bien); }
 .veredicto.alto .ti { color: var(--alto); }
+
+/* ---------- Informes en PDF (informes.js) ---------- */
+@media print {
+  .informe-imprimir .cifra, .informe-imprimir .cifra:first-child { background: #fff !important; border: 1px solid #d6e2f5 !important; }
+  .informe-imprimir .cifra::after { display: none; }
+  .informe-imprimir .cifra-valor { font-size: 15pt; }
+  .informe-imprimir .orientacion-fv, .informe-imprimir .veredicto { background: #fff !important; border: 1px solid #d6e2f5; }
+  .informe-imprimir .plan-jugador .cifras, .informe-imprimir .perfil-fv .cifras { grid-template-columns: repeat(3, 1fr); }
+  .informe-imprimir .lista-metodo, .informe-imprimir .lista-fuentes { margin: 4pt 0 0; padding-left: 14pt; font-size: 9pt; display: grid; gap: 3pt; }
+  .informe-imprimir.jugador { font-size: 12pt; }
+  .informe-imprimir .informe-intro { font-size: 12.5pt; margin: 0 0 10pt; }
+  .informe-imprimir .informe-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; margin-bottom: 10pt; }
+  .informe-imprimir.jugador .tarjeta { margin-bottom: 10pt; }
+  .informe-imprimir .informe-item { margin: 5pt 0; line-height: 1.4; }
+  .informe-imprimir .informe-item strong { color: #0b1d44 !important; }
+  .informe-imprimir .sello { margin-left: 6pt; padding: 1pt 6pt; border-radius: 99px; background: #dff6fb !important; color: #0e7490 !important; font-weight: 700; font-size: 9pt; }
+  .informe-imprimir .informe-fuertes { border-left: 4pt solid #0ea5e9 !important; }
+  .informe-imprimir .informe-mejorar { border-left: 4pt solid #f59e0b !important; }
+  .informe-imprimir .informe-pie { margin-top: 12pt; font-weight: 700; font-size: 12.5pt; color: #1d4ed8 !important; }
+}
