@@ -73,7 +73,7 @@ jugador en cada sesión.
   riesgo de lesión por jugador, mapa de calor jugadores × test comparando con el equipo o con su
   edad, «Datos raros» y fuentes), **Jugador** (ficha: riesgo explicado con su fuente, perfil,
   fuertes/débiles, test cruzados, recomendados, sus test con evolución y comparación con su edad,
-  PDF) y **Test** (tarjetas de todos los test; al pulsar uno: ranking con la franja de referencia de
+  dos PDF: técnico y para el jugador) y **Test** (tarjetas de todos los test; al pulsar uno: ranking con la franja de referencia de
   su edad, evolución, antes/después con «mejora real o error de medida» y tabla).
   La portada de cada test (07/12/2026) solo tiene «Apuntar», la descripción, la media del equipo y
   cuatro accesos; Ranking, Evolución, Antes y después y Resultados son pantallas aparte
@@ -110,6 +110,11 @@ jugador en cada sesión.
   «¿Ha funcionado?»: mejora de quienes hicieron trabajo específico (`ejerciciosDelTest()`) frente al
   resto (con plan / sin plan, o más / menos sesiones), por ejercicio y por jugador. Orientativo.
   Usa sesiones, `incluye_*` y `realiza` como ya estaban: no cambia las tablas.
+- `informes.js` (11/12/2026): dos PDF desde la ficha del jugador (botones «Técnico» y «Para él»).
+  Técnico: toda la ficha + «Cómo se ha calculado» + todas las `FUENTES`. Para el jugador: en
+  positivo y sin riesgo de lesión ni datos de otros (solo la media del equipo): puntos fuertes,
+  qué va a mejorar y con qué ejercicios, su progreso («¡Mejora real!» si supera el SWC), metros
+  de sus intervalos (VIFT), su velocidad y su plan. `imprimirHoja()` pinta la hoja e imprime.
 - `referencias.js`: valores de referencia por categoría (cadete <17, juvenil 17-19, senior por la
   edad del jugador), umbrales de riesgo (nórdico 279/337 N, asimetría 15 %, A:C 1,3/1,5, Hooper 20,
   lesión en 12 meses) y rangos posibles de cada test, todo con su fuente (`FUENTES`). Un valor fuera

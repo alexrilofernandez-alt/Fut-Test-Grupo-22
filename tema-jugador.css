@@ -836,3 +836,32 @@ body:is(.modo-jugador, .login-jugador) .distancias-vift {
 body:is(.modo-jugador, .login-jugador) .veredicto {
   background: rgba(88, 160, 107, .1);
 }
+
+@media print {
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .cifra,
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .cifra:first-child {
+  border: 1px solid #d8f3df !important;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .orientacion-fv,
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .veredicto {
+  border: 1px solid #d8f3df;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .informe-item strong {
+  color: #0f401f !important;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .sello {
+  background: #e6f9e1 !important;
+  color: #288618 !important;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .informe-fuertes {
+  border-left: 4pt solid #2a8825 !important;
+}
+
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .informe-pie {
+  color: #2b804b !important;
+}
+}

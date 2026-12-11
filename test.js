@@ -1311,12 +1311,18 @@ async function pintarPorJugador(caja) {
   const sel = document.createElement('select');
   for (const o of jugadores) sel.appendChild(new Option((o.dorsal ? o.dorsal + ' · ' : '') + o.nombre_apellidos, o.dni, false, o.dni === j.dni));
   sel.addEventListener('change', () => { estado.test.jugadorFicha = sel.value; pintarVistaTest(); });
-  const informe = crear('button', 'boton secundario', ' PDF');
+  // Dos informes en PDF (informes.js): técnico y para el jugador
+  const informe = crear('button', 'boton secundario', ' Técnico');
   informe.prepend(icono('ti-file-download'));
-  informe.title = 'Informe en PDF';
+  informe.title = 'Informe técnico en PDF (cuerpo técnico)';
   informe.type = 'button';
-  informe.addEventListener('click', () => imprimirInforme(j));
-  barra.append(sel, informe);
+  informe.addEventListener('click', () => imprimirInformeTecnico(j));
+  const paraJugador = crear('button', 'boton secundario', ' Para él');
+  paraJugador.prepend(icono('ti-file-heart'));
+  paraJugador.title = 'Informe sencillo en PDF para dárselo al jugador';
+  paraJugador.type = 'button';
+  paraJugador.addEventListener('click', () => imprimirInformeJugador(j));
+  barra.append(sel, informe, paraJugador);
   caja.appendChild(barra);
 
   const tests = nombresConDatos().filter((n) => ultimaToma(n, j.dni));
@@ -1484,30 +1490,8 @@ function graficaRadar(ejes, paraImprimir) {
   return g;
 }
 
-// Informe imprimible: se pinta en una hoja aparte y se abre «Imprimir»
-// (desde ahí se guarda como PDF, también en el móvil)
-function imprimirInforme(j) {
-  let hoja = $('informe-imprimir');
-  if (!hoja) {
-    hoja = crear('div', 'informe-imprimir');
-    hoja.id = 'informe-imprimir';
-    document.body.appendChild(hoja);
-  }
-  hoja.innerHTML = '';
-  const eq = estado.equipos.find((e) => e.id_equipo === estado.equipoActual);
-  const cab = crear('header', 'informe-cabecera');
-  cab.append(
-    crear('p', 'informe-equipo', `${eq?.nombre ?? ''} · Fut-Test`),
-    crear('h1', null, j.nombre_apellidos),
-    crear('p', 'informe-datos', [j.dorsal ? 'Dorsal ' + j.dorsal : null, j.posicion, j.peso_kg ? j.peso_kg + ' kg' : null,
-      'Informe del ' + new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })].filter(Boolean).join(' · '))
-  );
-  hoja.append(cab, contenidoFicha(j, true));
-  document.body.classList.add('imprimiendo');
-  const quitar = () => { document.body.classList.remove('imprimiendo'); window.removeEventListener('afterprint', quitar); };
-  window.addEventListener('afterprint', quitar);
-  setTimeout(() => window.print(), 50);
-}
+// Informe imprimible: ahora está en informes.js (técnico y para el jugador)
+const imprimirInforme = (j) => imprimirInformeTecnico(j);
 
 function elegirVista(v) {
   const input = document.querySelector(`#subpestanas-test input[value="${v}"]`);
