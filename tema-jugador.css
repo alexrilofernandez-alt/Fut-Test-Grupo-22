@@ -773,15 +773,35 @@ body:is(.modo-jugador, .login-jugador) .anim-suelo {
 }
 
 body:is(.modo-jugador, .login-jugador) .anim-cerca {
-  stroke: #3ed038;
+  fill: #50d456;
 }
 
 body:is(.modo-jugador, .login-jugador) .anim-lejos {
-  stroke: #376841;
+  fill: #427b4e;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-tronco {
+  fill: #32ab2a;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-pantalon {
+  fill: #2c934d;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-piel {
+  fill: #50d456;
 }
 
 body:is(.modo-jugador, .login-jugador) .anim-cabeza {
-  fill: #3ed038;
+  fill: #d3fad5;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-pie {
+  fill: #1a6430;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-pie.lejos {
+  fill: #124b23;
 }
 
 body:is(.modo-jugador, .login-jugador) .anim-objeto {

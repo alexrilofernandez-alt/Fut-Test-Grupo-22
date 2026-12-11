@@ -58,6 +58,9 @@ jugador en cada sesión.
   conducciones en orden; `ESQUEMAS_ANIMADOS` para los que no son de técnica-táctica). Salen al
   abrir un ejercicio en Sesiones, en el editor, con ▶ en el repositorio y en el día del jugador.
   Un ejercicio nuevo sin animación sale sin ella (hay que añadir sus posturas a mano).
+  Muñeco con volumen (11/12/2026): cada segmento es un trapecio que se estrecha con círculos en las
+  articulaciones (`pintarSegmentos()`), camiseta celeste, pantalón azul, zapatillas y sombra en el
+  suelo. Solo cambia cómo se dibuja: las posturas de cada ejercicio son las mismas.
 - Hora de la sesión: columna `sesion.hora` (migración 013, aplicada); si no existiera, el campo
   no sale. (La opción «Usar esta hora todos los lunes» se quitó el 06/12/2026.)
 - `pizarra.js`: pizarra de los ejercicios de técnica-táctica (conos, jugadores de dos equipos,
