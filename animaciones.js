@@ -525,3 +525,19 @@ function animacionEjercicio(tipo, nombre) {
   ponerEnMarcha(anim);
   return caja;
 }
+
+// Miniatura quieta del dibujo de un ejercicio (para la línea del editor de sesiones).
+// Muñeco: una postura fija; pizarra: el esquema sin moverse. null si no tiene dibujo.
+function miniaturaEjercicio(tipo, nombre) {
+  let svg = null;
+  if (ANIMACIONES_EJERCICIOS[nombre]) svg = animacionMuneco(nombre).svg;
+  else {
+    const esquema = ESQUEMAS_ANIMADOS[nombre] ?? (tipo === 'tecnico_tactica' ? (esquemaDe(nombre) ?? ESQUEMAS_DE_SERIE[nombre]) : null);
+    if (esquema) svg = dibujarEsquema(esquema, { clase: 'mini' });
+  }
+  if (!svg) return null;
+  const caja = crear('span', 'mini-ejercicio');
+  caja.setAttribute('aria-hidden', 'true');
+  caja.appendChild(svg);
+  return caja;
+}
