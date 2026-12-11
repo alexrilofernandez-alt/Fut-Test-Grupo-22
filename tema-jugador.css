@@ -805,3 +805,7 @@ body:is(.modo-jugador, .login-jugador) .anim-eje {
 body:is(.modo-jugador, .login-jugador) .anim-pausa {
   background: rgba(6, 26, 13, .6);
 }
+
+body:is(.modo-jugador, .login-jugador) .mini-ejercicio {
+  background: rgba(10, 45, 21, .6);
+}

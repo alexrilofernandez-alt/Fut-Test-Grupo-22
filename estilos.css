@@ -2492,3 +2492,11 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 
 /* Botón «Salir» subrayado (entrenador y jugador) */
 #boton-salir, #j-salir { text-decoration: underline; text-underline-offset: .2em; }
+
+/* Miniatura del dibujo de cada ejercicio en la línea del editor de sesiones */
+.mini-ejercicio {
+  flex: none; width: 64px; height: 40px; border-radius: 8px; overflow: hidden;
+  border: 1px solid var(--borde); background: rgba(7, 20, 48, .6);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.mini-ejercicio svg { width: 100%; height: 100%; display: block; }

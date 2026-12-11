@@ -1917,7 +1917,10 @@ function filaTareaEditor(t) {
   const abrir = crear('button', 'fila-tarea-abrir');
   abrir.type = 'button';
   abrir.setAttribute('aria-expanded', String(abierta));
-  abrir.append(crear('span', 'punto ' + t.tipo), crear('span', 'fila-tarea-nombre', t.nombre_tarea),
+  abrir.append(crear('span', 'punto ' + t.tipo));
+  const mini = miniaturaEjercicio(t.tipo, t.nombre_tarea);   // dibujo pequeño del ejercicio
+  if (mini) abrir.append(mini);
+  abrir.append(crear('span', 'fila-tarea-nombre', t.nombre_tarea),
     crear('span', 'fila-tarea-dato', datoCorto(t)), icono(abierta ? 'ti-chevron-up' : 'ti-chevron-down'));
   abrir.addEventListener('click', () => { ed.abierta = abierta ? null : t; pintarTareasEditor(); });
   linea.append(asa, abrir);
