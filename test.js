@@ -221,6 +221,7 @@ const vistaTest = () => document.querySelector('#subpestanas-test input:checked'
 function pintarVistaTest() {
   const caja = $('test-contenido');
   caja.innerHTML = '';
+  caja.dataset.vez = String(Number(caja.dataset.vez ?? 0) + 1);   // las vistas que esperan datos comprueban que siguen siendo la última
   if (!estado.test) return;
   if (!estado.test.jugadores.length) {
     caja.appendChild(vacioTest('Sin jugadores', 'Dalos de alta en Plantilla para empezar a apuntar test.'));
@@ -1235,9 +1236,10 @@ function bloqueAntesDespues(def) {
     cifraTest('Cambio medio', `${mediaDe(filas.map((f) => f.cambioPct)).toLocaleString('es-ES', { maximumFractionDigits: 1 })} %`,
       swc != null ? `Cambio mínimo que importa: ${conUnidad(swc, def)}` : 'Faltan jugadores para calcular el mínimo')
   );
+  cifras.firstChild.classList.add('destacada');   // «Mejoraron»: el dato principal
   caja.appendChild(cifras);
 
-  const rejilla = crear('div', 'rejilla-graficas');
+  const rejilla = crear('div', 'rejilla-graficas antes-despues');
   const g1 = crear('div', 'tarjeta grafica');
   g1.appendChild(crear('h3', null, 'Primera y última'));
   g1.appendChild(graficaAntesDespues(filas, def));
@@ -1299,8 +1301,9 @@ function graficaAntesDespues(filas, def) {
 // =====================================================================
 async function pintarPorJugador(caja) {
   const jugadores = estado.test.jugadores;
+  const vez = caja.dataset.vez;
   await cargarDatosRiesgo();   // riesgo.js: lesiones, wellness y carga
-  if (vistaTest() !== 'jugador' || !caja.isConnected) return;
+  if (vistaTest() !== 'jugador' || !caja.isConnected || caja.dataset.vez !== vez) return;
   if (!estado.test.jugadorFicha || !jugadores.some((j) => j.dni === estado.test.jugadorFicha)) {
     estado.test.jugadorFicha = jugadores[0].dni;
   }
@@ -1341,7 +1344,8 @@ function contenidoFicha(j, paraImprimir) {
   const cat = categoriaJugador(j);
 
   // Riesgo de lesión (riesgo.js), lo primero
-  cont.appendChild(bloqueRiesgoJugador(j, paraImprimir));
+  const resumen = [bloqueRiesgoJugador(j, paraImprimir)];   // Resumen · Rendimiento · Plan
+  const rendimiento = [], plan = [];
 
   // Perfil de araña
   const ejes = tests.map((n) => ({ test: n, z: puntuacionesZ(n)?.z.get(j.dni) })).filter((e) => e.z != null);
@@ -1376,7 +1380,7 @@ function contenidoFicha(j, paraImprimir) {
 
   const fila1 = crear('div', 'rejilla-graficas');
   fila1.append(perfil, lista);
-  cont.appendChild(fila1);
+  resumen.push(fila1);
 
   // Indicadores cruzados
   const inds = indicadoresJugador(j);
@@ -1392,12 +1396,12 @@ function contenidoFicha(j, paraImprimir) {
       rejilla.appendChild(c);
     }
     t.appendChild(rejilla);
-    cont.appendChild(t);
+    rendimiento.push(t);
   }
 
   // Perfil fuerza-velocidad del sprint (perfil-fv.js), si tiene
   const fv = bloqueFVJugador(j, paraImprimir);
-  if (fv) cont.appendChild(fv);
+  if (fv) rendimiento.push(fv);
 
   // Ejercicios recomendados
   const recs = recomendaciones(j);
@@ -1412,10 +1416,10 @@ function contenidoFicha(j, paraImprimir) {
     bloque.appendChild(chips);
     r.appendChild(bloque);
   }
-  cont.appendChild(r);
+  plan.push(r);
 
   // Su plan individual (plan-test.js): crear uno con estos ejercicios y ver si funcionó
-  cont.appendChild(bloquePlanJugador(j, paraImprimir));
+  plan.push(bloquePlanJugador(j, paraImprimir));
 
   // Todos sus test: primera toma, última y cambio
   const tarjeta = crear('div', 'tarjeta tabla-contenedor');
@@ -1441,7 +1445,24 @@ function contenidoFicha(j, paraImprimir) {
   }
   tabla.appendChild(tbody);
   tarjeta.appendChild(tabla);
-  cont.appendChild(tarjeta);
+  rendimiento.push(tarjeta);
+
+  // En el PDF sale todo seguido; en pantalla, una sección cada vez
+  if (paraImprimir) { cont.append(...resumen, ...rendimiento, ...plan); return cont; }
+  const secciones = { resumen: ['Resumen', 'ti-layout-dashboard', resumen], rendimiento: ['Rendimiento', 'ti-chart-histogram', rendimiento], plan: ['Plan', 'ti-calendar-plus', plan] };
+  const elegida = secciones[estado.test.seccionFicha] ? estado.test.seccionFicha : 'resumen';
+  const seg = crear('div', 'segmentado secciones-ficha');
+  for (const [clave, [nombre, ic]] of Object.entries(secciones)) {
+    const l = crear('label');
+    const r = document.createElement('input');
+    r.type = 'radio'; r.name = 'seccion-ficha'; r.value = clave; r.checked = clave === elegida;
+    r.addEventListener('change', () => { estado.test.seccionFicha = clave; pintarVistaTest(); });
+    const sp = crear('span', null, ' ' + nombre);
+    sp.prepend(icono(ic));
+    l.append(r, sp);
+    seg.appendChild(l);
+  }
+  cont.append(seg, ...secciones[elegida][2]);
   return cont;
 }
 

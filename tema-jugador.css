@@ -179,13 +179,13 @@ body:is(.modo-jugador, .login-jugador) .cifra::after {
   background: radial-gradient(circle, rgba(50, 171, 42, .22), transparent 70%);
 }
 
-body:is(.modo-jugador, .login-jugador) .cifra:first-child {
+body:is(.modo-jugador, .login-jugador) .cifra.destacada {
   background: linear-gradient(150deg, #2b804b, #13642d);
   border-color: rgba(68, 212, 91, .4);
 }
 
-body:is(.modo-jugador, .login-jugador) .cifra:first-child .cifra-titulo,
-body:is(.modo-jugador, .login-jugador) .cifra:first-child .cifra-nota {
+body:is(.modo-jugador, .login-jugador) .cifra.destacada .cifra-titulo,
+body:is(.modo-jugador, .login-jugador) .cifra.destacada .cifra-nota {
   color: #c4f9ce;
 }
 
@@ -839,7 +839,7 @@ body:is(.modo-jugador, .login-jugador) .veredicto {
 
 @media print {
 body:is(.modo-jugador, .login-jugador) .informe-imprimir .cifra,
-body:is(.modo-jugador, .login-jugador) .informe-imprimir .cifra:first-child {
+body:is(.modo-jugador, .login-jugador) .informe-imprimir .cifra.destacada {
   border: 1px solid #d8f3df !important;
 }
 

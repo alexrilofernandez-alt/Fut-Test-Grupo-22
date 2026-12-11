@@ -143,6 +143,14 @@ jugador en cada sesión.
   (`logo.svg` y dibujado dentro de la cabecera) e iconos Tabler (CDN, licencia MIT): se
   prefiere enseñar con iconos y gráficas pequeñas antes que con texto. Los colores están como
   variables al principio de `estilos.css`.
+- Pulido visual (11/12/2026): la ficha del jugador va en tres secciones (Resumen: riesgo, perfil y
+  fuertes/débiles · Rendimiento: test cruzados, fuerza-velocidad y sus test · Plan: recomendados y
+  plan individual; `estado.test.seccionFicha`; en el PDF sale todo). Solo se destaca en azul la
+  cifra con clase `destacada` (antes era siempre la primera). Las gráficas tienen ancho máximo
+  (780 px; radar 480) para que el texto no crezca de más. Mapa de test: peor que la media en rojo
+  suave (sin marrones). Semáforo de riesgo: los jugadores sin avisos salen como chips pequeños.
+  Columnas secundarias con clase `solo-pc` (se esconden en el móvil). `pintarVistaTest()` numera
+  cada pintado (`caja.dataset.vez`) para que las vistas que cargan datos no se pinten dos veces.
 - Estilo minimalista (dic 2026): poco texto en todas las pantallas salvo Inicio del entrenador
   (que no se toca). Las explicaciones largas van detrás de un botón ⓘ (`info()` en `app.js`, o
   `data-info="id"` en `index.html`); fuera de Inicio la cabecera se encoge; las ventanas largas

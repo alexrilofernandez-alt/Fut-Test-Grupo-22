@@ -312,7 +312,7 @@ function resumenApartadoEficacia(def) {
 }
 
 function pintarApartadoEficacia(caja, def) {
-  const cont = crear('div');
+  const cont = crear('div', 'pila');
   caja.appendChild(cont);
   if (estado.trabajo?.idEquipo === estado.equipoActual) contenidoEficacia(cont, def);
   else {
@@ -353,7 +353,7 @@ function contenidoEficacia(caja, def) {
   }
 
   const tarjeta = crear('div', 'tarjeta');
-  tituloInfo(tarjeta, `¿Ha funcionado el trabajo para ${def.nombre}?`,
+  tituloInfo(tarjeta, 'Trabajo específico frente al resto',
     `Compara la mejora (primera → última toma) de quienes hicieron trabajo específico con la del resto. Ejercicios que cuentan: ${ejercicios.join(', ')}. Cuenta las sesiones individuales del jugador y las de equipo a las que fue (si se apuntó la asistencia o el RPE). Una diferencia solo es clara si supera el cambio mínimo que importa${swc != null ? ` (${conUnidad(swc, def)})` : ''} (${citaCorta('hopkins')}). Es orientativo: no es un experimento con grupos hechos al azar.`);
   const media = (lista) => lista.length ? mediaDe(lista.map((f) => f.pct)) : null;
   const mediaDif = (lista) => lista.length ? mediaDe(lista.map((f) => f.dif)) : null;
@@ -369,32 +369,32 @@ function contenidoEficacia(caja, def) {
   // Veredicto
   const veredicto = crear('p', 'veredicto');
   if (!a.length || !b.length) {
-    veredicto.append(icono('ti-info-circle'), document.createTextNode(' Todos han hecho el mismo trabajo específico: no hay con quién comparar. Crea un plan individual a quien lo necesite y repite el test al acabar.'));
+    veredicto.append(icono('ti-info-circle'), document.createTextNode(' Todos han hecho el mismo trabajo: no hay con quién comparar.'));
   } else {
     const diferencia = mediaDif(a) - mediaDif(b);
     const clara = swc != null && Math.abs(diferencia) > swc;
     veredicto.classList.add(clara && diferencia > 0 ? 'bien' : clara ? 'alto' : 'nada');
     veredicto.append(icono(clara && diferencia > 0 ? 'ti-circle-check' : clara ? 'ti-alert-triangle' : 'ti-equal'), document.createTextNode(' ' + (
-      clara && diferencia > 0 ? `Parece que funciona: «${nombreA.toLowerCase()}» mejoró ${conUnidad(Math.abs(diferencia), def)} más, por encima del cambio mínimo que importa.`
-        : clara ? `Los que hicieron más trabajo específico mejoraron menos (${conUnidad(Math.abs(diferencia), def)}). Revisa la carga o la técnica de los ejercicios.`
-          : `No se ve diferencia más allá del error de medida (${conUnidad(Math.abs(diferencia), def)}${swc != null ? `; el mínimo que importa es ${conUnidad(swc, def)}` : ''}).`)));
+      clara && diferencia > 0 ? `Parece que funciona: ${conUnidad(Math.abs(diferencia), def)} más de mejora que el resto.`
+        : clara ? `Mejoraron menos los que más trabajaron (${conUnidad(Math.abs(diferencia), def)}). Revisa carga y técnica.`
+          : `Sin diferencia clara (${conUnidad(Math.abs(diferencia), def)}${swc != null ? `; mínimo que importa: ${conUnidad(swc, def)}` : ''}).`)));
   }
   tarjeta.appendChild(veredicto);
   caja.appendChild(tarjeta);
 
   // Por ejercicio: quienes lo hicieron frente a quienes no
   const porEj = crear('div', 'tarjeta tabla-contenedor');
-  tituloInfo(porEj, 'Por ejercicio', 'Para cada ejercicio: cuántos jugadores lo hicieron entre las dos tomas, cuántas sesiones de media y su mejora media frente a la de quienes no lo hicieron.');
+  tituloInfo(porEj, 'Por ejercicio', 'Para cada ejercicio: cuántos jugadores lo hicieron entre las dos tomas, cuántas sesiones de media y su mejora media («Mejora si») frente a la de quienes no lo hicieron («Si no»).');
   const tabla = document.createElement('table');
   tabla.className = 'tabla-test';
-  tabla.innerHTML = '<thead><tr><th>Ejercicio</th><th class="numero">Jugadores</th><th class="numero">Sesiones</th><th class="numero">Lo hicieron</th><th class="numero">No</th></tr></thead>';
+  tabla.innerHTML = '<thead><tr><th>Ejercicio</th><th class="numero">Jugadores</th><th class="numero solo-pc">Sesiones</th><th class="numero">Mejora si</th><th class="numero">Si no</th></tr></thead>';
   const tbody = document.createElement('tbody');
   for (const e of ejercicios) {
     const si = filas.filter((f) => f.exp.porEjercicio.get(e) > 0), no = filas.filter((f) => !f.exp.porEjercicio.get(e));
     if (!si.length) continue;
     const tr = document.createElement('tr');
     tr.append(crear('td', 'jugador-nombre', e), crear('td', 'numero', `${si.length}`),
-      crear('td', 'numero', mediaDe(si.map((f) => f.exp.porEjercicio.get(e))).toLocaleString('es-ES', { maximumFractionDigits: 1 })),
+      crear('td', 'numero solo-pc', mediaDe(si.map((f) => f.exp.porEjercicio.get(e))).toLocaleString('es-ES', { maximumFractionDigits: 1 })),
       crear('td', 'numero', pctTxt(media(si))), crear('td', 'numero', pctTxt(media(no))));
     tbody.appendChild(tr);
   }
