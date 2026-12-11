@@ -2489,3 +2489,6 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .repo-ver:hover { border-color: var(--celeste); }
 .lista-tareas .fila-tarea .anim-caja { margin: 0 .8rem; width: auto; }
 .ej-detalle .anim-caja { max-width: 420px; }
+
+/* Botón «Salir» subrayado (entrenador y jugador) */
+#boton-salir, #j-salir { text-decoration: underline; text-underline-offset: .2em; }
