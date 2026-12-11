@@ -276,11 +276,10 @@
               <p class="antetitulo" id="dia-semana-dialogo"></p>
               <h2 id="titulo-dialogo-dia"></h2>
             </div>
-            <!-- Menú ⋯: copiar en otro día y eliminar (lejos de «Guardar») -->
+            <!-- Menú ⋯: eliminar (lejos de «Guardar») -->
             <div class="menu-editor">
               <button type="button" class="icono-redondo" id="editor-menu" aria-label="Más opciones" aria-haspopup="true" aria-expanded="false" title="Más opciones"><i class="ti ti-dots" aria-hidden="true"></i></button>
               <div class="menu-desplegable" id="menu-editor" hidden>
-                <button type="button" id="menu-duplicar"><i class="ti ti-copy" aria-hidden="true"></i> Copiar en otro día</button>
                 <button type="button" id="boton-borrar-sesion" class="peligro"><i class="ti ti-trash" aria-hidden="true"></i> Eliminar sesión</button>
               </div>
             </div>
@@ -289,25 +288,14 @@
           <!-- Si el día tiene varias sesiones, se elige cuál editar -->
           <div id="sesiones-del-dia" class="sesiones-del-dia"></div>
 
-          <!-- Paso 1: ¿entrenamiento o partido? -->
-          <div class="paso-editor" id="editor-paso-tipo">
-            <h3 class="pregunta-editor">¿Qué es?</h3>
-            <div class="elegir-tipo">
-              <button type="button" class="tipo-grande entrenamiento" data-elegir-tipo="entrenamiento">
-                <i class="ti ti-run" aria-hidden="true"></i><strong>Entrenamiento</strong>
-              </button>
-              <button type="button" class="tipo-grande partido" data-elegir-tipo="partido">
-                <i class="ti ti-ball-football" aria-hidden="true"></i><strong>Partido</strong>
-              </button>
+          <!-- Los datos (todo opcional) y los ejercicios -->
+          <div class="paso-editor" id="editor-paso-datos">
+            <!-- Sesión nueva: empezar desde una plantilla (una sesión anterior o la pretemporada) -->
+            <div class="usar-plantilla" id="usar-plantilla" hidden>
+              <span class="suave"><i class="ti ti-template" aria-hidden="true"></i> Empezar desde</span>
+              <button type="button" class="chip-boton" id="boton-copiar-sesion"><i class="ti ti-copy" aria-hidden="true"></i> Una sesión anterior</button>
+              <button type="button" class="chip-boton" id="boton-pretemporada"><i class="ti ti-calendar-week" aria-hidden="true"></i> Pretemporada de serie</button>
             </div>
-            <div class="otras-formas">
-              <button type="button" class="boton secundario" id="boton-copiar-sesion"><i class="ti ti-copy" aria-hidden="true"></i> Copiar una sesión anterior</button>
-              <button type="button" class="boton fantasma" id="boton-pretemporada"><i class="ti ti-calendar-week" aria-hidden="true"></i> Pretemporada de serie</button>
-            </div>
-          </div>
-
-          <!-- Paso 2: los datos (todo opcional) y los ejercicios -->
-          <div class="paso-editor" id="editor-paso-datos" hidden>
             <div class="segmentado tipo-sesion" id="tipo-sesion">
               <label><input type="radio" name="tipo" value="entrenamiento" checked><span><i class="ti ti-run" aria-hidden="true"></i> Entrenamiento</span></label>
               <label><input type="radio" name="tipo" value="partido"><span><i class="ti ti-ball-football" aria-hidden="true"></i> Partido</span></label>
@@ -349,6 +337,7 @@
             <div class="tarjeta" id="bloque-ejercicios">
               <h3 class="subtitulo-editor"><i class="ti ti-list-check" aria-hidden="true"></i> Ejercicios <span class="contador-suave" id="contador-ejercicios"></span> <span class="suma-minutos" id="suma-minutos"></span></h3>
               <div id="lista-tareas" class="lista-tareas"></div>
+              <button type="button" class="boton secundario anadir-ejercicio" id="boton-anadir-ejercicio"><i class="ti ti-plus" aria-hidden="true"></i> Añadir ejercicio</button>
               <p class="pista-editor"><i class="ti ti-grip-vertical" aria-hidden="true"></i> Arrastra para cambiar el orden o la parte</p>
             </div>
 
@@ -362,8 +351,6 @@
             <p class="mensaje" id="mensaje-sesion"></p>
 
             <div class="acciones-editor">
-              <span class="hueco"></span>
-              <button type="button" class="boton secundario" id="editor-cancelar">Cancelar</button>
               <button type="submit" class="boton" id="boton-guardar-sesion"><i class="ti ti-device-floppy" aria-hidden="true"></i> Guardar</button>
             </div>
           </div>
@@ -995,10 +982,10 @@
       <div class="dialogo-cabecera">
         <div>
           <h2><i class="ti ti-books" aria-hidden="true"></i> Añadir ejercicio</h2>
-          <p class="suave" id="repo-parte"></p>
         </div>
         <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
       </div>
+      <div class="segmentado repo-partes" id="repo-partes" role="radiogroup" aria-label="Parte de la sesión"></div>
       <label class="buscador"><i class="ti ti-search" aria-hidden="true"></i>
         <input type="search" id="repo-buscar" placeholder="Buscar o escribir uno nuevo…" autocomplete="off"></label>
       <div class="chips-tipos" id="repo-tipos"></div>

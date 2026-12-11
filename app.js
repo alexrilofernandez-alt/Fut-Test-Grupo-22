@@ -1378,8 +1378,8 @@ function pintarDia() {
     editar.prepend(icono('ti-pencil'));
     editar.type = 'button';
     editar.addEventListener('click', () => abrirEditor(estado.diaSesion, sesiones, s));
-    const duplicar = crear('button', 'icono-redondo');
-    duplicar.appendChild(icono('ti-copy'));
+    const duplicar = crear('button', 'boton fantasma', ' Duplicar');
+    duplicar.prepend(icono('ti-copy'));
     duplicar.title = 'Duplicar en otro día';
     duplicar.setAttribute('aria-label', 'Duplicar en otro día');
     duplicar.type = 'button';
@@ -1769,20 +1769,10 @@ function cerrarEditor() {
   window.scrollTo({ top: 0 });
 }
 $('editor-volver').addEventListener('click', cerrarEditor);
-$('editor-cancelar').addEventListener('click', cerrarEditor);
 
-// Paso 1 (sesión nueva): ¿entrenamiento o partido?  Paso 2: los datos
-function pasoEditor(paso) {
-  $('editor-paso-tipo').hidden = paso !== 'tipo';
-  $('editor-paso-datos').hidden = paso !== 'datos';
-}
-for (const b of document.querySelectorAll('[data-elegir-tipo]')) {
-  b.addEventListener('click', () => {
-    $('form-sesion').elements.tipo.value = b.dataset.elegirTipo;
-    ajustarEditorAlTipo();
-    pasoEditor('datos');
-  });
-}
+// El editor es una sola pantalla: el tipo (entrenamiento o partido) se elige arriba.
+// (Antes había un paso «¿Qué es?»; se dejó la función para no romper llamadas antiguas.)
+function pasoEditor() {}
 document.querySelectorAll('#tipo-sesion input').forEach((i) => i.addEventListener('change', ajustarEditorAlTipo));
 
 // Partido: sin ejercicios y «Rival» en vez de «Objetivo»
@@ -1798,24 +1788,15 @@ function ajustarEditorAlTipo() {
   if (partido && !form.elements.duracion_min.value) form.elements.duracion_min.placeholder = '90';
 }
 
-// Botones de arriba para elegir qué sesión del día editar
+// El editor trabaja con una sola sesión: para otra del mismo día está
+// «Añadir otra sesión este día» en Sesiones. Aquí solo se dice cuál es.
 function pintarSelectorSesiones() {
   const caja = $('sesiones-del-dia');
   caja.innerHTML = '';
   const { sesiones, actual } = estado.editor;
-  if (!sesiones.length) return;   // día vacío: se crea una sesión nueva directamente
-
-  sesiones.forEach((s, i) => {
-    const b = crear('button', s === actual ? 'activa' : '',
-      `Sesión ${i + 1} · ${NOMBRES_TIPO_SESION[s.tipo] ?? s.tipo}`);
-    b.type = 'button';
-    b.addEventListener('click', () => elegirSesion(s));
-    caja.appendChild(b);
-  });
-  const nueva = crear('button', actual === null ? 'activa' : '', '+ Otra sesión');
-  nueva.type = 'button';
-  nueva.addEventListener('click', () => elegirSesion(null));
-  caja.appendChild(nueva);
+  if (sesiones.length > (actual ? 1 : 0)) {
+    caja.appendChild(crear('span', 'sesion-meta', actual ? `Sesión ${sesiones.indexOf(actual) + 1} de ${sesiones.length}` : `Sesión nueva (ya hay ${sesiones.length} este día)`));
+  }
 }
 
 // Carga una sesión (o una vacía) en el formulario
@@ -1841,13 +1822,14 @@ function elegirSesion(sesion) {
   ed.minutosAntes = new Map(ed.minutos);
   $('campo-hora').hidden = !estado.hayHora;
   form.elements.hora.value = estado.hayHora ? (sesion?.hora?.slice(0, 5) ?? '') : '';
-  $('editor-menu').hidden = !sesion;   // copiar y eliminar, solo si ya existe
+  $('editor-menu').hidden = !sesion;   // eliminar, solo si ya existe
+  $('usar-plantilla').hidden = !!sesion;   // plantilla, solo en una sesión nueva
   cerrarMenuEditor();
 
   pintarSelectorSesiones();
   pintarTareasEditor();
   ajustarEditorAlTipo();
-  pasoEditor(sesion ? 'datos' : 'tipo');   // sesión nueva: primero se elige el tipo
+
 }
 
 // ---------------------------------------------------------------------
@@ -1859,20 +1841,22 @@ function pintarTareasEditor() {
   const ed = estado.editor;
   const caja = $('lista-tareas');
   caja.innerHTML = '';
+  if (!ed.tareas.length) {
+    const vacio = crear('p', 'vacio-mini', ' Aún no hay ejercicios');
+    vacio.prepend(icono('ti-list'));
+    caja.appendChild(vacio);
+  }
   for (const [clave, nombre, ic] of PARTES_SESION) {
     const deParte = ed.tareas.filter((t) => parteDe(t) === clave);
+    // Una parte sin ejercicios se esconde (solo aparece al arrastrar, para poder soltar en ella)
     const bloque = crear('section', 'parte-editor ' + clave + (deParte.length ? '' : ' vacia'));
+    if (!ed.tareas.length) bloque.hidden = true;
     const cab = crear('div', 'parte-editor-cabecera');
     const h = crear('h4', null, ' ' + nombre);
     h.prepend(icono(ic));
     const min = minutosDe(deParte);
     if (min) h.appendChild(crear('span', 'parte-min', `${min}′`));
-    const mas = crear('button', 'boton-mas', ' Ejercicio');
-    mas.prepend(icono('ti-plus'));
-    mas.type = 'button';
-    mas.setAttribute('aria-label', `Añadir ejercicio a ${nombre}`);
-    mas.addEventListener('click', () => abrirRepositorio(clave));
-    cab.append(h, mas);
+    cab.appendChild(h);
     const lista = crear('div', 'lista-parte');
     lista.dataset.parte = clave;
     for (const t of deParte) lista.appendChild(filaTareaEditor(t));
@@ -1884,7 +1868,8 @@ function pintarTareasEditor() {
     for (const lista of caja.querySelectorAll('.lista-parte')) {
       Sortable.create(lista, {
         group: 'tareas-sesion', handle: '.asa', animation: 150, ghostClass: 'arrastrando',
-        onEnd: leerOrdenDelEditor
+        onStart: () => caja.classList.add('arrastrando-ahora'),
+        onEnd: (e) => { caja.classList.remove('arrastrando-ahora'); leerOrdenDelEditor(e); }
       });
     }
   }
@@ -2015,14 +2000,31 @@ function filaTareaEditor(t) {
 // Repositorio: ventana con buscador y filtro por tipo. Al tocar un
 // ejercicio se añade a la parte elegida; si no existe, se crea.
 // ---------------------------------------------------------------------
-function abrirRepositorio(parte) {
+// La parte (calentamiento, principal o vuelta a la calma) se elige dentro de la ventana
+function abrirRepositorio(parte = estado.repo?.parte ?? 'principal') {
   estado.repo = { parte, tipo: estado.repo?.tipo ?? 'todos', anadidos: 0 };
-  $('repo-parte').textContent = 'a ' + PARTES_SESION.find(([c]) => c === parte)[1].toLowerCase();
+  pintarPartesRepo();
   $('repo-buscar').value = '';
   pintarTiposRepo();
   pintarRepositorio();
   $('dialogo-repositorio').showModal();
 }
+
+function pintarPartesRepo() {
+  const caja = $('repo-partes');
+  caja.innerHTML = '';
+  for (const [clave, nombre, ic] of PARTES_SESION) {
+    const l = crear('label');
+    const r = document.createElement('input');
+    r.type = 'radio'; r.name = 'repo-parte'; r.value = clave; r.checked = estado.repo.parte === clave;
+    r.addEventListener('change', () => { estado.repo.parte = clave; });
+    const sp = crear('span', null, ' ' + nombre);
+    sp.prepend(icono(ic));
+    l.append(r, sp);
+    caja.appendChild(l);
+  }
+}
+$('boton-anadir-ejercicio').addEventListener('click', () => abrirRepositorio());
 
 function pintarTiposRepo() {
   const caja = $('repo-tipos');
@@ -2169,7 +2171,6 @@ $('editor-menu').addEventListener('click', (e) => {
   $('editor-menu').setAttribute('aria-expanded', String(abrir));
 });
 document.addEventListener('click', (e) => { if (!e.target.closest('.menu-editor')) cerrarMenuEditor(); });
-$('menu-duplicar').addEventListener('click', () => { cerrarMenuEditor(); if (estado.editor.actual) abrirDuplicar(estado.editor.actual); });
 
 // ---------------------------------------------------------------------
 // Copiar una sesión anterior (las «plantillas»: cualquier sesión hecha
