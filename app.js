@@ -762,6 +762,21 @@ function pintarProximaSesion(s) {
   const cuerpo = crear('div', 'proxima-tareas');
   if (tareas.length) {
     cuerpo.appendChild(fichasTareas(s, () => abrirSesionDia(s.fecha)));
+    // Miniaturas del dibujo de cada ejercicio (los que tienen dibujo), en orden
+    const conDibujo = ordenarTareas(tareas).map((t) => [t, miniaturaEjercicio(t.tipo, t.nombre_tarea)]).filter(([, m]) => m);
+    if (conDibujo.length) {
+      const tira = crear('div', 'minis-sesion');
+      for (const [t, mini] of conDibujo.slice(0, 6)) {
+        const b = crear('button', 'mini-sesion');
+        b.type = 'button';
+        b.title = resumenTarea(t);
+        b.append(mini, crear('span', 'mini-sesion-nombre', t.nombre_tarea));
+        b.addEventListener('click', () => abrirSesionDia(s.fecha));
+        tira.appendChild(b);
+      }
+      if (conDibujo.length > 6) tira.appendChild(crear('span', 'mini-sesion-mas', `+${conDibujo.length - 6}`));
+      cuerpo.appendChild(tira);
+    }
   } else {
     cuerpo.appendChild(crear('p', 'ayuda', 'Sin ejercicios'));
   }
