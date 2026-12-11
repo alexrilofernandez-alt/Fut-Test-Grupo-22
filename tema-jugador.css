@@ -809,3 +809,26 @@ body:is(.modo-jugador, .login-jugador) .anim-pausa {
 body:is(.modo-jugador, .login-jugador) .mini-ejercicio {
   background: rgba(10, 45, 21, .6);
 }
+
+body:is(.modo-jugador, .login-jugador) .ift-marcador.carrera {
+  background: linear-gradient(150deg, #2b804b, #13642d);
+  border-color: rgba(68, 212, 91, .5);
+}
+
+body:is(.modo-jugador, .login-jugador) .ift-marcador.recuperacion {
+  background: rgba(67, 148, 42, .1);
+  border-color: rgba(67, 148, 42, .4);
+}
+
+body:is(.modo-jugador, .login-jugador) .ift-marcador.carrera .ift-fase {
+  color: #c4f9ce;
+}
+
+body:is(.modo-jugador, .login-jugador) .vift-controles .chip-boton.activo {
+  background: rgba(50, 171, 42, .16);
+}
+
+body:is(.modo-jugador, .login-jugador) .distancias-vift {
+  background: rgba(50, 171, 42, .08);
+  border: 1px solid rgba(50, 171, 42, .25);
+}

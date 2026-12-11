@@ -1471,6 +1471,12 @@ function listaSesion(tareas) {
       const dentro = crear('div', 'ej-detalle');
       const det = detalleTarea(t);
       dentro.appendChild(crear('p', null, TIPOS_TAREA[t.tipo].nombre + (det ? ' · ' + det : '')));
+      // Intermitentes (15-15, 30-30…): los metros de cada jugador con su VIFT (ift3015.js)
+      if (typeof intermitenteDe === 'function' && intermitenteDe(t)) {
+        d.addEventListener('toggle', () => {
+          if (d.open && !dentro.querySelector('.distancias-vift')) dentro.appendChild(bloqueDistanciasVIFT(t));
+        });
+      }
       // La animación se crea al abrir el ejercicio (así no se mueven las que no se ven)
       if (conAnim) {
         d.addEventListener('toggle', () => {

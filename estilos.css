@@ -2512,3 +2512,57 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .mini-sesion-nombre { font-size: .68rem; font-weight: 600; line-height: 1.15; text-align: center;
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini-sesion-mas { align-self: center; font-size: .8rem; font-weight: 700; color: var(--texto-suave); padding: 0 .3rem; }
+
+/* ---------- Test que sirven para programar (ift3015.js y perfil-fv.js) ---------- */
+.apuntar-herramienta:empty { display: none; }
+.apuntar-herramienta { margin: .2rem 0 .6rem; }
+.cabecera-test .boton.secundario { margin-left: auto; }
+.cabecera-test .boton.secundario + .boton { margin-left: .5rem; }
+
+/* 30-15 IFT: marcador grande y lista de jugadores */
+.ift-marcador {
+  display: grid; justify-items: center; gap: .15rem; margin: .8rem 0; padding: 1.1rem 1rem;
+  border-radius: 20px; border: 1px solid var(--borde-fuerte); background: var(--marino-2); text-align: center;
+}
+.ift-marcador.carrera { background: linear-gradient(150deg, #1d4ed8, #0c2a6b); border-color: rgba(147, 197, 253, .5); }
+.ift-marcador.recuperacion { background: rgba(34, 211, 238, .1); border-color: rgba(34, 211, 238, .4); }
+.ift-marcador.pausado { opacity: .7; }
+.ift-fase { font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: var(--texto-suave); }
+.ift-marcador.carrera .ift-fase { color: #bfdbfe; }
+.ift-reloj { font-family: var(--display); font-size: clamp(3.4rem, 12vw, 5rem); font-weight: 800; line-height: 1; color: var(--texto-fuerte); font-variant-numeric: tabular-nums; }
+.ift-velocidad { font-size: 1.5rem; font-weight: 800; color: var(--celeste); }
+.ift-marcador.final .ift-velocidad { font-size: 2.6rem; }
+.ift-detalle { font-size: .82rem; color: var(--texto-suave); }
+.ift-controles { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.ift-voz { display: inline-flex; align-items: center; gap: .35rem; margin-left: auto; font-size: .85rem; color: var(--texto-suave); }
+.ift-jugadores { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .45rem; margin-top: .8rem; max-height: 45vh; overflow: auto; }
+.ift-jugador { display: flex; align-items: center; gap: .5rem; padding: .45rem .55rem; border-radius: 12px; background: var(--cristal); border: 1px solid var(--borde); }
+.ift-jugador .jugador-nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.ift-jugador.fuera { opacity: .75; border-style: dashed; }
+.ift-jugador.no-juega { opacity: .45; }
+.ift-juega input { width: 1.2rem; height: 1.2rem; }
+.ift-fuera { padding: .35rem .7rem; font-size: .82rem; }
+.ift-resultado { font-weight: 800; color: var(--celeste); font-variant-numeric: tabular-nums; }
+
+/* Entrenar con la VIFT */
+.vift-controles { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: .6rem 0 1rem; }
+.vift-controles .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.vift-controles .chip-boton.activo { border-style: solid; border-color: var(--celeste); color: var(--texto-fuerte); background: rgba(56, 189, 248, .16); }
+.grupos-vift { display: grid; gap: .6rem; }
+.grupo-vift { display: grid; grid-template-columns: 8.5rem 1fr; gap: .6rem; align-items: center; padding: .6rem .7rem; border-radius: 14px; background: var(--cristal); border: 1px solid var(--borde); }
+.grupo-vift-cabeza { display: grid; font-size: .78rem; color: var(--texto-suave); }
+.grupo-vift-metros { font-family: var(--display); font-size: 1.6rem; font-weight: 800; color: var(--texto-fuerte); }
+@media (max-width: 560px) { .grupo-vift { grid-template-columns: 1fr; } }
+.distancias-vift { margin-top: .6rem; padding: .6rem .7rem; border-radius: 12px; background: rgba(56, 189, 248, .08); border: 1px solid rgba(56, 189, 248, .25); }
+.distancias-vift-titulo { margin: 0 0 .45rem; font-size: .85rem; font-weight: 700; color: var(--texto-fuerte); }
+
+/* Perfil fuerza-velocidad */
+.perfil-fv .cifras { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .6rem; margin: .4rem 0 .8rem; }
+.perfil-fv .cifra { padding: .7rem .8rem; }
+.perfil-fv .cifra-valor { font-size: 1.35rem; }
+.orientacion-fv { display: flex; gap: .5rem; align-items: flex-start; margin: 0 0 .6rem; padding: .6rem .8rem; border-radius: 12px; font-size: .9rem; background: var(--bien-fondo); color: var(--texto-fuerte); }
+.orientacion-fv.velocidad, .orientacion-fv.fuerza { background: var(--medio-fondo); }
+.orientacion-fv .ti { color: var(--celeste); font-size: 1.15rem; margin-top: .1rem; }
+.svg-grafica.mapa-fv { max-width: 760px; margin: 0 auto; }
+#dialogo-3015 .ift-marcador { margin: 0; }
+#dialogo-3015 .ift-jugadores { margin-top: 0; }
