@@ -45,11 +45,14 @@ jugador en cada sesión.
   y los ejercicios **en orden y por partes** (calentamiento, principal, vuelta a la calma), una línea
   cada uno; al tocarlo, el detalle y la pizarra. Un partido enseña casa/fuera, resultado y minutos.
   Día vacío = descanso con «Programar sesión». Debajo, «Añadir otra sesión este día» y la readaptación.
-- Editor (una pantalla): primero entrenamiento o partido (o «Copiar una sesión anterior», que hace de
-  plantilla, o «Pretemporada de serie»). Los ejercicios van por partes, plegados en una línea; se
-  arrastran para cambiar orden o parte (SortableJS por CDN; también ↑ ↓) y al abrir uno salen sus
-  datos («Más datos» para los vacíos). «+ Ejercicio» en cada parte abre el repositorio con buscador y
-  filtro por tipo (si no existe, «Crear»). El menú ⋯ tiene «Copiar en otro día» y «Eliminar sesión».
+- Editor (una pantalla, simplificado el 11/12/2026): se abre directamente, sin el paso «¿Qué es?»;
+  arriba Entrenamiento / Partido y, solo en una sesión nueva, «Empezar desde: Una sesión anterior ·
+  Pretemporada de serie» (plantillas). Edita UNA sesión: otra sesión el mismo día se crea con «Añadir
+  otra sesión este día» en Sesiones. Los ejercicios van por partes, plegados en una línea; un solo
+  botón «+ Añadir ejercicio» abre el repositorio, donde se elige la parte (Calentamiento / Principal /
+  Vuelta a la calma), se busca y se filtra por tipo (si no existe, «Crear»). Las partes vacías solo
+  aparecen al arrastrar (SortableJS por CDN; también ↑ ↓). Solo «Guardar» abajo (volver = flecha).
+  El menú ⋯ solo tiene «Eliminar sesión»; duplicar está en la tarjeta de la sesión («Duplicar»).
   En un partido: rival (en `objetivo`), casa/fuera, resultado y minutos de cada jugador (`realiza.minutos`).
 - `animaciones.js` (07/12/2026): «vídeos» dibujados con código de cómo se hace cada ejercicio del
   repositorio (no son vídeos reales). Físicos: un muñeco de lado que repite el movimiento

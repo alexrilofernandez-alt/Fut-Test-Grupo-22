@@ -2641,3 +2641,18 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
   .secciones-ficha span .ti { display: none; }
 }
 .svg-grafica.radar .eje-texto { font-size: 14px; }
+
+/* ---------- Sesiones y editor más sencillos (11/12/2026) ---------- */
+.usar-plantilla { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .2rem; }
+.usar-plantilla .suave { font-size: .85rem; display: inline-flex; align-items: center; gap: .3rem; }
+.anadir-ejercicio { width: 100%; justify-content: center; margin-top: .6rem; border-style: dashed; }
+/* Partes vacías: escondidas salvo mientras se arrastra (para poder soltar en ellas) */
+.lista-tareas .parte-editor.vacia { display: none; }
+.lista-tareas.arrastrando-ahora .parte-editor.vacia { display: grid; }
+.acciones-editor { justify-content: flex-end; }
+@media (max-width: 600px) { .acciones-editor .boton { flex: 1; justify-content: center; } }
+.repo-partes { margin: .2rem 0 .1rem; }
+.repo-partes span .ti { margin-right: .25rem; }
+@media (max-width: 600px) { .repo-partes span { font-size: .74rem; padding: .45rem .2rem; } .repo-partes span .ti { display: none; } }
+.sesiones-del-dia .sesion-meta { font-size: .8rem; color: var(--texto-suave); }
+.botones-sesion .boton.fantasma { display: inline-flex; align-items: center; gap: .3rem; }
