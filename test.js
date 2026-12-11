@@ -1171,30 +1171,30 @@ const EJERCICIOS_POR_DEBILIDAD = {
 };
 
 function recomendaciones(j) {
-  const recs = [];   // { motivo, ejercicios: [] }
+  const recs = [];   // { motivo, tests: [test que lo miden], ejercicios: [] }
   // Primero lo que tiene que ver con el riesgo de lesión
   for (const f of (estado.test.riesgo ? perfilRiesgo(j).factores : [])) {
-    if (f.nombre.startsWith('Isquios')) recs.push({ motivo: 'Fuerza nórdica baja (riesgo de isquios)', ejercicios: ['Nórdico de isquiotibiales', 'Peso muerto rumano', 'Puente de isquios'] });
-    if (f.nombre === 'Asimetría de isquios') recs.push({ motivo: 'Una pierna más débil en el nórdico', ejercicios: ['Nórdico de isquiotibiales', 'Peso muerto rumano a una pierna'] });
+    if (f.nombre.startsWith('Isquios')) recs.push({ motivo: 'Fuerza nórdica baja (riesgo de isquios)', tests: ['Nórdico'], ejercicios: ['Nórdico de isquiotibiales', 'Peso muerto rumano', 'Puente de isquios'] });
+    if (f.nombre === 'Asimetría de isquios') recs.push({ motivo: 'Una pierna más débil en el nórdico', tests: ['Nórdico'], ejercicios: ['Nórdico de isquiotibiales', 'Peso muerto rumano a una pierna'] });
   }
   const { debiles } = fuertesYDebiles(j.dni);
   for (const d of debiles) {
-    if (EJERCICIOS_POR_DEBILIDAD[d.test]) recs.push({ motivo: `${d.test} por debajo del equipo`, ejercicios: EJERCICIOS_POR_DEBILIDAD[d.test] });
+    if (EJERCICIOS_POR_DEBILIDAD[d.test]) recs.push({ motivo: `${d.test} por debajo del equipo`, tests: [d.test], ejercicios: EJERCICIOS_POR_DEBILIDAD[d.test] });
   }
   for (const ind of indicadoresJugador(j)) {
     if (ind.nivel === 'bien' || ind.nivel === 'neutro') continue;
-    if (ind.clave === 'deficit') recs.push({ motivo: 'Pierde tiempo al cambiar de dirección', ejercicios: ['Cambio de dirección 505', 'Zancada búlgara', 'Copenhague de aductores'] });
-    if (ind.clave === 'vmax') recs.push({ motivo: 'Velocidad punta por debajo del equipo', ejercicios: ['Sprint lanzado'] });
-    if (ind.clave === 'elastico' && ind.valor < 5) recs.push({ motivo: 'Aprovecha poco el rebote', ejercicios: ['Drop jump', 'Saltos al cajón'] });
-    if (ind.clave === 'elastico' && ind.valor > 20) recs.push({ motivo: 'Poca fuerza sin rebote', ejercicios: ['Sentadilla', 'Hip thrust'] });
-    if (ind.clave === 'brazos') recs.push({ motivo: 'Coordinación del braceo', ejercicios: ['Saltos con contramovimiento'] });
-    if (ind.clave === 'fuerza_rel') recs.push({ motivo: 'Fuerza máxima baja para su peso', ejercicios: ['Sentadilla', 'Peso muerto rumano'] });
-    if (ind.clave === 'vo2') recs.push({ motivo: 'Resistencia aeróbica por debajo del equipo', ejercicios: ['HIIT 4×4′', 'Intermitente 15-15'] });
-    if (ind.clave === 'rsa') recs.push({ motivo: ind.valor > 8 ? 'Mucha fatiga entre sprints' : 'Pierde algo de velocidad entre sprints', ejercicios: ['Sprint repetido (RSA)', 'Intermitente 15-15'] });
-    if (ind.clave === 'f0') recs.push({ motivo: 'Poca fuerza horizontal al arrancar (F0)', ejercicios: ['Arrastre de trineo pesado', 'Aceleraciones', 'Hip thrust'] });
-    if (ind.clave === 'v0') recs.push({ motivo: 'Poca velocidad máxima (V0)', ejercicios: ['Sprint lanzado', 'Sprint con ayuda (cuesta abajo)'] });
-    if (ind.clave === 'asim_505') recs.push({ motivo: `Asimetría en el 505 (pierna ${ind.ladoDebil})`, ejercicios: ['Zancada búlgara', 'Cambio de dirección 505'] });
-    if (ind.clave === 'asim_Nórdico') recs.push({ motivo: `Asimetría en isquios (pierna ${ind.ladoDebil})`, ejercicios: ['Nórdico de isquiotibiales', 'Peso muerto rumano'] });
+    if (ind.clave === 'deficit') recs.push({ motivo: 'Pierde tiempo al cambiar de dirección', tests: ['505', 'Sprint 10 m'], ejercicios: ['Cambio de dirección 505', 'Zancada búlgara', 'Copenhague de aductores'] });
+    if (ind.clave === 'vmax') recs.push({ motivo: 'Velocidad punta por debajo del equipo', tests: ['Sprint 30 m'], ejercicios: ['Sprint lanzado'] });
+    if (ind.clave === 'elastico' && ind.valor < 5) recs.push({ motivo: 'Aprovecha poco el rebote', tests: ['CMJ', 'SJ'], ejercicios: ['Drop jump', 'Saltos al cajón'] });
+    if (ind.clave === 'elastico' && ind.valor > 20) recs.push({ motivo: 'Poca fuerza sin rebote', tests: ['SJ'], ejercicios: ['Sentadilla', 'Hip thrust'] });
+    if (ind.clave === 'brazos') recs.push({ motivo: 'Coordinación del braceo', tests: ['Abalakov'], ejercicios: ['Saltos con contramovimiento'] });
+    if (ind.clave === 'fuerza_rel') recs.push({ motivo: 'Fuerza máxima baja para su peso', tests: ['1RM sentadilla'], ejercicios: ['Sentadilla', 'Peso muerto rumano'] });
+    if (ind.clave === 'vo2') recs.push({ motivo: 'Resistencia aeróbica por debajo del equipo', tests: ['Yo-Yo IR1'], ejercicios: ['HIIT 4×4′', 'Intermitente 15-15'] });
+    if (ind.clave === 'rsa') recs.push({ motivo: ind.valor > 8 ? 'Mucha fatiga entre sprints' : 'Pierde algo de velocidad entre sprints', tests: ['RSA 6×30 m'], ejercicios: ['Sprint repetido (RSA)', 'Intermitente 15-15'] });
+    if (ind.clave === 'f0') recs.push({ motivo: 'Poca fuerza horizontal al arrancar (F0)', tests: ['Perfil F-v sprint'], ejercicios: ['Arrastre de trineo pesado', 'Aceleraciones', 'Hip thrust'] });
+    if (ind.clave === 'v0') recs.push({ motivo: 'Poca velocidad máxima (V0)', tests: ['Perfil F-v sprint'], ejercicios: ['Sprint lanzado', 'Sprint con ayuda (cuesta abajo)'] });
+    if (ind.clave === 'asim_505') recs.push({ motivo: `Asimetría en el 505 (pierna ${ind.ladoDebil})`, tests: ['505'], ejercicios: ['Zancada búlgara', 'Cambio de dirección 505'] });
+    if (ind.clave === 'asim_Nórdico') recs.push({ motivo: `Asimetría en isquios (pierna ${ind.ladoDebil})`, tests: ['Nórdico'], ejercicios: ['Nórdico de isquiotibiales', 'Peso muerto rumano'] });
   }
   // Sin repetir motivos
   const vistos = new Set();
@@ -1407,6 +1407,9 @@ function contenidoFicha(j, paraImprimir) {
     r.appendChild(bloque);
   }
   cont.appendChild(r);
+
+  // Su plan individual (plan-test.js): crear uno con estos ejercicios y ver si funcionó
+  cont.appendChild(bloquePlanJugador(j, paraImprimir));
 
   // Todos sus test: primera toma, última y cambio
   const tarjeta = crear('div', 'tarjeta tabla-contenedor');

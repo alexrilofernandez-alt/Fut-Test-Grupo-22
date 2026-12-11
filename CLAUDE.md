@@ -101,6 +101,15 @@ jugador en cada sesión.
     le falta fuerza o velocidad comparando F0 y V0 con el equipo (Morin y Samozino 2016). Apartado
     «Fuerza-velocidad» (mapa F0 × V0 y tabla) y bloque en la ficha del jugador.
   - Ninguno cambia las tablas: son resultados normales en `resultado` (parámetros `vift`, `t5`…).
+- `plan-test.js` (11/12/2026): **test → plan → retest**. En la ficha del jugador, «Plan individual»
+  → «Crear plan»: sus ejercicios recomendados (cada recomendación lleva `tests`, los test que la
+  motivan) se convierten en sesiones `individual` (4, 6 u 8 semanas, 1-3 días; progresión de 4
+  escalones en `EJERCICIOS_PLAN`) con el jugador en `realiza`, y una sesión «Retest: <test>» 3 días
+  después (cuenta como día de test). El bloque enseña sesiones, hechas (con RPE), retest y si cada
+  test mejoró de verdad (antes del plan → después, con el SWC). Apartado nuevo en todos los test,
+  «¿Ha funcionado?»: mejora de quienes hicieron trabajo específico (`ejerciciosDelTest()`) frente al
+  resto (con plan / sin plan, o más / menos sesiones), por ejercicio y por jugador. Orientativo.
+  Usa sesiones, `incluye_*` y `realiza` como ya estaban: no cambia las tablas.
 - `referencias.js`: valores de referencia por categoría (cadete <17, juvenil 17-19, senior por la
   edad del jugador), umbrales de riesgo (nórdico 279/337 N, asimetría 15 %, A:C 1,3/1,5, Hooper 20,
   lesión en 12 meses) y rangos posibles de cada test, todo con su fuente (`FUENTES`). Un valor fuera

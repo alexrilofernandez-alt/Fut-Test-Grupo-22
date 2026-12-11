@@ -2566,3 +2566,26 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .svg-grafica.mapa-fv { max-width: 760px; margin: 0 auto; }
 #dialogo-3015 .ift-marcador { margin: 0; }
 #dialogo-3015 .ift-jugadores { margin-top: 0; }
+
+/* ---------- Test → plan → retest (plan-test.js) ---------- */
+.plan-ejercicios { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .6rem; margin: 1rem 0; }
+.plan-motivo { margin: 0; padding: .6rem .8rem .7rem; border: 1px solid var(--borde); border-radius: 14px; background: var(--cristal); display: grid; gap: .35rem; }
+.plan-motivo legend { padding: 0 .3rem; font-size: .78rem; font-weight: 700; color: var(--celeste); }
+.plan-ejercicio { display: flex; align-items: center; gap: .45rem; font-size: .9rem; cursor: pointer; }
+.plan-ejercicio input { width: 1.05rem; height: 1.05rem; }
+.plan-opciones { display: flex; flex-wrap: wrap; gap: 1.2rem; margin: .9rem 0 .4rem; }
+.casilla { display: inline-flex; align-items: center; gap: .45rem; font-size: .9rem; cursor: pointer; }
+.casilla input { width: 1.05rem; height: 1.05rem; }
+.plan-resumen { display: flex; gap: .45rem; align-items: center; margin: .4rem 0 0; font-size: .9rem; font-weight: 600; color: var(--texto-fuerte); }
+.plan-resumen .ti { color: var(--celeste); }
+.plan-jugador .cabecera-grafica { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; }
+.plan-jugador .cifras { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .6rem; margin: .6rem 0; }
+.plan-jugador .cifra { padding: .7rem .85rem; }
+.plan-jugador .cifra-valor { font-size: 1.4rem; }
+.resultado-plan { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .3rem 0 0; font-size: .9rem; }
+.veredicto { display: flex; gap: .5rem; align-items: flex-start; margin: .9rem 0 0; padding: .7rem .9rem; border-radius: 12px; font-size: .92rem; font-weight: 600; background: rgba(142, 168, 212, .1); color: var(--texto-fuerte); }
+.veredicto.bien { background: var(--bien-fondo); }
+.veredicto.alto { background: var(--alto-fondo); }
+.veredicto .ti { font-size: 1.2rem; margin-top: .05rem; }
+.veredicto.bien .ti { color: var(--bien); }
+.veredicto.alto .ti { color: var(--alto); }
