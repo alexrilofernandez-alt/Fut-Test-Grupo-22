@@ -326,6 +326,28 @@ function latido(ms) {
 const NS_ANIM = 'http://www.w3.org/2000/svg';
 const nodo = (nombre, attrs = {}) => { const e = document.createElementNS(NS_ANIM, nombre); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
 const linea = (pts) => pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
+// Vector de longitud 1 de a hacia b
+const unitario = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
+// Segmentos con volumen: una cadena de puntos con su grosor en cada uno.
+// Se dibuja un trapecio entre cada par de puntos y un círculo en cada punto
+// (articulaciones redondas). Los elementos se crean la primera vez.
+function pintarSegmentos(g, puntos, radios) {
+  if (!g.childNodes.length) {
+    for (let i = 0; i < puntos.length - 1; i++) g.appendChild(nodo('path'));
+    for (let i = 0; i < puntos.length; i++) g.appendChild(nodo('circle'));
+  }
+  const f = (v) => v.toFixed(1);
+  for (let i = 0; i < puntos.length - 1; i++) {
+    const [a, b2, r1, r2] = [puntos[i], puntos[i + 1], radios[i], radios[i + 1]];
+    const [ux, uy] = unitario(a, b2);
+    const nx = -uy, ny = ux;
+    g.childNodes[i].setAttribute('d', `M${f(a[0] + nx * r1)} ${f(a[1] + ny * r1)}L${f(b2[0] + nx * r2)} ${f(b2[1] + ny * r2)}L${f(b2[0] - nx * r2)} ${f(b2[1] - ny * r2)}L${f(a[0] - nx * r1)} ${f(a[1] - ny * r1)}Z`);
+  }
+  puntos.forEach((pt, i) => {
+    const c = g.childNodes[puntos.length - 1 + i];
+    c.setAttribute('cx', f(pt[0])); c.setAttribute('cy', f(pt[1])); c.setAttribute('r', radios[i]);
+  });
+}
 
 function animacionMuneco(nombre) {
   const def = ANIMACIONES_EJERCICIOS[nombre];
@@ -367,14 +389,19 @@ function animacionMuneco(nombre) {
     } else sigue.push([tipo, ...arg]);
   }
 
-  // El muñeco: lo lejano más oscuro, detrás
+  // El muñeco: silueta con volumen (cada segmento es una cápsula que se
+  // estrecha, como un músculo). Lo lejano más oscuro y detrás.
+  const sombra = nodo('ellipse', { class: 'anim-sombra', rx: 24, ry: 3.2, cy: SUELO + 1 });
+  svg.appendChild(sombra);
   const cuerpo = nodo('g', { class: 'anim-muneco' });
+  const parte = (clase) => nodo('g', { class: clase });
   const el = {
-    brazoL: nodo('polyline', { class: 'anim-lejos' }), piernaL: nodo('polyline', { class: 'anim-lejos' }),
-    tronco: nodo('line', { class: 'anim-cerca anim-tronco' }), cabeza: nodo('circle', { r: LARGOS.cabeza, class: 'anim-cabeza' }),
-    piernaC: nodo('polyline', { class: 'anim-cerca' }), brazoC: nodo('polyline', { class: 'anim-cerca' })
+    brazoL: parte('anim-lejos'), piernaL: parte('anim-lejos'), pieL: parte('anim-pie lejos'),
+    cuello: parte('anim-piel'), tronco: parte('anim-tronco'), pantalon: parte('anim-pantalon'),
+    cabeza: nodo('circle', { r: 8.4, class: 'anim-cabeza' }),
+    piernaC: parte('anim-cerca'), pieC: parte('anim-pie'), brazoC: parte('anim-cerca')
   };
-  cuerpo.append(el.brazoL, el.piernaL, el.tronco, el.cabeza, el.piernaC, el.brazoC);
+  cuerpo.append(el.brazoL, el.piernaL, el.pieL, el.cuello, el.tronco, el.pantalon, el.cabeza, el.piernaC, el.pieC, el.brazoC);
   svg.appendChild(cuerpo);
   const objetos = sigue.map(([tipo, punto]) => {
     const g = nodo('g', { class: 'anim-objeto-movil' });
@@ -390,13 +417,30 @@ function animacionMuneco(nombre) {
     pintar(s) {
       const m = momentoAnim(def, s);
       const p = colocarMuneco(def, m);
-      el.piernaC.setAttribute('points', linea([p.cadera, p.rodillac, p.tobilloc, p.puntac]));
-      el.piernaL.setAttribute('points', linea([p.cadera, p.rodillal, p.tobillol, p.puntal]));
-      el.brazoC.setAttribute('points', linea([p.hombro, p.codoc, p.manoc]));
-      el.brazoL.setAttribute('points', linea([p.hombro, p.codol, p.manol]));
-      el.tronco.setAttribute('x1', p.cadera[0]); el.tronco.setAttribute('y1', p.cadera[1]);
-      el.tronco.setAttribute('x2', p.hombro[0]); el.tronco.setAttribute('y2', p.hombro[1]);
-      el.cabeza.setAttribute('cx', p.cabeza[0]); el.cabeza.setAttribute('cy', p.cabeza[1]);
+      // Piernas (muslo, rodilla, gemelo) y zapatilla
+      for (const [lado, pierna, pie] of [['c', el.piernaC, el.pieC], ['l', el.piernaL, el.pieL]]) {
+        pintarSegmentos(pierna, [p.cadera, p['rodilla' + lado], p['tobillo' + lado]], [6.8, 5, 3.4]);
+        pintarSegmentos(pie, [p['tobillo' + lado], p['punta' + lado]], [3.6, 2.6]);
+      }
+      // Brazos (hombro, codo, mano)
+      for (const [lado, brazo] of [['c', el.brazoC], ['l', el.brazoL]]) {
+        pintarSegmentos(brazo, [p.hombro, p['codo' + lado], p['mano' + lado]], [4.6, 3.5, 3]);
+      }
+      // Tronco más ancho en el pecho, pantalón en la cadera, cuello y cabeza
+      const dir = unitario(p.cadera, p.hombro);
+      const en = (o, d) => [o[0] + dir[0] * d, o[1] + dir[1] * d];
+      pintarSegmentos(el.tronco, [en(p.cadera, 4), en(p.hombro, -4)], [7.4, 9.4]);
+      pintarSegmentos(el.pantalon, [p.cadera, en(p.cadera, 8)], [8, 7.6]);
+      const dCabeza = unitario(p.hombro, p.cabeza);
+      const centro = [p.hombro[0] + dCabeza[0] * 13.5, p.hombro[1] + dCabeza[1] * 13.5];
+      pintarSegmentos(el.cuello, [p.hombro, centro], [3.6, 3.6]);
+      el.cabeza.setAttribute('cx', centro[0].toFixed(1)); el.cabeza.setAttribute('cy', centro[1].toFixed(1));
+      // Sombra en el suelo: más pequeña y clara cuanto más alto está
+      const bajo = Math.max(p.tobilloc[1], p.tobillol[1], p.puntac[1], p.puntal[1]);
+      const altura = Math.max(0, SUELO - bajo);
+      sombra.setAttribute('cx', ((p.tobilloc[0] + p.tobillol[0]) / 2).toFixed(1));
+      sombra.setAttribute('rx', (24 - Math.min(10, altura / 4)).toFixed(1));
+      sombra.setAttribute('opacity', (0.55 - Math.min(0.35, altura / 120)).toFixed(2));
       for (const o of objetos) o.g.setAttribute('transform', `translate(${p[o.punto][0].toFixed(1)} ${p[o.punto][1].toFixed(1)})`);
       if (marcas) marcas.g.setAttribute('transform', `translate(${-((s * marcas.velocidad) % 60).toFixed(1)} 0)`);
       if (textoEl) textoEl.textContent = m.texto ?? textoEl.dataset.base;

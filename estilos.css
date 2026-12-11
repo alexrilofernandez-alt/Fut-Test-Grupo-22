@@ -2468,11 +2468,16 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
   background: radial-gradient(120% 90% at 50% 0%, #10275a 0%, #071430 100%); border: 1px solid var(--borde); }
 .anim-svg { display: block; width: 100%; height: auto; }
 .anim-suelo { stroke: rgba(142, 168, 212, .35); stroke-width: 1.5; }
-.anim-muneco polyline, .anim-muneco line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.anim-cerca { stroke: #7dd3fc; stroke-width: 6; }
-.anim-tronco { stroke-width: 7; }
-.anim-lejos { stroke: #3b6aa8; stroke-width: 5.5; }
-.anim-cabeza { fill: #7dd3fc; }
+/* Muñeco con volumen: camiseta celeste, pantalón azul, zapatillas oscuras; lo lejano más oscuro */
+.anim-cerca { fill: #a5d8fc; }
+.anim-lejos { fill: #4f7fbf; }
+.anim-tronco { fill: #38bdf8; }
+.anim-pantalon { fill: #2563eb; }
+.anim-piel { fill: #a5d8fc; }
+.anim-cabeza { fill: #cfeafe; }
+.anim-pie { fill: #13306b; }
+.anim-pie.lejos { fill: #0d2350; }
+.anim-sombra { fill: #000; }
 .anim-objeto { fill: #23417a; }
 .anim-zona { fill: rgba(56, 189, 248, .07); stroke: rgba(56, 189, 248, .35); stroke-dasharray: 4 4; }
 .anim-cono { fill: #fb923c; }
