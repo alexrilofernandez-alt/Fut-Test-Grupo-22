@@ -29,7 +29,11 @@ const FUENTES = {
   gabbett2016: 'Gabbett TJ (2016). The training-injury prevention paradox: should athletes be training smarter and harder? Br J Sports Med, 50(5), 273-280.',
   impellizzeri2020: 'Impellizzeri FM, Woodcock S, Coutts AJ, Fanchini M, McCall A, Vigotsky AD (2021). What role do chronic workloads play in the acute to chronic workload ratio? Time to dismiss ACWR and its underlying theory. Sports Med, 51, 581-592.',
   hopkins: 'Hopkins WG. Cambio mínimo que importa (smallest worthwhile change) = 0,2 × desviación típica entre jugadores. sportsci.org.',
-  hooper1995: 'Hooper SL, Mackinnon LT (1995). Monitoring overtraining in athletes. Sports Med, 20(5), 321-327.'
+  hooper1995: 'Hooper SL, Mackinnon LT (1995). Monitoring overtraining in athletes. Sports Med, 20(5), 321-327.',
+  buchheit2008: 'Buchheit M (2008). The 30-15 Intermittent Fitness Test: accuracy for individualizing interval training of young intermittent sport players. J Strength Cond Res, 22(2), 365-374.',
+  buchheitLaursen2013: 'Buchheit M, Laursen PB (2013). High-intensity interval training, solutions to the programming puzzle. Part I: cardiopulmonary emphasis. Sports Med, 43(5), 313-338.',
+  samozino2016: 'Samozino P, Rabita G, Dorel S, Slawinski J, Peyrot N, Saez de Villarreal E, Morin JB (2016). A simple method for measuring power, force, velocity properties, and mechanical effectiveness in sprint running. Scand J Med Sci Sports, 26(6), 648-658.',
+  morin2016: 'Morin JB, Samozino P (2016). Interpreting power-force-velocity profiles for individualized and specific training. Int J Sports Physiol Perform, 11(2), 267-272.'
 };
 
 // ---------------------------------------------------------------------
@@ -90,8 +94,17 @@ const NIVELES_FUERZA_RELATIVA = [[0, 'Baja'], [1.0, 'Media-baja'], [1.5, 'Buena'
 const RANGOS_POSIBLES = {
   'CMJ': [10, 75], 'SJ': [8, 70], 'Abalakov': [12, 85], 'Salto horizontal': [100, 340],
   'Sprint 10 m': [1.40, 2.80], 'Sprint 30 m': [3.60, 6.00], '505': [1.90, 3.50],
-  'Yo-Yo IR1': [80, 3800], 'RSA 6×30 m': [3.60, 6.50], '1RM sentadilla': [20, 300], 'Nórdico': [80, 800]
+  'Yo-Yo IR1': [80, 3800], 'RSA 6×30 m': [3.60, 6.50], '1RM sentadilla': [20, 300], 'Nórdico': [80, 800],
+  '30-15 IFT': [8, 25],
+  // Con varios parámetros, un rango para cada uno
+  'Perfil F-v sprint': { t5: [0.85, 1.80], t10: [1.40, 2.80], t20: [2.50, 4.40], t30: [3.60, 6.00] }
 };
+// Rango de un test (y de un parámetro, si el test tiene uno para cada uno)
+function rangoPosible(nombreTest, parametro) {
+  const r = RANGOS_POSIBLES[nombreTest];
+  if (!r || Array.isArray(r)) return r ?? null;
+  return r[parametro] ?? null;
+}
 
 // ---------------------------------------------------------------------
 // FUNCIONES
@@ -137,8 +150,8 @@ function compararConReferencia(valor, nombreTest, categoria) {
 }
 
 // ¿Es posible este valor? (false = casi seguro mal apuntado)
-function valorPosible(nombreTest, valor) {
-  const r = RANGOS_POSIBLES[nombreTest];
+function valorPosible(nombreTest, valor, parametro) {
+  const r = rangoPosible(nombreTest, parametro);
   if (!r || valor == null || Number.isNaN(valor)) return true;
   return valor >= r[0] && valor <= r[1];
 }
@@ -149,6 +162,8 @@ const CITAS_CORTAS = {
   krustrup2003: 'Krustrup et al., 2003', timmins2016: 'Timmins et al., 2016', opar2015: 'Opar et al., 2015',
   parkinson2021: 'Parkinson et al., 2021', keiner2022: 'Keiner et al., 2022', wisloff2004: 'Wisløff et al., 2004',
   hagglund2006: 'Hägglund et al., 2006', gabbett2016: 'Gabbett, 2016', impellizzeri2020: 'Impellizzeri et al., 2021',
-  hopkins: 'Hopkins', hooper1995: 'Hooper y Mackinnon, 1995'
+  hopkins: 'Hopkins', hooper1995: 'Hooper y Mackinnon, 1995',
+  buchheit2008: 'Buchheit, 2008', buchheitLaursen2013: 'Buchheit y Laursen, 2013',
+  samozino2016: 'Samozino et al., 2016', morin2016: 'Morin y Samozino, 2016'
 };
 const citaCorta = (clave) => CITAS_CORTAS[clave] ?? '';

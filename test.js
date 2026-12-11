@@ -70,12 +70,26 @@ const BATERIA = [
   { nombre: 'Nórdico', categoria: 'fuerza', mas_es_mejor: true, unidad: 'N', lados: ['derecha', 'izquierda'], parametros: ['fuerza'],
     objetivo: 'Fuerza excéntrica de isquiotibiales (relacionada con el riesgo de lesión).',
     explicacion: 'Bajada nórdica lenta sobre un dispositivo que mide la fuerza de cada pierna. 3 repeticiones; se apunta el pico de cada lado en newtons.',
-    material: 'Dispositivo de fuerza nórdica (p. ej. NordBord)' }
+    material: 'Dispositivo de fuerza nórdica (p. ej. NordBord)' },
+  // Test que sirven para programar (ift3015.js y perfil-fv.js)
+  { nombre: '30-15 IFT', categoria: 'resistencia', mas_es_mejor: true, unidad: 'km/h', lados: ['bilateral'], parametros: ['vift'],
+    objetivo: 'Resistencia intermitente. Su resultado (VIFT) da los metros de cada jugador en los intervalos de carrera.',
+    explicacion: 'Carreras de ida y vuelta de 40 m durante 30 s y 15 s de recuperación andando. Se empieza a 8 km/h y cada etapa sube 0,5 km/h; los pitidos de la app marcan el ritmo (cada 20 m: en cada extremo y en el centro, con una zona de 3 m). Se termina cuando el jugador no llega a la zona en 3 pitidos seguidos. Se apunta la velocidad de la última etapa completa (VIFT).',
+    material: 'Conos para 40 m con zonas de 3 m en los extremos y en el centro, y el móvil con los pitidos (botón «Pitidos»)',
+    herramienta: { texto: 'Pitidos', icono: 'ti-volume', abrir: 'abrir3015' },
+    apartadosExtra: [{ clave: 'vift', nombre: 'Entrenar con la VIFT', icono: 'ti-run', pintar: 'pintarApartadoVIFT', resumen: 'resumenApartadoVIFT' }] },
+  { nombre: 'Perfil F-v sprint', categoria: 'velocidad', mas_es_mejor: false, unidad: 's', lados: ['bilateral'],
+    parametros: ['t5', 't10', 't20', 't30'], principal: 't30',
+    objetivo: 'Sprint de 30 m con parciales: dice si a cada jugador le falta más fuerza o más velocidad.',
+    explicacion: 'Sprint de 30 m saliendo de pie, con tiempos de paso a los 5, 10, 20 y 30 m (fotocélulas o varios móviles). 2 intentos con 3 min de descanso; se apunta el mejor. Con 3 o más parciales, el peso y la altura del jugador, la app calcula el perfil con el método de Samozino et al. (2016).',
+    material: 'Fotocélulas a 5, 10, 20 y 30 m (o un móvil grabando en cada marca)',
+    apartadosExtra: [{ clave: 'fv', nombre: 'Fuerza-velocidad', icono: 'ti-chart-dots', pintar: 'pintarApartadoFV', resumen: 'resumenApartadoFV' }] }
 ];
 const BATERIA_POR_NOMBRE = new Map(BATERIA.map((t) => [t.nombre, t]));
 
 const NOMBRES_LADO = { bilateral: '', derecha: 'Dcha.', izquierda: 'Izda.' };
-const NOMBRES_PARAMETRO = { altura: 'Altura', distancia: 'Distancia', tiempo: 'Tiempo', media: 'Media', mejor: 'Mejor', carga: 'Carga', fuerza: 'Fuerza' };
+const NOMBRES_PARAMETRO = { altura: 'Altura', distancia: 'Distancia', tiempo: 'Tiempo', media: 'Media', mejor: 'Mejor', carga: 'Carga', fuerza: 'Fuerza',
+  vift: 'VIFT', t5: '5 m', t10: '10 m', t20: '20 m', t30: '30 m' };
 
 // Definición de un test: la de la batería o, si es un test propio del
 // catálogo, una sencilla (un valor, sin lados)
@@ -131,7 +145,7 @@ async function prepararTest(idEquipo = estado.equipoActual) {
 
   const [catalogo, jugadores, resultados, sesiones] = await Promise.all([
     db.from('test').select('*').order('nombre_test'),
-    db.from('jugador').select('dni, nombre_apellidos, dorsal, posicion, peso_kg, fecha_nacimiento').eq('id_equipo', idEquipo).order('dorsal'),
+    db.from('jugador').select('dni, nombre_apellidos, dorsal, posicion, peso_kg, altura_cm, fecha_nacimiento').eq('id_equipo', idEquipo).order('dorsal'),
     db.from('resultado')
       .select('dni, nombre_test, id_sesion, parametro, lado, resultado, unidad_medida, sesion!inner(fecha, id_equipo)')
       .eq('sesion.id_equipo', idEquipo),
@@ -172,12 +186,12 @@ function agruparTomas(filas) {
   const tomas = [...mapa.values()];
   for (const t of tomas) {
     const def = definicionTest(t.test);
-    const principal = def.parametros[0];
+    const principal = def.principal ?? def.parametros[0];
     // Valor principal: el del primer parámetro (media de los dos lados si se mide cada lado)
     const vals = def.lados.map((l) => t.valores[`${principal}|${l}`]).filter((v) => v != null);
     t.valor = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
     // ¿Algún valor imposible? (referencias.js) Entonces no se usa en los análisis
-    t.sospechosa = typeof valorPosible === 'function' && Object.values(t.valores).some((v) => !valorPosible(t.test, v));
+    t.sospechosa = typeof valorPosible === 'function' && Object.entries(t.valores).some(([k, v]) => !valorPosible(t.test, v, k.split('|')[0]));
   }
   return tomas.sort((a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0);
 }
@@ -369,7 +383,7 @@ function guardarTestsPorSesion(filas) {
 // Test que nombra el objetivo de una sesión
 function testsEnObjetivo(objetivo) {
   const txt = (objetivo ?? '').toLowerCase();
-  if (!/test|cmj|\bsj\b|505|yo-?yo|abalakov|rsa|1rm|n[oó]rdico|sprint \d/.test(txt)) return [];
+  if (!/test|cmj|\bsj\b|505|yo-?yo|abalakov|rsa|1rm|n[oó]rdico|sprint \d|30-15|f-v/.test(txt)) return [];
   const lista = [];
   if (/\bcmj\b/.test(txt)) lista.push('CMJ');
   if (/\bsj\b/.test(txt)) lista.push('SJ');
@@ -382,6 +396,8 @@ function testsEnObjetivo(objetivo) {
   if (/\brsa\b/.test(txt) && /test/.test(txt)) lista.push('RSA 6×30 m');
   if (/1rm/.test(txt)) lista.push('1RM sentadilla');
   if (/test[^.]*n[oó]rdico/.test(txt)) lista.push('Nórdico');
+  if (/30-15/.test(txt)) lista.push('30-15 IFT');
+  if (/f-v|fuerza-velocidad/.test(txt)) lista.push('Perfil F-v sprint');
   return lista;
 }
 
@@ -432,6 +448,9 @@ function pintarTablaApuntar() {
   const def = definicionTest($('apuntar-test').value);
   const idSesion = $('apuntar-sesion').value;
   $('apuntar-ayuda').textContent = [def.explicacion, def.material ? 'Material: ' + def.material + '.' : null].filter(Boolean).join(' ');
+  const herramienta = $('apuntar-herramienta');
+  herramienta.innerHTML = '';
+  if (def.herramienta) herramienta.appendChild(botonHerramienta(def, () => $('dialogo-apuntar').close()));
 
   const columnas = [];
   for (const p of def.parametros) for (const l of def.lados) columnas.push({ p, l });
@@ -498,11 +517,12 @@ function pintarTablaApuntar() {
 // Marca en rojo un valor imposible (referencias.js) y avisa debajo de la tabla
 function revisarValorApuntado(input, def) {
   const v = input.value === '' ? null : Number(input.value.replace(',', '.'));
-  const malo = v != null && !valorPosible(def.nombre, v);
+  const p = input.dataset.parametro;
+  const malo = v != null && !valorPosible(def.nombre, v, p);
   input.classList.toggle('valor-raro', malo);
-  input.title = malo ? `¿Seguro? Lo normal en ${def.nombre} es ${rangoTexto(def.nombre)}` : '';
+  input.title = malo ? `¿Seguro? Lo normal en ${def.nombre} es ${rangoTexto(def.nombre, p)}` : '';
   const malos = $('apuntar-tabla').querySelectorAll('input.valor-raro').length;
-  mensaje('mensaje-apuntar', malos ? `${malos} ${malos === 1 ? 'valor parece' : 'valores parecen'} mal apuntado${malos === 1 ? '' : 's'} (lo normal: ${rangoTexto(def.nombre)}). Revísalo: si lo guardas, no se usará en los análisis.` : '', 'aviso');
+  mensaje('mensaje-apuntar', malos ? `${malos} ${malos === 1 ? 'valor parece' : 'valores parecen'} mal apuntado${malos === 1 ? '' : 's'} (lo normal: ${rangoTexto(def.nombre, p)}). Revísalo: si lo guardas, no se usará en los análisis.` : '', 'aviso');
 }
 
 $('form-apuntar').addEventListener('submit', async (e) => {
@@ -565,7 +585,8 @@ function pintarPorTest(caja) {
   const def = definicionTest(estado.test.abierto ?? estado.test.elegido);
   // Apartado abierto dentro del test (ranking, evolución, antes y después, resultados) o null = portada
   const apartado = estado.test.apartado?.test === def.nombre ? estado.test.apartado.cual : null;
-  const datosApartado = APARTADOS_TEST.find((a) => a.clave === apartado);
+  const apartados = apartadosDe(def);
+  const datosApartado = apartados.find((a) => a.clave === apartado);
 
   // Cabecera: volver, nombre y (solo en la portada del test) el botón para apuntar
   const cab = crear('div', 'cabecera-test');
@@ -591,6 +612,7 @@ function pintarPorTest(caja) {
     apuntar.prepend(icono('ti-plus'));
     apuntar.type = 'button';
     apuntar.addEventListener('click', () => abrirApuntar(def.nombre));
+    if (def.herramienta) cab.appendChild(botonHerramienta(def));
     cab.appendChild(apuntar);
   }
   caja.appendChild(cab);
@@ -665,7 +687,8 @@ function pintarPorTest(caja) {
       antes: cambioMedio != null ? `${conCambio.filter((f) => f.cambio > 0.5).length} de ${conCambio.length} mejoran` : 'Hace falta una 2ª toma',
       tabla: `${filas.length} jugadores`
     };
-    for (const a of APARTADOS_TEST) {
+    for (const a of apartados) {
+      if (a.resumen && typeof window[a.resumen] === 'function') resumen[a.clave] = window[a.resumen](def, filas);
       const b = crear('button', 'acceso-test');
       b.type = 'button';
       const ico = crear('span', 'acceso-test-icono');
@@ -679,6 +702,12 @@ function pintarPorTest(caja) {
       accesos.appendChild(b);
     }
     caja.appendChild(accesos);
+    return;
+  }
+
+  // Apartados propios de un test (p. ej. «Entrenar con la VIFT» o «Fuerza-velocidad»)
+  if (datosApartado?.pintar) {
+    window[datosApartado.pintar](caja, def, filas);
     return;
   }
 
@@ -760,6 +789,19 @@ const APARTADOS_TEST = [
   { clave: 'antes', nombre: 'Antes y después', icono: 'ti-arrows-diff' },
   { clave: 'tabla', nombre: 'Resultados', icono: 'ti-table' }
 ];
+
+// Apartados de un test: los de todos más los suyos propios
+const apartadosDe = (def) => [...APARTADOS_TEST, ...(def.apartadosExtra ?? [])];
+
+// Botón de la herramienta de un test (p. ej. los pitidos del 30-15 IFT).
+// antes: se ejecuta antes de abrirla (p. ej. cerrar la ventana Apuntar)
+function botonHerramienta(def, antes = null) {
+  const b = crear('button', 'boton secundario', ' ' + def.herramienta.texto);
+  b.prepend(icono(def.herramienta.icono));
+  b.type = 'button';
+  b.addEventListener('click', () => { antes?.(); window[def.herramienta.abrir]?.(); });
+  return b;
+}
 
 // Celda «Su edad»: por debajo / en la media / por encima
 function celdaReferencia(c) {
@@ -1040,6 +1082,23 @@ function indicadoresJugador(j) {
       nivel: dec > 8 ? 'alto' : dec > 5 ? 'medio' : 'bien',
       texto: dec > 8 ? 'Pierde mucho de un sprint a otro (más del 8 %, orientativo).' : dec > 5 ? 'Pérdida moderada entre sprints (5-8 %).' : 'Mantiene bien la velocidad entre sprints (menos del 5 %).' });
   }
+  // 30-15 IFT: la VIFT y para qué sirve (ift3015.js)
+  const ift = v('30-15 IFT');
+  if (ift) {
+    lista.push({ clave: 'vift', nombre: 'VIFT (30-15 IFT)', valor: ift.valor, unidad: 'km/h', formato: fmt(ift.valor) + ' km/h',
+      texto: `Con ella se calculan sus intervalos: en un 15-15 al 95 % corre ${Math.round(distanciaVIFT(ift.valor, 15, 95))} m en cada 15 s.` });
+  }
+  // Perfil fuerza-velocidad del sprint (perfil-fv.js)
+  const pfv = perfilFVJugador(j);
+  if (pfv?.f0rel != null) {
+    lista.push({ clave: 'f0', nombre: 'Fuerza horizontal (F0)', valor: pfv.f0rel, unidad: 'N/kg', formato: fmt(pfv.f0rel, 2) + ' N/kg',
+      texto: 'Fuerza máxima que aplica contra el suelo al arrancar (perfil F-v del sprint, Samozino et al., 2016).' });
+    lista.push({ clave: 'v0', nombre: 'Velocidad teórica (V0)', valor: pfv.v0, unidad: 'm/s', formato: fmt(pfv.v0, 2) + ' m/s',
+      texto: 'Velocidad a la que llegaría si no tuviera que vencer ninguna resistencia (perfil F-v del sprint).' });
+    lista.push({ clave: 'pmax', nombre: 'Potencia máxima del sprint', valor: pfv.pmaxRel, unidad: 'W/kg', formato: fmt(pfv.pmaxRel, 1) + ' W/kg',
+      texto: 'Potencia horizontal máxima: F0 × V0 / 4 (perfil F-v del sprint).' });
+  }
+
   // Asimetrías derecha / izquierda (505 y nórdico)
   for (const [test, nombre] of [['505', 'Asimetría en el 505'], ['Nórdico', 'Asimetría en el nórdico']]) {
     const [d, i] = lados(test);
@@ -1071,6 +1130,9 @@ function indicadoresSimples(j) {
   if (v('505') != null && v('Sprint 10 m') != null) out.deficit = v('505') - v('Sprint 10 m');
   if (v('Sprint 10 m') != null && v('Sprint 30 m') > v('Sprint 10 m')) out.vmax = 20 / (v('Sprint 30 m') - v('Sprint 10 m')) * 3.6;
   if (v('Yo-Yo IR1') != null) out.vo2 = v('Yo-Yo IR1') * 0.0084 + 36.4;
+  if (v('30-15 IFT') != null) out.vift = v('30-15 IFT');
+  const pfv = perfilFVJugador(j);
+  if (pfv?.f0rel != null) { out.f0 = pfv.f0rel; out.v0 = pfv.v0; out.pmax = pfv.pmaxRel; }
   return out;
 }
 
@@ -1103,7 +1165,9 @@ const EJERCICIOS_POR_DEBILIDAD = {
   'Yo-Yo IR1': ['HIIT 4×4′', 'Intermitente 15-15', 'Juego reducido 4c4'],
   'RSA 6×30 m': ['Sprint repetido (RSA)', 'Intermitente 15-15'],
   '1RM sentadilla': ['Sentadilla', 'Peso muerto rumano'],
-  'Nórdico': ['Nórdico de isquiotibiales', 'Peso muerto rumano']
+  'Nórdico': ['Nórdico de isquiotibiales', 'Peso muerto rumano'],
+  '30-15 IFT': ['Intermitente 15-15', 'HIIT 4×4′', 'Juego reducido 4c4'],
+  'Perfil F-v sprint': ['Aceleraciones', 'Arrastre de trineo pesado', 'Sprint lanzado']
 };
 
 function recomendaciones(j) {
@@ -1127,6 +1191,8 @@ function recomendaciones(j) {
     if (ind.clave === 'fuerza_rel') recs.push({ motivo: 'Fuerza máxima baja para su peso', ejercicios: ['Sentadilla', 'Peso muerto rumano'] });
     if (ind.clave === 'vo2') recs.push({ motivo: 'Resistencia aeróbica por debajo del equipo', ejercicios: ['HIIT 4×4′', 'Intermitente 15-15'] });
     if (ind.clave === 'rsa') recs.push({ motivo: ind.valor > 8 ? 'Mucha fatiga entre sprints' : 'Pierde algo de velocidad entre sprints', ejercicios: ['Sprint repetido (RSA)', 'Intermitente 15-15'] });
+    if (ind.clave === 'f0') recs.push({ motivo: 'Poca fuerza horizontal al arrancar (F0)', ejercicios: ['Arrastre de trineo pesado', 'Aceleraciones', 'Hip thrust'] });
+    if (ind.clave === 'v0') recs.push({ motivo: 'Poca velocidad máxima (V0)', ejercicios: ['Sprint lanzado', 'Sprint con ayuda (cuesta abajo)'] });
     if (ind.clave === 'asim_505') recs.push({ motivo: `Asimetría en el 505 (pierna ${ind.ladoDebil})`, ejercicios: ['Zancada búlgara', 'Cambio de dirección 505'] });
     if (ind.clave === 'asim_Nórdico') recs.push({ motivo: `Asimetría en isquios (pierna ${ind.ladoDebil})`, ejercicios: ['Nórdico de isquiotibiales', 'Peso muerto rumano'] });
   }
@@ -1322,6 +1388,10 @@ function contenidoFicha(j, paraImprimir) {
     t.appendChild(rejilla);
     cont.appendChild(t);
   }
+
+  // Perfil fuerza-velocidad del sprint (perfil-fv.js), si tiene
+  const fv = bloqueFVJugador(j, paraImprimir);
+  if (fv) cont.appendChild(fv);
 
   // Ejercicios recomendados
   const recs = recomendaciones(j);

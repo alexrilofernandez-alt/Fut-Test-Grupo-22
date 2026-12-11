@@ -87,6 +87,20 @@ jugador en cada sesión.
   pasa la línea); tiempo = fotogramas ÷ fps y se usa el mejor (el menor). Cada modo está en
   `MODOS_VIDEO`. Y el 505 (móvil en la línea de 5 m: «Ida» y «Vuelta»; un botón por cada pie de giro).
 - En la pantalla de un test solo hay un «Apuntar» (el de arriba de la pestaña se esconde).
+- Test que sirven para programar (11/12/2026). En la `BATERIA` de `test.js` un test puede tener
+  `principal` (qué parámetro es el valor principal), `herramienta` (un botón propio, p. ej. los
+  pitidos) y `apartadosExtra` (pantallas propias dentro del test; `pintar` y `resumen` son nombres
+  de funciones globales). Rangos posibles por parámetro en `RANGOS_POSIBLES` (`rangoPosible()`).
+  - `ift3015.js`: **30-15 IFT** (Buchheit 2008). Pitidos con Web Audio (8 km/h + 0,5 por etapa,
+    30 s + 15 s, pitido cada 20 m; voz opcional), botón «Fuera» por jugador (VIFT = última etapa
+    completa) y «Pasar a Apuntar». Apartado «Entrenar con la VIFT» (metros por jugador y grupos
+    según formato 15-15, 30-30… y % de la VIFT) y, en Sesiones, al abrir un intermitente («… 15-15»)
+    salen los metros de cada jugador (solo usa un % si pone «% VIFT»; si no, 95 %).
+  - `perfil-fv.js`: **Perfil F-v sprint** (parciales 5, 10, 20 y 30 m; método de Samozino 2016):
+    ajusta Vmax y τ, calcula F0, V0, Pmax, RF y DRF con el peso y la altura del jugador, y dice si
+    le falta fuerza o velocidad comparando F0 y V0 con el equipo (Morin y Samozino 2016). Apartado
+    «Fuerza-velocidad» (mapa F0 × V0 y tabla) y bloque en la ficha del jugador.
+  - Ninguno cambia las tablas: son resultados normales en `resultado` (parámetros `vift`, `t5`…).
 - `referencias.js`: valores de referencia por categoría (cadete <17, juvenil 17-19, senior por la
   edad del jugador), umbrales de riesgo (nórdico 279/337 N, asimetría 15 %, A:C 1,3/1,5, Hooper 20,
   lesión en 12 meses) y rangos posibles de cada test, todo con su fuente (`FUENTES`). Un valor fuera

@@ -363,13 +363,18 @@ function tarjetaFuentes() {
 // ---------------------------------------------------------------------
 // Ayudas
 // ---------------------------------------------------------------------
-function rangoTexto(nombreTest) {
-  const r = RANGOS_POSIBLES[nombreTest];
+function rangoTexto(nombreTest, parametro) {
   const def = definicionTest(nombreTest);
+  const todos = RANGOS_POSIBLES[nombreTest];
+  // Test con un rango por parámetro y sin parámetro elegido: todos («5 m 0,85-1,80 s; 10 m …»)
+  if (todos && !Array.isArray(todos) && !parametro) {
+    return Object.entries(todos).map(([p, r]) => `${NOMBRES_PARAMETRO[p] ?? p} ${formatoValor(r[0], def)}-${formatoValor(r[1], def)} ${def.unidad}`.trim()).join('; ');
+  }
+  const r = rangoPosible(nombreTest, parametro);
   return r ? `${formatoValor(r[0], def)}-${formatoValor(r[1], def)} ${def.unidad}`.trim() : '';
 }
 function valoresRaros(toma) {
-  return Object.values(toma.valores).filter((v) => !valorPosible(toma.test, v));
+  return Object.entries(toma.valores).filter(([k, v]) => !valorPosible(toma.test, v, k.split('|')[0])).map(([, v]) => v);
 }
 // Última toma sospechosa de un jugador en un test (o null)
 function tomaRaraUltima(nombreTest, dni) {

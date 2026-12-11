@@ -518,6 +518,7 @@
           <select id="apuntar-sesion" required></select>
         </label>
       </div>
+      <div id="apuntar-herramienta" class="apuntar-herramienta"></div>
       <div id="apuntar-tabla" class="apuntar-tabla"></div>
       <p class="mensaje" id="mensaje-apuntar"></p>
       <div class="dialogo-acciones">
@@ -928,6 +929,29 @@
     </form>
   </dialog>
 
+  <!-- 30-15 IFT: pitidos dentro de la app y quién se retira (ift3015.js) -->
+  <dialog id="dialogo-3015" class="dialogo ancho">
+   <div class="dialogo-contenido">
+    <div class="dialogo-cabecera">
+      <h2><i class="ti ti-volume" aria-hidden="true"></i> 30-15 IFT <button type="button" class="boton-info" data-info="ayuda-3015" aria-label="Cómo se hace el 30-15 IFT"><i class="ti ti-info-circle" aria-hidden="true"></i></button></h2>
+      <button type="button" class="cerrar" id="ift-cerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <p class="info-texto" id="ayuda-3015" hidden>Campo de 40 m con una zona de 3 m en cada extremo y otra en el centro. Cada etapa son 30 s de carrera de ida y vuelta y 15 s de recuperación andando hasta la línea más cercana. Empieza a 8 km/h y sube 0,5 km/h por etapa. Suena un pitido cada 20 m: en ese momento el jugador tiene que estar en una zona. Cuando un jugador no llega a la zona en 3 pitidos seguidos (o se para), pulsa «Fuera»: se le apunta la velocidad de la última etapa completa (VIFT). Protocolo de Buchheit (2008), versión de la app sin la corrección por los giros: compara siempre con tomas hechas con la app.</p>
+    <div id="ift-marcador" class="ift-marcador"></div>
+    <div class="ift-controles">
+      <button type="button" class="boton" id="ift-empezar"><i class="ti ti-player-play" aria-hidden="true"></i> Empezar</button>
+      <button type="button" class="boton secundario" id="ift-pausa" hidden><i class="ti ti-player-pause" aria-hidden="true"></i> Pausa</button>
+      <button type="button" class="boton secundario" id="ift-terminar" hidden><i class="ti ti-player-stop" aria-hidden="true"></i> Terminar</button>
+      <label class="ift-voz"><input type="checkbox" id="ift-voz" checked> Voz</label>
+    </div>
+    <div id="ift-jugadores" class="ift-jugadores"></div>
+    <div class="dialogo-acciones">
+      <span class="hueco"></span>
+      <button type="button" class="boton" id="ift-apuntar" disabled><i class="ti ti-arrow-right" aria-hidden="true"></i> Pasar a Apuntar</button>
+    </div>
+   </div>
+  </dialog>
+
   <!-- Añadir ejercicio: repositorio con buscador (app.js) -->
   <dialog id="dialogo-repositorio" class="dialogo ancho">
     <div class="dialogo-contenido">
@@ -1024,6 +1048,8 @@
   <script src="animaciones.js"></script>
   <script src="referencias.js"></script>
   <script src="test.js"></script>
+  <script src="ift3015.js"></script>
+  <script src="perfil-fv.js"></script>
   <script src="video-salto.js"></script>
   <script src="riesgo.js"></script>
   <script src="lesiones.js"></script>
