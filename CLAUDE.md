@@ -180,6 +180,11 @@ const db = window.supabase.createClient(
 ```
 
 La **secret key** NO se apunta aquí ni en ningún otro sitio del repositorio.
+
+- **Supabase despierto** (17/12/2026): el plan gratuito pausa el proyecto tras 7 días sin
+  actividad (al entrar sale un error 526 hasta que arranca). La tarea de GitHub
+  `.github/workflows/mantener-supabase-despierto.yml` hace cada 3 días una consulta de solo
+  lectura a `test` con la publishable key. No cambia tablas. Se lanza a mano en Actions → «Run workflow».
 - Las migraciones SQL están en `supabase/migraciones/` y se numeran en orden
   (`000_...`, `001_...`, `002_...`). Una migración ya aplicada no se edita: los
   cambios van en una migración nueva.

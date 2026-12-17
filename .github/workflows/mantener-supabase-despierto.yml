@@ -1,0 +1,44 @@
+# Mantener Supabase despierto
+#
+# Supabase pausa los proyectos del plan gratuito si su base de datos no tiene
+# actividad durante 7 días. Cuando eso pasa, la app deja de dejar entrar
+# (error 526 al pulsar «Entrar») hasta que el proyecto vuelve a arrancar.
+#
+# Esta tarea la ejecuta GitHub sola cada 3 días: hace una consulta de solo
+# lectura al catálogo de test con la publishable key (la misma clave pública
+# que usa la página). No escribe nada ni cambia ninguna tabla.
+# También se puede lanzar a mano desde la pestaña «Actions» → «Run workflow».
+
+name: Mantener Supabase despierto
+
+on:
+  schedule:
+    - cron: "17 7 */3 * *" # cada 3 días a las 07:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  despertar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consulta de solo lectura a Supabase
+        env:
+          SUPABASE_URL: https://zvgqkhwbwewmsgueramu.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_gveFQF3Uw3biwSR5XVy-oA_lyjIsjJd
+        run: |
+          # Hasta 3 intentos: si el proyecto estaba dormido, tarda un poco en arrancar.
+          for intento in 1 2 3; do
+            codigo=$(curl -sS -o respuesta.json -w "%{http_code}" \
+              "$SUPABASE_URL/rest/v1/test?select=nombre_test&limit=1" \
+              -H "apikey: $SUPABASE_PUBLISHABLE_KEY" || echo "000")
+            echo "Intento $intento: código $codigo"
+            if [ "$codigo" = "200" ]; then
+              echo "Supabase está despierto."
+              exit 0
+            fi
+            sleep 60
+          done
+          echo "Supabase no respondió bien. Revisa el proyecto en el panel de Supabase."
+          exit 1
