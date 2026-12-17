@@ -34,7 +34,11 @@ jobs:
               "$SUPABASE_URL/rest/v1/test?select=nombre_test&limit=1" \
               -H "apikey: $SUPABASE_PUBLISHABLE_KEY" || echo "000")
             echo "Intento $intento: código $codigo"
-            if [ "$codigo" = "200" ]; then
+            cat respuesta.json 2>/dev/null; echo
+            # 200 = datos. 401 con el código 42501 = la base de datos ha contestado
+            # «sin permiso» (sin iniciar sesión no se pueden leer las tablas). En los
+            # dos casos la consulta ha llegado a PostgreSQL, que es lo que cuenta como actividad.
+            if [ "$codigo" = "200" ] || grep -q '"42501"' respuesta.json 2>/dev/null; then
               echo "Supabase está despierto."
               exit 0
             fi
