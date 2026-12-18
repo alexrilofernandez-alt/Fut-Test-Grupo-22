@@ -885,3 +885,38 @@ body:is(.modo-jugador, .login-jugador) .informe-imprimir .informe-pie {
   color: #2b804b !important;
 }
 }
+
+body:is(.modo-jugador, .login-jugador) .plan-parte {
+  background: rgba(6, 26, 13, .3);
+  border: 1px solid rgba(68, 212, 91, .14);
+}
+
+body:is(.modo-jugador, .login-jugador) .plan-parte-icono {
+  background: rgba(6, 26, 13, .55);
+}
+
+body:is(.modo-jugador, .login-jugador) .plan-parte-dato {
+  color: #c4f9ce;
+}
+
+body:is(.modo-jugador, .login-jugador) .plan-ejercicio {
+  background: rgba(10, 45, 21, .7);
+  border: 1px solid rgba(68, 212, 91, .16);
+}
+
+body:is(.modo-jugador, .login-jugador) .plan-ejercicio:hover {
+  background: rgba(15, 64, 31, .85);
+}
+
+body:is(.modo-jugador, .login-jugador) .plan-dibujo {
+  background: rgba(6, 26, 13, .55);
+}
+
+body:is(.modo-jugador, .login-jugador) .plan-dibujo.sin-dibujo {
+  background: radial-gradient(circle at 50% 55%, rgba(50, 171, 42, .16), rgba(6, 26, 13, .55) 70%);
+}
+
+body:is(.modo-jugador, .login-jugador) .plan-num {
+  background: rgba(6, 26, 13, .8);
+  border: 1px solid rgba(68, 212, 91, .3);
+}

@@ -713,12 +713,61 @@ const LINEAS_CAMPO = `
   <path d="M492 150 A 52 52 0 0 0 492 230"/>
 </svg>`;
 
+// Plan de la sesión de Inicio: una fila por parte (calentamiento, principal,
+// vuelta a la calma) con una tarjeta por ejercicio: su dibujo (o el icono de
+// su tipo si no tiene), número de orden, nombre y dato corto. Si la sesión no
+// está dividida en partes, salen todos juntos sin cabeceras.
+function planSesionInicio(tareas, alPulsar) {
+  const caja = crear('div', 'hoy-sesion');
+  const usadas = new Set(tareas.map(parteDe));
+  const conPartes = usadas.size > 1 || !usadas.has('principal');
+  let n = 0;
+  for (const [clave, nombre, ic] of PARTES_SESION) {
+    const deParte = tareas.filter((t) => parteDe(t) === clave);
+    if (!deParte.length) continue;
+    const parte = crear('section', 'hoy-parte ' + (conPartes ? clave : 'sin-partes'));
+    if (conPartes) {
+      const cab = crear('h4', 'hoy-parte-cabecera');
+      const circulo = crear('span', 'hoy-parte-icono');
+      circulo.appendChild(icono(ic));
+      cab.append(circulo, crear('span', 'hoy-parte-nombre', nombre));
+      const min = minutosDe(deParte);
+      cab.appendChild(crear('span', 'hoy-parte-dato',
+        `${deParte.length} ${deParte.length === 1 ? 'ejercicio' : 'ejercicios'}${min ? ' · ' + min + '′' : ''}`));
+      parte.appendChild(cab);
+    }
+    const fila = crear('div', 'hoy-ejercicios');
+    for (const t of deParte) {
+      n++;
+      const b = crear('button', 'hoy-ejercicio ' + t.tipo);
+      b.type = 'button';
+      b.title = `${TIPOS_TAREA[t.tipo].nombre}: ${resumenTarea(t)}`;
+      const dibujo = crear('span', 'hoy-dibujo');
+      const mini = miniaturaEjercicio(t.tipo, t.nombre_tarea);
+      if (mini) dibujo.appendChild(mini);
+      else { dibujo.classList.add('sin-dibujo'); dibujo.appendChild(icono(ICONOS_TAREA[t.tipo])); }
+      dibujo.appendChild(crear('span', 'hoy-num', n));
+      const texto = crear('span', 'hoy-texto');
+      texto.appendChild(crear('span', 'hoy-nombre', t.nombre_tarea));
+      const pie = crear('span', 'hoy-dato');
+      pie.append(crear('span', 'punto ' + t.tipo), document.createTextNode(' ' + (datoCorto(t) || TIPOS_TAREA[t.tipo].nombre)));
+      texto.appendChild(pie);
+      b.append(dibujo, texto);
+      b.addEventListener('click', alPulsar);
+      fila.appendChild(b);
+    }
+    parte.appendChild(fila);
+    caja.appendChild(parte);
+  }
+  return caja;
+}
+
 // La sesión de hoy (o la próxima), en grande: cuándo es, título, test si
 // los hay, tareas plegadas y dos botones. Lo demás está en «Editar» y en
 // la pestaña Sesión.
 function pintarProximaSesion(s) {
   const caja = $('proxima-sesion');
-  caja.innerHTML = LINEAS_CAMPO;
+  caja.innerHTML = '';
   caja.classList.toggle('vacia', !s);
 
   if (!s) {
@@ -757,29 +806,11 @@ function pintarProximaSesion(s) {
   const titulo = crear('h3', 'proxima-titulo', s.objetivo || 'Sesión sin título');
   const bloqueTest = bloqueTestsSesion(s);
 
-  // Tareas: un icono grande por tipo con cuántas hay (el detalle, al abrir el día)
+  // Ejercicios: el plan de la sesión por partes, con el dibujo de cada uno
   const tareas = tareasDeSesion(s);
   const cuerpo = crear('div', 'proxima-tareas');
-  if (tareas.length) {
-    cuerpo.appendChild(fichasTareas(s, () => abrirSesionDia(s.fecha)));
-    // Miniaturas del dibujo de cada ejercicio (los que tienen dibujo), en orden
-    const conDibujo = ordenarTareas(tareas).map((t) => [t, miniaturaEjercicio(t.tipo, t.nombre_tarea)]).filter(([, m]) => m);
-    if (conDibujo.length) {
-      const tira = crear('div', 'minis-sesion');
-      for (const [t, mini] of conDibujo.slice(0, 6)) {
-        const b = crear('button', 'mini-sesion');
-        b.type = 'button';
-        b.title = resumenTarea(t);
-        b.append(mini, crear('span', 'mini-sesion-nombre', t.nombre_tarea));
-        b.addEventListener('click', () => abrirSesionDia(s.fecha));
-        tira.appendChild(b);
-      }
-      if (conDibujo.length > 6) tira.appendChild(crear('span', 'mini-sesion-mas', `+${conDibujo.length - 6}`));
-      cuerpo.appendChild(tira);
-    }
-  } else {
-    cuerpo.appendChild(crear('p', 'ayuda', 'Sin ejercicios'));
-  }
+  if (tareas.length) cuerpo.appendChild(planSesionInicio(tareas, () => abrirSesionDia(s.fecha)));
+  else cuerpo.appendChild(crear('p', 'ayuda', 'Sin ejercicios'));
   // Datos rápidos con iconos
   const datos = crear('div', 'datos-sesion');
   const dato = (ic, texto) => { const d = crear('span'); d.append(icono(ic), document.createTextNode(' ' + texto)); return d; };

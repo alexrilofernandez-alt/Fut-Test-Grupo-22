@@ -2656,3 +2656,77 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 @media (max-width: 600px) { .repo-partes span { font-size: .74rem; padding: .45rem .2rem; } .repo-partes span .ti { display: none; } }
 .sesiones-del-dia .sesion-meta { font-size: .8rem; color: var(--texto-suave); }
 .botones-sesion .boton.fantasma { display: inline-flex; align-items: center; gap: .3rem; }
+
+/* =====================================================================
+   INICIO (18/12/2026): la sesión de hoy como un plan por partes
+   Una fila por parte (calentamiento, principal, vuelta a la calma) con
+   una tarjeta por ejercicio: dibujo arriba, número, nombre y dato.
+   Sin partes: todos juntos. Ya no hay líneas de campo detrás.
+   ===================================================================== */
+.hoy-sesion { display: grid; gap: .7rem; }
+.hoy-parte {
+  --color-parte: var(--celeste);
+  display: grid; gap: .5rem; padding: .6rem .65rem .7rem; border-radius: 16px;
+  background: rgba(4, 11, 28, .3); border: 1px solid rgba(147, 197, 253, .14);
+  border-left: 3px solid var(--color-parte);
+}
+.hoy-parte.calentamiento { --color-parte: #fb923c; }
+.hoy-parte.vuelta_calma { --color-parte: #34d399; }
+.hoy-parte.sin-partes { padding: 0; background: none; border: 0; }
+.hoy-parte-cabecera { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .92rem; font-weight: 800; color: var(--texto-fuerte); }
+.hoy-parte-icono {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; flex: none;
+  color: var(--color-parte); background: rgba(4, 11, 28, .55); border: 1px solid var(--color-parte); font-size: 1.05rem;
+}
+.hoy-parte-dato { margin-left: auto; font-size: .76rem; font-weight: 600; color: #bfdbfe; white-space: nowrap; }
+
+.hoy-ejercicios { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: .5rem; }
+.hoy-ejercicio {
+  --c-tipo: var(--celeste);
+  font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 0; min-width: 0;
+  display: grid; grid-template-rows: auto 1fr; overflow: hidden; border-radius: 12px;
+  background: rgba(7, 20, 48, .7); border: 1px solid rgba(147, 197, 253, .16);
+  transition: transform .15s, border-color .15s, background .15s;
+}
+.hoy-ejercicio:hover { transform: translateY(-2px); border-color: var(--c-tipo); background: rgba(11, 29, 68, .85); }
+.hoy-ejercicio:focus-visible { outline: 2px solid var(--celeste); outline-offset: 2px; }
+.hoy-ejercicio.fuerza { --c-tipo: var(--c-fuerza); }
+.hoy-ejercicio.resistencia { --c-tipo: var(--c-resistencia); }
+.hoy-ejercicio.salto { --c-tipo: var(--c-salto); }
+.hoy-ejercicio.cambio_direccion { --c-tipo: var(--c-cambio_direccion); }
+.hoy-ejercicio.sprint { --c-tipo: var(--c-sprint); }
+.hoy-ejercicio.tecnico_tactica { --c-tipo: var(--c-tecnico_tactica); }
+
+.hoy-dibujo {
+  position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10;
+  background: rgba(4, 11, 28, .55); border-bottom: 3px solid var(--c-tipo);
+}
+.hoy-dibujo .mini-ejercicio { width: 100%; height: 100%; border: 0; border-radius: 0; background: none; }
+.hoy-dibujo.sin-dibujo { background: radial-gradient(circle at 50% 55%, rgba(56, 189, 248, .16), rgba(4, 11, 28, .55) 70%); }
+.hoy-dibujo.sin-dibujo > .ti { font-size: 2.3rem; color: var(--c-tipo); }
+.hoy-num {
+  position: absolute; top: .35rem; left: .35rem; display: grid; place-items: center;
+  min-width: 22px; height: 22px; padding: 0 .3rem; border-radius: 999px;
+  font-size: .72rem; font-weight: 800; color: var(--texto-fuerte);
+  background: rgba(4, 11, 28, .8); border: 1px solid rgba(147, 197, 253, .3);
+}
+.hoy-texto { display: grid; gap: .2rem; align-content: start; padding: .45rem .6rem .55rem; }
+.hoy-nombre {
+  font-size: .84rem; font-weight: 700; line-height: 1.2; color: var(--texto-fuerte);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.hoy-dato { display: flex; align-items: center; gap: .35rem; font-size: .74rem; color: var(--texto-suave); white-space: nowrap; overflow: hidden; }
+.hoy-dato .punto { width: 7px; height: 7px; box-shadow: none; }
+
+/* Móvil: cada parte es una fila que se desliza hacia el lado */
+@media (max-width: 600px) {
+  .hoy-parte { padding: .55rem 0 .6rem .55rem; }
+  .hoy-parte-cabecera { padding-right: .6rem; font-size: .88rem; }
+  .hoy-ejercicios {
+    display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    padding-right: .6rem; gap: .45rem;
+  }
+  .hoy-ejercicios::-webkit-scrollbar { display: none; }
+  .hoy-ejercicio { flex: 0 0 42%; scroll-snap-align: start; }
+  .hoy-parte.sin-partes .hoy-ejercicios { margin-right: -1.1rem; padding-right: 1.1rem; }
+}
