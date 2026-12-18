@@ -94,7 +94,7 @@ function posturaCiclo(nombre, tiempo) {
 const ANIMACIONES_EJERCICIOS = {
   // ---------- Fuerza ----------
   'Sentadilla': {
-    x: 'tobilloc', en: [110, 0], objetos: [['barra', 'hombro']],
+    x: 'tobilloc', en: [110, 0], objetos: [['barra', 'hombro', -5, 1]],
     cuadros: [
       { d: 0.5, t: 3, m: [0, 0], r: [0, 0], b: [-35, -32], a: [150, 152] },
       { d: 1.1, t: 3, m: [0, 0], r: [0, 0], b: [-35, -32], a: [150, 152] },
@@ -131,12 +131,13 @@ const ANIMACIONES_EJERCICIOS = {
     ]
   },
   'Zancada búlgara': {
-    x: 'tobilloc', en: [130, 0], objetos: [['banco', 30, 138, 44], ['mancuerna', 'manoc']],
+    // Pie de atrás apoyado (empeine) en el banco y quieto; la cadera baja hasta casi tocar con la rodilla
+    x: 'tobilloc', en: [130, 0], objetos: [['banco', 34, 138, 50], ['mancuerna', 'manoc']],
     cuadros: [
-      { d: 0.5, t: 6, m: [14, -28], r: [-4, -112], p: [90, -160], b: [2, 0], a: [2, 0] },
-      { d: 1.0, t: 6, m: [14, -28], r: [-4, -112], p: [90, -160], b: [2, 0], a: [2, 0] },
-      { d: 0.4, t: 14, m: [74, -6], r: [-14, -98], p: [90, -150], b: [4, 2], a: [4, 2] },
-      { d: 1.0, t: 14, m: [74, -6], r: [-14, -98], p: [90, -150], b: [4, 2], a: [4, 2] }
+      { d: 0.5, t: 6, m: [14, -34], r: [-4, -103], p: [90, -95], b: [2, 0], a: [2, 0] },
+      { d: 1.0, t: 6, m: [14, -34], r: [-4, -103], p: [90, -95], b: [2, 0], a: [2, 0] },
+      { d: 0.4, t: 14, m: [74, -38], r: [-14, -162], p: [90, -95], b: [4, 2], a: [4, 2] },
+      { d: 1.0, t: 14, m: [74, -38], r: [-14, -162], p: [90, -95], b: [4, 2], a: [4, 2] }
     ]
   },
   'Copenhague de aductores': {
@@ -328,88 +329,224 @@ const nodo = (nombre, attrs = {}) => { const e = document.createElementNS(NS_ANI
 const linea = (pts) => pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
 // Vector de longitud 1 de a hacia b
 const unitario = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
-// Segmentos con volumen: una cadena de puntos con su grosor en cada uno.
-// Se dibuja un trapecio entre cada par de puntos y un círculo en cada punto
-// (articulaciones redondas). Los elementos se crean la primera vez.
-function pintarSegmentos(g, puntos, radios) {
-  if (!g.childNodes.length) {
-    for (let i = 0; i < puntos.length - 1; i++) g.appendChild(nodo('path'));
-    for (let i = 0; i < puntos.length; i++) g.appendChild(nodo('circle'));
-  }
-  const f = (v) => v.toFixed(1);
-  for (let i = 0; i < puntos.length - 1; i++) {
-    const [a, b2, r1, r2] = [puntos[i], puntos[i + 1], radios[i], radios[i + 1]];
-    const [ux, uy] = unitario(a, b2);
-    const nx = -uy, ny = ux;
-    g.childNodes[i].setAttribute('d', `M${f(a[0] + nx * r1)} ${f(a[1] + ny * r1)}L${f(b2[0] + nx * r2)} ${f(b2[1] + ny * r2)}L${f(b2[0] - nx * r2)} ${f(b2[1] - ny * r2)}L${f(a[0] - nx * r1)} ${f(a[1] - ny * r1)}Z`);
-  }
-  puntos.forEach((pt, i) => {
-    const c = g.childNodes[puntos.length - 1 + i];
-    c.setAttribute('cx', f(pt[0])); c.setAttribute('cy', f(pt[1])); c.setAttribute('r', radios[i]);
-  });
+// ---------------------------------------------------------------------
+// 4b. EL FUTBOLISTA (dibujo realista, 18/12/2026)
+// Cada parte del cuerpo es una silueta suave con su forma de músculo:
+// un «perfil» dice, a lo largo del hueso (s de 0 a 1), cuánto sobresale
+// por delante (ant) y por detrás (post). Así el gemelo abulta por detrás,
+// el cuádriceps por delante, el glúteo atrás y el pecho delante.
+// Encima va la equipación (camiseta, pantalón, medias y botas), una luz
+// en la cara de delante de cada músculo y un contorno oscuro.
+// Las posturas de cada ejercicio no cambian: solo cómo se dibujan.
+// ---------------------------------------------------------------------
+const PERFILES = {
+  muslo:     [[0, 6.6, 7.6], [0.3, 7.4, 6.8], [0.65, 6.0, 5.4], [1, 4.5, 4.4]],
+  pierna:    [[0, 4.4, 4.5], [0.18, 3.8, 5.9], [0.42, 3.4, 5.2], [0.78, 2.7, 2.9], [1, 2.5, 2.6]],
+  brazo:     [[0, 4.9, 5.2], [0.28, 4.7, 4.4], [0.62, 3.8, 3.7], [1, 3.0, 3.0]],
+  antebrazo: [[0, 3.1, 3.1], [0.26, 3.7, 3.4], [0.78, 2.4, 2.4], [1, 2.1, 2.1]],
+  // Tronco de la cadera (0) al hombro (1): glúteo y espalda detrás, tripa y pecho delante
+  tronco:    [[-0.06, 6.2, 9.0], [0.1, 6.9, 9.6], [0.32, 7.0, 6.6], [0.58, 8.4, 7.6], [0.8, 9.5, 8.6], [0.95, 8.0, 8.0], [1.06, 5.0, 6.6]],
+  cuello:    [[0, 3.4, 3.8], [1, 3.1, 3.3]]
+};
+
+// Recorta un perfil entre s0 y s1 (para la manga, el pantalón o la media)
+// y lo engorda «mas» (la tela va por encima de la piel)
+function trozoPerfil(perfil, s0, s1, mas = 0) {
+  const valor = (s) => {
+    let k = 0;
+    while (k < perfil.length - 2 && s > perfil[k + 1][0]) k++;
+    const [sa, a1, p1] = perfil[k], [sb, a2, p2] = perfil[k + 1];
+    const f = Math.max(0, Math.min(1, (s - sa) / ((sb - sa) || 1)));
+    return [s, a1 + (a2 - a1) * f + mas, p1 + (p2 - p1) * f + mas];
+  };
+  const dentro = perfil.filter(([s]) => s > s0 && s < s1).map(([s, a, p]) => [s, a + mas, p + mas]);
+  return [valor(s0), ...dentro, valor(s1)];
 }
 
+// Curva cerrada y suave que pasa por todos los puntos (Catmull-Rom → Bézier)
+function curvaCerrada(pts) {
+  const n = pts.length, f = (v) => v.toFixed(1);
+  let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    d += `C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+  }
+  return d + 'Z';
+}
+
+// Silueta de un músculo entre a y b. «delante» es el lado de delante del
+// cuerpo (+1 normal; -1 en el tronco, que va hacia arriba). cap: extremos redondos.
+function silueta(a, b, perfil, delante, cap = true) {
+  const [ux, uy] = unitario(a, b), l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [nx, ny] = [delante * uy, -delante * ux];   // normal hacia delante
+  const en = (s, d) => [a[0] + ux * l * s + nx * d, a[1] + uy * l * s + ny * d];
+  const frente = perfil.map(([s, ant]) => en(s, ant));
+  const detras = perfil.map(([s, , post]) => en(s, -post)).reverse();
+  const pts = [...frente];
+  if (cap) { const [s1, a1, p1] = perfil.at(-1); pts.push(en(s1 + Math.min(a1, p1) * 0.75 / l, (a1 - p1) / 2)); }
+  pts.push(...detras);
+  if (cap) { const [s0, a0, p0] = perfil[0]; pts.push(en(s0 - Math.min(a0, p0) * 0.75 / l, (a0 - p0) / 2)); }
+  return curvaCerrada(pts);
+}
+// Brillo: una franja estrecha en la cara de delante del músculo
+function brillo(a, b, perfil, delante) {
+  return silueta(a, b, perfil.map(([s, ant]) => [s, ant * 0.82, -ant * 0.28]), delante, false);
+}
+
+// La bota (vista de lado): talón, empeine, puntera y suela con tacos
+function bota(tobillo, punta, mira) {
+  const [ux, uy] = unitario(tobillo, punta);
+  const [dx, dy] = [-mira * uy * 1, mira * ux];   // hacia la suela
+  const p = (base, u, d) => [base[0] + ux * u + dx * d, base[1] + uy * u + dy * d];
+  const cuerpo = curvaCerrada([p(tobillo, -2.6, -3.4), p(tobillo, 2.8, -3.0), p(punta, -1.5, -1.6), p(punta, 1.6, 0.2),
+    p(punta, 1.2, 2.6), p(tobillo, -1, 3.4), p(tobillo, -4.4, 2.9), p(tobillo, -4.6, -0.4)]);
+  const suela = curvaCerrada([p(tobillo, -4.6, 2.6), p(punta, 1.8, 1.6), p(punta, 1.4, 3.3), p(tobillo, -4.4, 3.8)]);
+  return { cuerpo, suela };
+}
+
+// La cabeza de perfil, en su sitio: dibujada mirando a la derecha con el
+// centro en 0,0 y luego girada y, si corre hacia la izquierda, volteada
+const CABEZA = {
+  cara: 'M-7.6-2.2C-8.6-7.6-4.6-10.4 0-10.3C4.6-10.2 7.4-7.6 7.6-3.4L7.7-2.2L9.9 1.1C10.3 1.7 9.9 2.1 9.2 2.2L7.9 2.4' +
+        'L8.3 3.4L7.7 4.1L8 5C8.1 6.6 7.1 7.6 5.4 7.9C3.6 8.1 2 8.6 0.6 9.6L-3.6 9.4C-6.4 7.4-7.4 2.4-7.6-2.2Z',
+  pelo: 'M-7.9-1.2C-9.2-7.2-5.6-11.4 0.2-11.3C4.4-11.2 7.8-9.2 8.2-5.2C6.6-6.6 4.2-6.8 2.2-6.3C0.6-4.6-1.2-3.4-2.4-1.4' +
+        'C-3.4 0.6-4.4 2.6-5.6 4.2C-7.2 2.8-7.8 1-7.9-1.2Z',
+  oreja: 'M-1.6-1.6C0-2.4 1.4-1.2 1-0.2C0.6 1 1.2 2.2 0 2.6C-1.4 3-2.4 1.4-2.2 0.4C-2.1-0.6-2.2-1.2-1.6-1.6Z',
+  ceja: 'M4.4-4.3L7.1-4.1'
+};
+
+let numAnim = 0;
 function animacionMuneco(nombre) {
   const def = ANIMACIONES_EJERCICIOS[nombre];
-  const svg = nodo('svg', { viewBox: `0 0 ${ANCHO_ANIM} ${ALTO_ANIM}`, class: 'anim-svg', role: 'img', 'aria-label': `Cómo se hace: ${nombre}` });
+  const id = 'fut' + (++numAnim);
+  const svg = nodo('svg', { viewBox: `0 0 ${ANCHO_ANIM} ${ALTO_ANIM}`, class: 'anim-svg anim-futbolista', role: 'img', 'aria-label': `Cómo se hace: ${nombre}` });
+  const campo = !!def.ciclo;   // los de carrera, en el césped; el resto, en el gimnasio
+
+  // Contorno oscuro alrededor de todo el cuerpo y degradados del fondo
+  const defs = nodo('defs');
+  defs.innerHTML =
+    `<filter id="${id}-borde" x="-10%" y="-10%" width="120%" height="120%">` +
+      `<feMorphology in="SourceAlpha" operator="dilate" radius="0.75" result="g"/>` +
+      `<feFlood class="anim-borde-color"/><feComposite in2="g" operator="in"/>` +
+      `<feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>` +
+    `<linearGradient id="${id}-fondo" x1="0" y1="0" x2="0" y2="1">` +
+      `<stop offset="0" class="${campo ? 'anim-cielo-1' : 'anim-pared-1'}"/><stop offset="1" class="${campo ? 'anim-cielo-2' : 'anim-pared-2'}"/></linearGradient>` +
+    `<linearGradient id="${id}-suelo" x1="0" y1="0" x2="0" y2="1">` +
+      `<stop offset="0" class="${campo ? 'anim-cesped-1' : 'anim-tarima-1'}"/><stop offset="1" class="${campo ? 'anim-cesped-2' : 'anim-tarima-2'}"/></linearGradient>`;
+  svg.appendChild(defs);
+
+  // El suelo empieza en el «horizonte» (más arriba que donde pisa): da profundidad
+  const HORIZONTE = campo ? 122 : 146;
   const fondo = nodo('g', { class: 'anim-fondo' });
-  fondo.appendChild(nodo('line', { x1: 0, y1: SUELO, x2: ANCHO_ANIM, y2: SUELO, class: 'anim-suelo' }));
+  fondo.append(nodo('rect', { x: 0, y: 0, width: ANCHO_ANIM, height: HORIZONTE, fill: `url(#${id}-fondo)` }),
+    nodo('rect', { x: 0, y: HORIZONTE, width: ANCHO_ANIM, height: ALTO_ANIM - HORIZONTE, fill: `url(#${id}-suelo)` }));
+  if (campo) {
+    // Valla publicitaria y focos al fondo; franjas del césped en perspectiva
+    fondo.append(nodo('rect', { x: 0, y: HORIZONTE - 9, width: ANCHO_ANIM, height: 9, class: 'anim-valla' }),
+      nodo('line', { x1: 0, y1: HORIZONTE + 14, x2: ANCHO_ANIM, y2: HORIZONTE + 14, class: 'anim-linea-cal' }));
+    for (const x of [150, 222]) fondo.append(nodo('rect', { x: x - 1, y: 14, width: 2, height: HORIZONTE - 23, class: 'anim-poste' }),
+      nodo('rect', { x: x - 9, y: 8, width: 18, height: 7, rx: 1.5, class: 'anim-foco' }));
+  } else {
+    // Gimnasio: zócalo, espalderas, espejo y juntas de la tarima
+    fondo.append(nodo('rect', { x: 0, y: HORIZONTE - 10, width: ANCHO_ANIM, height: 10, class: 'anim-zocalo' }),
+      nodo('rect', { x: 168, y: 22, width: 58, height: 106, rx: 3, class: 'anim-espejo' }),
+      nodo('path', { d: 'M178 30 L196 30 L180 60 Z', class: 'anim-reflejo' }));
+    for (let x = 14; x <= 44; x += 10) fondo.appendChild(nodo('rect', { x, y: 24, width: 2.2, height: HORIZONTE - 34, class: 'anim-espaldera' }));
+    for (let y = 34; y <= HORIZONTE - 14; y += 11) fondo.appendChild(nodo('rect', { x: 12, y, width: 36, height: 1.8, rx: 0.9, class: 'anim-espaldera' }));
+    for (let i = -4; i <= 8; i++) fondo.appendChild(nodo('line', { x1: 120 + i * 26, y1: HORIZONTE, x2: 120 + i * 48, y2: ALTO_ANIM, class: 'anim-junta' }));
+  }
   svg.appendChild(fondo);
 
   // Objetos que no se mueven (bancos, cajones, conos…) y los que siguen al muñeco
+  const cono = (x, h = 15) => {
+    const g = nodo('g', { class: 'anim-cono-g' });
+    g.append(nodo('path', { d: `M${x - 7} ${SUELO} L${x - 2.2} ${SUELO - h} L${x + 2.2} ${SUELO - h} L${x + 7} ${SUELO} z`, class: 'anim-cono' }),
+      nodo('path', { d: `M${x - 4.6} ${SUELO - h * 0.45} L${x + 4.6} ${SUELO - h * 0.45} L${x + 3.6} ${SUELO - h * 0.65} L${x - 3.6} ${SUELO - h * 0.65} z`, class: 'anim-cono-raya' }),
+      nodo('rect', { x: x - 9, y: SUELO - 1.5, width: 18, height: 2, rx: 1, class: 'anim-cono' }));
+    return g;
+  };
   const sigue = [];
   let marcas = null, textoEl = null;
   for (const [tipo, ...arg] of def.objetos ?? []) {
     if (tipo === 'banco') {
       const [x, y, w] = arg;
-      fondo.append(nodo('rect', { x, y, width: w, height: 6, rx: 2, class: 'anim-objeto' }),
-        nodo('rect', { x: x + 4, y: y + 6, width: 4, height: SUELO - y - 6, class: 'anim-objeto' }), nodo('rect', { x: x + w - 8, y: y + 6, width: 4, height: SUELO - y - 6, class: 'anim-objeto' }));
+      fondo.append(
+        nodo('rect', { x: x + 5, y: y + 7, width: 3.5, height: SUELO - y - 7, class: 'anim-metal' }),
+        nodo('rect', { x: x + w - 8.5, y: y + 7, width: 3.5, height: SUELO - y - 7, class: 'anim-metal' }),
+        nodo('rect', { x: x + 2, y: SUELO - 3, width: 10, height: 3, rx: 1, class: 'anim-metal' }),
+        nodo('rect', { x: x + w - 12, y: SUELO - 3, width: 10, height: 3, rx: 1, class: 'anim-metal' }),
+        nodo('rect', { x: x + 2, y: y + 5, width: w - 4, height: 3, class: 'anim-metal' }),
+        nodo('rect', { x, y: y - 2, width: w, height: 8, rx: 3.5, class: 'anim-acolchado' }),
+        nodo('rect', { x: x + 2, y: y - 1.4, width: w - 4, height: 1.8, rx: 0.9, class: 'anim-acolchado-luz' }));
     } else if (tipo === 'cajon') {
       const [x, h, w] = arg;
-      fondo.appendChild(nodo('rect', { x, y: SUELO - h, width: w, height: h, rx: 3, class: 'anim-objeto' }));
+      fondo.append(nodo('rect', { x, y: SUELO - h, width: w, height: h, rx: 2.5, class: 'anim-madera' }),
+        nodo('rect', { x: x + 3, y: SUELO - h + 3, width: w - 6, height: h - 6, rx: 2, class: 'anim-madera-panel' }),
+        nodo('rect', { x: x + w / 2 - 7, y: SUELO - h + 6, width: 14, height: 4, rx: 2, class: 'anim-madera-asa' }),
+        nodo('rect', { x, y: SUELO - h, width: w, height: 2, rx: 1, class: 'anim-madera-luz' }));
     } else if (tipo === 'colchoneta') {
       const [x, y] = arg;
-      fondo.appendChild(nodo('rect', { x, y: y - 3, width: 110, height: 3, rx: 1.5, class: 'anim-objeto' }));
+      fondo.append(nodo('rect', { x, y: y - 5, width: 116, height: 5, rx: 2.5, class: 'anim-colchoneta' }),
+        nodo('rect', { x: x + 2, y: y - 5, width: 112, height: 1.4, rx: 0.7, class: 'anim-acolchado-luz' }));
     } else if (tipo === 'conos') {
-      for (const x of arg[0]) fondo.appendChild(nodo('path', { d: `M${x - 6} ${SUELO} L${x} ${SUELO - 14} L${x + 6} ${SUELO} z`, class: 'anim-cono' }));
+      for (const x of arg[0]) fondo.appendChild(cono(x));
     } else if (tipo === 'zona') {
       const [x1, x2] = arg;
-      fondo.append(nodo('rect', { x: x1, y: 30, width: x2 - x1, height: SUELO - 30, class: 'anim-zona' }),
-        nodo('path', { d: `M${x1 - 6} ${SUELO} L${x1} ${SUELO - 14} L${x1 + 6} ${SUELO} z`, class: 'anim-cono' }),
-        nodo('path', { d: `M${x2 - 6} ${SUELO} L${x2} ${SUELO - 14} L${x2 + 6} ${SUELO} z`, class: 'anim-cono' }));
+      fondo.append(nodo('rect', { x: x1, y: 30, width: x2 - x1, height: SUELO - 30, class: 'anim-zona' }), cono(x1), cono(x2));
     } else if (tipo === 'marcas') {
       marcas = { velocidad: arg[0], g: nodo('g', { class: 'anim-marcas' }) };
-      for (let x = 0; x <= ANCHO_ANIM + 60; x += 60) marcas.g.appendChild(nodo('path', { d: `M${x - 5} ${SUELO} L${x} ${SUELO - 11} L${x + 5} ${SUELO} z`, class: 'anim-cono' }));
+      for (let x = 0; x <= ANCHO_ANIM + 60; x += 30) marcas.g.appendChild(nodo('path', { d: `M${x} ${HORIZONTE} h15 l12 ${ALTO_ANIM - HORIZONTE} h-15 z`, class: 'anim-franja' }));
+      for (let x = 0; x <= ANCHO_ANIM + 60; x += 60) marcas.g.appendChild(cono(x, 12));
       fondo.appendChild(marcas.g);
     } else if (tipo === 'texto') {
-      textoEl = nodo('text', { x: 10, y: 20, class: 'anim-texto' });
+      textoEl = nodo('text', { x: 10, y: 18, class: 'anim-texto' });
       textoEl.textContent = arg[0];
       textoEl.dataset.base = arg[0];
       svg.appendChild(textoEl);
     } else sigue.push([tipo, ...arg]);
   }
+  if (campo && !marcas) {   // césped con franjas aunque no haya marcas que se muevan
+    for (let x = 0; x <= ANCHO_ANIM; x += 30) fondo.appendChild(nodo('path', { d: `M${x} ${HORIZONTE} h15 l12 ${ALTO_ANIM - HORIZONTE} h-15 z`, class: 'anim-franja' }));
+  }
 
-  // El muñeco: silueta con volumen (cada segmento es una cápsula que se
-  // estrecha, como un músculo). Lo lejano más oscuro y detrás.
-  const sombra = nodo('ellipse', { class: 'anim-sombra', rx: 24, ry: 3.2, cy: SUELO + 1 });
+  // Sombra en el suelo y el cuerpo, de atrás hacia delante
+  const sombra = nodo('ellipse', { class: 'anim-sombra', rx: 24, ry: 3.4, cy: SUELO + 1.5 });
   svg.appendChild(sombra);
-  const cuerpo = nodo('g', { class: 'anim-muneco' });
-  const parte = (clase) => nodo('g', { class: clase });
-  const el = {
-    brazoL: parte('anim-lejos'), piernaL: parte('anim-lejos'), pieL: parte('anim-pie lejos'),
-    cuello: parte('anim-piel'), tronco: parte('anim-tronco'), pantalon: parte('anim-pantalon'),
-    cabeza: nodo('circle', { r: 8.4, class: 'anim-cabeza' }),
-    piernaC: parte('anim-cerca'), pieC: parte('anim-pie'), brazoC: parte('anim-cerca')
-  };
-  cuerpo.append(el.brazoL, el.piernaL, el.pieL, el.cuello, el.tronco, el.pantalon, el.cabeza, el.piernaC, el.pieC, el.brazoC);
+  const cuerpo = nodo('g', { class: 'anim-muneco', filter: `url(#${id}-borde)` });
+  const capa = (clase) => { const e = nodo('path', { class: clase }); return e; };
+  const lado = (l) => ({
+    brazo: capa('m-piel' + l), antebrazo: capa('m-piel' + l), mano: capa('m-piel' + l), manga: capa('m-camiseta' + l),
+    luzBrazo: capa('m-luz'), muslo: capa('m-piel' + l), pierna: capa('m-piel' + l), luzMuslo: capa('m-luz'),
+    media: capa('m-media' + l), rayaMedia: capa('m-media-raya'), pantalon: capa('m-pantalon' + l),
+    bota: capa('m-bota'), suela: capa('m-suela')
+  });
+  const L = lado('-l'), C = lado('');
+  const tronco = capa('m-camiseta'), luzTronco = capa('m-camiseta-luz'), dorsal = nodo('text', { class: 'm-dorsal' });
+  const caderaShort = capa('m-pantalon'), cuello = capa('m-piel');
+  const cabezaG = nodo('g'), cara = capa('m-piel'), pelo = capa('m-pelo'), oreja = capa('m-piel-l'), ojo = nodo('circle', { r: 0.95, class: 'm-ojo' }), ceja = capa('m-ceja');
+  cara.setAttribute('d', CABEZA.cara); pelo.setAttribute('d', CABEZA.pelo); oreja.setAttribute('d', CABEZA.oreja); ceja.setAttribute('d', CABEZA.ceja);
+  ojo.setAttribute('cx', 5.6); ojo.setAttribute('cy', -2.1);
+  cabezaG.append(cara, oreja, pelo, ojo, ceja);
+  cuerpo.append(
+    L.brazo, L.antebrazo, L.mano, L.manga,
+    L.muslo, L.pierna, L.media, L.rayaMedia, L.bota, L.suela, L.pantalon,
+    cuello, tronco, luzTronco, caderaShort,
+    C.muslo, C.luzMuslo, C.pierna, C.media, C.rayaMedia, C.bota, C.suela, C.pantalon,
+    cabezaG,
+    C.brazo, C.antebrazo, C.luzBrazo, C.mano, C.manga
+  );
   svg.appendChild(cuerpo);
-  const objetos = sigue.map(([tipo, punto]) => {
+
+  // Material que va con el muñeco: barra con discos, mancuerna, tope de los nórdicos
+  const objetos = sigue.map(([tipo, punto, ox = 0, oy = 0]) => {
     const g = nodo('g', { class: 'anim-objeto-movil' });
-    if (tipo === 'barra') g.append(nodo('circle', { r: 10, class: 'anim-disco' }), nodo('circle', { r: 2.5, class: 'anim-eje' }));
-    else if (tipo === 'mancuerna') g.append(nodo('rect', { x: -7, y: -4, width: 14, height: 8, rx: 3, class: 'anim-disco' }));
-    else if (tipo === 'tope') g.append(nodo('rect', { x: -9, y: -12, width: 18, height: 9, rx: 3, class: 'anim-tope' }));
+    if (tipo === 'barra') g.append(nodo('circle', { r: 12.5, class: 'anim-disco' }), nodo('circle', { r: 9.2, class: 'anim-disco-dentro' }),
+      nodo('circle', { r: 3.6, class: 'anim-disco-buje' }), nodo('circle', { r: 1.5, class: 'anim-eje' }));
+    else if (tipo === 'mancuerna') g.append(nodo('rect', { x: -9, y: -2, width: 18, height: 4, rx: 2, class: 'anim-eje' }),
+      nodo('rect', { x: -9, y: -5.5, width: 5, height: 11, rx: 1.6, class: 'anim-disco' }), nodo('rect', { x: 4, y: -5.5, width: 5, height: 11, rx: 1.6, class: 'anim-disco' }));
+    else if (tipo === 'tope') g.append(nodo('rect', { x: -10, y: -12, width: 20, height: 9, rx: 4, class: 'anim-tope' }));
     svg.appendChild(g);
-    return { g, punto };
+    return { g, punto, ox, oy };
   });
 
   const anim = {
@@ -417,37 +554,66 @@ function animacionMuneco(nombre) {
     pintar(s) {
       const m = momentoAnim(def, s);
       const p = colocarMuneco(def, m);
-      // Piernas (muslo, rodilla, gemelo) y zapatilla
-      for (const [lado, pierna, pie] of [['c', el.piernaC, el.pieC], ['l', el.piernaL, el.pieL]]) {
-        pintarSegmentos(pierna, [p.cadera, p['rodilla' + lado], p['tobillo' + lado]], [6.8, 5, 3.4]);
-        pintarSegmentos(pie, [p['tobillo' + lado], p['punta' + lado]], [3.6, 2.6]);
+      this.puntos = p;
+      const mira = m.dir === -1 ? -1 : 1;
+      const pon = (el, d) => el.setAttribute('d', d);
+      // Piernas: muslo, pierna (gemelo detrás), media, bota y pantalón
+      for (const [k, X] of [['l', L], ['c', C]]) {
+        const cad = p.cadera, rod = p['rodilla' + k], tob = p['tobillo' + k];
+        pon(X.muslo, silueta(cad, rod, PERFILES.muslo, mira));
+        pon(X.pierna, silueta(rod, tob, PERFILES.pierna, mira));
+        pon(X.media, silueta(rod, tob, trozoPerfil(PERFILES.pierna, 0.3, 1, 0.35), mira));
+        pon(X.rayaMedia, silueta(rod, tob, trozoPerfil(PERFILES.pierna, 0.34, 0.42, 0.45), mira, false));
+        pon(X.pantalon, silueta(cad, rod, trozoPerfil(PERFILES.muslo, -0.08, 0.42, 1.1), mira));
+        const b = bota(tob, p['punta' + k], mira);
+        pon(X.bota, b.cuerpo); pon(X.suela, b.suela);
+        if (X.luzMuslo) pon(X.luzMuslo, brillo(cad, rod, trozoPerfil(PERFILES.muslo, 0.45, 0.9), mira));
       }
-      // Brazos (hombro, codo, mano)
-      for (const [lado, brazo] of [['c', el.brazoC], ['l', el.brazoL]]) {
-        pintarSegmentos(brazo, [p.hombro, p['codo' + lado], p['mano' + lado]], [4.6, 3.5, 3]);
+      // Tronco con camiseta, pantalón en la cadera y dorsal en la espalda
+      pon(tronco, silueta(p.cadera, p.hombro, trozoPerfil(PERFILES.tronco, 0.12, 1.06, 0.4), -mira));
+      pon(luzTronco, brillo(p.cadera, p.hombro, trozoPerfil(PERFILES.tronco, 0.45, 0.92), -mira));
+      pon(caderaShort, silueta(p.cadera, p.hombro, trozoPerfil(PERFILES.tronco, -0.08, 0.2, 0.9), -mira));
+      // Cuello y cabeza (girada según la postura)
+      const dCab = unitario(p.hombro, p.cabeza);
+      const centro = [p.hombro[0] + dCab[0] * 13.2, p.hombro[1] + dCab[1] * 13.2];
+      pon(cuello, silueta(p.hombro, centro, PERFILES.cuello, -mira));
+      const giro = Math.atan2(dCab[0] * mira, -dCab[1]) * 180 / Math.PI;
+      cabezaG.setAttribute('transform', `translate(${centro[0].toFixed(1)} ${centro[1].toFixed(1)}) scale(${mira} 1) rotate(${giro.toFixed(1)})`);
+      // Brazos: brazo (bíceps delante), antebrazo, puño y manga
+      for (const [k, X] of [['l', L], ['c', C]]) {
+        const hom = p.hombro, codo = p['codo' + k], mano = p['mano' + k];
+        pon(X.brazo, silueta(hom, codo, PERFILES.brazo, mira));
+        pon(X.antebrazo, silueta(codo, mano, PERFILES.antebrazo, mira));
+        const [ux, uy] = unitario(codo, mano);
+        const puno = [mano[0] + ux * 2.2, mano[1] + uy * 2.2];
+        pon(X.mano, silueta(mano, puno, [[0, 2.5, 2.4], [1, 2.9, 2.6]], mira));
+        pon(X.manga, silueta(hom, codo, trozoPerfil(PERFILES.brazo, -0.1, 0.46, 0.7), mira));
+        if (X.luzBrazo) pon(X.luzBrazo, brillo(hom, codo, trozoPerfil(PERFILES.brazo, 0.48, 0.92), mira));
       }
-      // Tronco más ancho en el pecho, pantalón en la cadera, cuello y cabeza
-      const dir = unitario(p.cadera, p.hombro);
-      const en = (o, d) => [o[0] + dir[0] * d, o[1] + dir[1] * d];
-      pintarSegmentos(el.tronco, [en(p.cadera, 4), en(p.hombro, -4)], [7.4, 9.4]);
-      pintarSegmentos(el.pantalon, [p.cadera, en(p.cadera, 8)], [8, 7.6]);
-      const dCabeza = unitario(p.hombro, p.cabeza);
-      const centro = [p.hombro[0] + dCabeza[0] * 13.5, p.hombro[1] + dCabeza[1] * 13.5];
-      pintarSegmentos(el.cuello, [p.hombro, centro], [3.6, 3.6]);
-      el.cabeza.setAttribute('cx', centro[0].toFixed(1)); el.cabeza.setAttribute('cy', centro[1].toFixed(1));
       // Sombra en el suelo: más pequeña y clara cuanto más alto está
       const bajo = Math.max(p.tobilloc[1], p.tobillol[1], p.puntac[1], p.puntal[1]);
       const altura = Math.max(0, SUELO - bajo);
       sombra.setAttribute('cx', ((p.tobilloc[0] + p.tobillol[0]) / 2).toFixed(1));
-      sombra.setAttribute('rx', (24 - Math.min(10, altura / 4)).toFixed(1));
-      sombra.setAttribute('opacity', (0.55 - Math.min(0.35, altura / 120)).toFixed(2));
-      for (const o of objetos) o.g.setAttribute('transform', `translate(${p[o.punto][0].toFixed(1)} ${p[o.punto][1].toFixed(1)})`);
+      sombra.setAttribute('rx', (26 - Math.min(10, altura / 4)).toFixed(1));
+      sombra.setAttribute('opacity', (0.6 - Math.min(0.35, altura / 120)).toFixed(2));
+      for (const o of objetos) o.g.setAttribute('transform', `translate(${(p[o.punto][0] + o.ox * mira).toFixed(1)} ${(p[o.punto][1] + o.oy).toFixed(1)})`);
       if (marcas) marcas.g.setAttribute('transform', `translate(${-((s * marcas.velocidad) % 60).toFixed(1)} 0)`);
       if (textoEl) textoEl.textContent = m.texto ?? textoEl.dataset.base;
     }
   };
   anim.pintar(0.6);
   return anim;
+}
+
+// Momento más representativo de un ejercicio (para la miniatura quieta):
+// el cuadro que más se aleja de la postura del principio; en carrera, media zancada
+function momentoMiniatura(def) {
+  if (def.ciclo) return def.ruta.length > 1 ? (def.ruta[0].modo === 'salida' ? def.ruta[0].d + 0.25 : 0.3) : 0.15;
+  const c = def.cuadros, base = c[0];
+  const dif = (x) => Math.abs(x.t - base.t) + Math.abs(x.m[0] - base.m[0]) + Math.abs(x.r[0] - base.r[0]) + Math.abs(x.b[0] - base.b[0]) * 0.5 + Math.abs((x.alto ?? 0) - (base.alto ?? 0)) * 2;
+  let mejor = 0;
+  c.forEach((x, i) => { if (dif(x) > dif(c[mejor])) mejor = i; });
+  return c.slice(0, mejor).reduce((a, x) => a + x.d, 0) + Math.min(0.05, c[mejor].d / 2);
 }
 
 // ---------------------------------------------------------------------
@@ -574,7 +740,21 @@ function animacionEjercicio(tipo, nombre) {
 // Muñeco: una postura fija; pizarra: el esquema sin moverse. null si no tiene dibujo.
 function miniaturaEjercicio(tipo, nombre) {
   let svg = null;
-  if (ANIMACIONES_EJERCICIOS[nombre]) svg = animacionMuneco(nombre).svg;
+  if (ANIMACIONES_EJERCICIOS[nombre]) {
+    // Postura más representativa y encuadre alrededor del jugador (16:10)
+    const def = ANIMACIONES_EJERCICIOS[nombre];
+    const anim = animacionMuneco(nombre);
+    anim.pintar(momentoMiniatura(def));
+    const pts = Object.values(anim.puntos);
+    let x0 = Math.min(...pts.map((q) => q[0])) - 16, x1 = Math.max(...pts.map((q) => q[0])) + 16;
+    let y0 = Math.min(...pts.map((q) => q[1])) - 26, y1 = SUELO + 8;
+    const ancho = Math.max(x1 - x0, (y1 - y0) * 1.6), alto = ancho / 1.6;
+    const cx = (x0 + x1) / 2;
+    x0 = Math.max(0, Math.min(ANCHO_ANIM - ancho, cx - ancho / 2));
+    y0 = Math.max(0, y1 - alto);
+    anim.svg.setAttribute('viewBox', `${x0.toFixed(1)} ${y0.toFixed(1)} ${ancho.toFixed(1)} ${alto.toFixed(1)}`);
+    svg = anim.svg;
+  }
   else {
     const esquema = ESQUEMAS_ANIMADOS[nombre] ?? (tipo === 'tecnico_tactica' ? (esquemaDe(nombre) ?? ESQUEMAS_DE_SERIE[nombre]) : null);
     if (esquema) svg = dibujarEsquema(esquema, { clase: 'mini' });
