@@ -34,7 +34,7 @@ jugador en cada sesión.
   ponen los jugadores en su app); wellness y cargas de cada jugador → Plantilla; lesiones y
   ejercicios de readaptación → Lesiones; test → Test. Inicio solo resume y lleva a esos sitios.
 - Inicio del entrenador: arriba tres indicadores (wellness → Plantilla, lesionados → Lesiones y
-  carga alta → Plantilla/Cargas); la sesión de hoy en grande con un solo botón «Ver sesión»; el
+  carga alta → Plantilla/Cargas); la sesión de hoy en grande con un solo botón «Ver sesión» (18/12/2026: sus ejercicios salen como un plan por partes —calentamiento, principal y vuelta a la calma, cada una con su color, ejercicios y minutos— con una tarjeta por ejercicio: dibujo o animación quieta, número de orden, nombre y dato; si la sesión no está dividida, todos juntos; en el móvil cada parte se desliza hacia el lado; `planSesionInicio()` y clases `hoy-*`; ya sin las líneas de campo, que solo siguen en la app del jugador); el
   calendario del mes (entreno azul de la app, test azul clarito, partido azul oscuro y descanso
   blanco) y debajo el recuadro «Mañana». El selector de equipo tiene «+ Nuevo equipo» como última
   opción. Ya no hay «Avisos de hoy» ni botón de pretemporada en Inicio.
