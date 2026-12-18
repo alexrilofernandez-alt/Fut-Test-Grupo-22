@@ -34,7 +34,7 @@ jugador en cada sesión.
   ponen los jugadores en su app); wellness y cargas de cada jugador → Plantilla; lesiones y
   ejercicios de readaptación → Lesiones; test → Test. Inicio solo resume y lleva a esos sitios.
 - Inicio del entrenador: arriba tres indicadores (wellness → Plantilla, lesionados → Lesiones y
-  carga alta → Plantilla/Cargas); la sesión de hoy en grande con un solo botón «Ver sesión» (18/12/2026: sus ejercicios salen como un plan por partes —calentamiento, principal y vuelta a la calma, cada una con su color, ejercicios y minutos— con una tarjeta por ejercicio: dibujo o animación quieta, número de orden, nombre y dato; si la sesión no está dividida, todos juntos; en el móvil cada parte se desliza hacia el lado; `planSesionInicio()` y clases `hoy-*`; ya sin las líneas de campo, que solo siguen en la app del jugador); el
+  carga alta → Plantilla/Cargas); la sesión de hoy en grande con un solo botón «Ver sesión» (18/12/2026: sus ejercicios salen como un plan por partes —calentamiento, principal y vuelta a la calma, cada una con su color, ejercicios y minutos— con una tarjeta por ejercicio: dibujo o animación quieta, número de orden, nombre y dato; si la sesión no está dividida, todos juntos; en el móvil cada parte se desliza hacia el lado; `planSesionInicio()` y clases `hoy-*`; al tocar un ejercicio, `irAEjercicio()` abre Sesiones en ese día con ese ejercicio desplegado, centrado y resaltado —cada ejercicio de `listaSesion()` lleva `data-ejercicio` = id de sesión|tipo|nombre—; ya sin las líneas de campo, que solo siguen en la app del jugador); el
   calendario del mes (entreno azul de la app, test azul clarito, partido azul oscuro y descanso
   blanco) y debajo el recuadro «Mañana». El selector de equipo tiene «+ Nuevo equipo» como última
   opción. Ya no hay «Avisos de hoy» ni botón de pretemporada en Inicio.
@@ -64,6 +64,15 @@ jugador en cada sesión.
   Muñeco con volumen (11/12/2026): cada segmento es un trapecio que se estrecha con círculos en las
   articulaciones (`pintarSegmentos()`), camiseta celeste, pantalón azul, zapatillas y sombra en el
   suelo. Solo cambia cómo se dibuja: las posturas de cada ejercicio son las mismas.
+  Futbolista realista (18/12/2026): sustituye al muñeco. Cada parte es una silueta suave con su
+  forma de músculo (`PERFILES`: cuánto sobresale por delante y por detrás a lo largo del hueso;
+  `silueta()`), con piel, camiseta, pantalón, medias con raya, botas con suela, cabeza de perfil
+  con pelo (`CABEZA`), brillos y un contorno oscuro (filtro SVG). Material realista (discos,
+  banco acolchado, cajón de madera, conos con raya) y fondo: gimnasio (espalderas, espejo,
+  tarima) o, en los de carrera (`ciclo`), campo de noche con focos y césped a franjas. La
+  miniatura quieta usa la postura más representativa (`momentoMiniatura()`) y se encuadra
+  alrededor del jugador. Colores en `estilos.css` (clases `m-*` y `anim-*`). Zancada búlgara
+  corregida: el pie de atrás queda quieto apoyado en el banco.
 - Hora de la sesión: columna `sesion.hora` (migración 013, aplicada); si no existiera, el campo
   no sale. (La opción «Usar esta hora todos los lunes» se quitó el 06/12/2026.)
 - `pizarra.js`: pizarra de los ejercicios de técnica-táctica (conos, jugadores de dos equipos,

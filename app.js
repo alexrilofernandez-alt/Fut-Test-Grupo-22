@@ -713,6 +713,23 @@ const LINEAS_CAMPO = `
   <path d="M492 150 A 52 52 0 0 0 492 230"/>
 </svg>`;
 
+// Clave de un ejercicio dentro de una sesión (para encontrarlo en Sesiones)
+const claveEjercicio = (idSesion, t) => `${idSesion}|${t.tipo}|${t.nombre_tarea}`;
+
+// Desde Inicio: abre Sesiones en ese día con ese ejercicio desplegado
+// (detalle y animación), lo centra en la pantalla y lo resalta un momento
+async function irAEjercicio(s, t) {
+  await abrirSesionDia(s.fecha);
+  const d = [...document.querySelectorAll('#seccion-sesion details.ejercicio-sesion')]
+    .find((x) => x.dataset.ejercicio === claveEjercicio(s.id_sesion, t));
+  if (!d) return;
+  d.open = true;
+  d.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  d.classList.remove('resaltado');
+  void d.offsetWidth;   // para que la animación del resalte vuelva a empezar
+  d.classList.add('resaltado');
+}
+
 // Plan de la sesión de Inicio: una fila por parte (calentamiento, principal,
 // vuelta a la calma) con una tarjeta por ejercicio: su dibujo (o el icono de
 // su tipo si no tiene), número de orden, nombre y dato corto. Si la sesión no
@@ -753,7 +770,7 @@ function planSesionInicio(tareas, alPulsar) {
       pie.append(crear('span', 'punto ' + t.tipo), document.createTextNode(' ' + (datoCorto(t) || TIPOS_TAREA[t.tipo].nombre)));
       texto.appendChild(pie);
       b.append(dibujo, texto);
-      b.addEventListener('click', alPulsar);
+      b.addEventListener('click', () => alPulsar(t));
       fila.appendChild(b);
     }
     parte.appendChild(fila);
@@ -809,7 +826,7 @@ function pintarProximaSesion(s) {
   // Ejercicios: el plan de la sesión por partes, con el dibujo de cada uno
   const tareas = tareasDeSesion(s);
   const cuerpo = crear('div', 'proxima-tareas');
-  if (tareas.length) cuerpo.appendChild(planSesionInicio(tareas, () => abrirSesionDia(s.fecha)));
+  if (tareas.length) cuerpo.appendChild(planSesionInicio(tareas, (t) => irAEjercicio(s, t)));
   else cuerpo.appendChild(crear('p', 'ayuda', 'Sin ejercicios'));
   // Datos rápidos con iconos
   const datos = crear('div', 'datos-sesion');
@@ -1429,7 +1446,7 @@ function pintarDia() {
       const sin = crear('p', 'vacio-mini', ' Sin ejercicios');
       sin.prepend(icono('ti-list'));
       tarjeta.appendChild(sin);
-    } else tarjeta.append(resumenSesion(s, tareas), listaSesion(tareas));
+    } else tarjeta.append(resumenSesion(s, tareas), listaSesion(tareas, s.id_sesion));
     // RPE de los jugadores (solo si la sesión ya ha pasado o es hoy)
     if (s.fecha <= fechaISO(new Date())) tarjeta.appendChild(bloqueRpeSesion(s));
     caja.appendChild(tarjeta);
@@ -1474,7 +1491,7 @@ function resumenSesion(s, tareas) {
 
 // Ejercicios de una sesión, en orden y por partes. Una línea cada uno;
 // al tocarlo se abre el detalle y la pizarra
-function listaSesion(tareas) {
+function listaSesion(tareas, idSesion) {
   const caja = crear('div', 'lista-sesion');
   const usadas = new Set(tareas.map(parteDe));
   const conPartes = usadas.size > 1 || !usadas.has('principal');
@@ -1492,6 +1509,7 @@ function listaSesion(tareas) {
     for (const t of deParte) {
       n++;
       const d = crear('details', 'ejercicio-sesion');
+      d.dataset.ejercicio = claveEjercicio(idSesion, t);
       const sum = crear('summary');
       sum.append(crear('span', 'num-ejercicio', n), crear('span', 'punto ' + t.tipo), crear('span', 'ej-nombre', t.nombre_tarea),
         crear('span', 'ej-dato', datoCorto(t)));

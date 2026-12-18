@@ -2468,22 +2468,60 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
   background: radial-gradient(120% 90% at 50% 0%, #10275a 0%, #071430 100%); border: 1px solid var(--borde); }
 .anim-svg { display: block; width: 100%; height: auto; }
 .anim-suelo { stroke: rgba(142, 168, 212, .35); stroke-width: 1.5; }
-/* Muñeco con volumen: camiseta celeste, pantalón azul, zapatillas oscuras; lo lejano más oscuro */
-.anim-cerca { fill: #a5d8fc; }
-.anim-lejos { fill: #4f7fbf; }
-.anim-tronco { fill: #38bdf8; }
-.anim-pantalon { fill: #2563eb; }
-.anim-piel { fill: #a5d8fc; }
-.anim-cabeza { fill: #cfeafe; }
-.anim-pie { fill: #13306b; }
-.anim-pie.lejos { fill: #0d2350; }
+/* Futbolista realista (18/12/2026): piel, camiseta celeste, pantalón azul marino,
+   medias celestes con raya, botas negras; lo lejano más oscuro; contorno oscuro */
+.anim-borde-color { flood-color: #06122c; flood-opacity: .85; }
+.m-piel { fill: #d8a07c; }
+.m-piel-l { fill: #a8714f; }
+.m-luz { fill: #f3c9a6; opacity: .45; }
+.m-camiseta { fill: #38bdf8; }
+.m-camiseta-l { fill: #1d7fb8; }
+.m-camiseta-luz { fill: #a5e3fd; opacity: .35; }
+.m-pantalon { fill: #1e3a8a; }
+.m-pantalon-l { fill: #142a63; }
+.m-media { fill: #38bdf8; }
+.m-media-l { fill: #1d7fb8; }
+.m-media-raya { fill: #0b1d44; }
+.m-bota { fill: #111827; }
+.m-suela { fill: #fb923c; }
+.m-pelo { fill: #3b2417; }
+.m-ceja { stroke: #3b2417; stroke-width: 1; stroke-linecap: round; fill: none; }
+.m-ojo { fill: #1f1410; }
+.m-dorsal { display: none; }
 .anim-sombra { fill: #000; }
+/* Fondos: gimnasio (pared azul noche, tarima) o campo (cielo de noche y césped) */
+.anim-pared-1 { stop-color: #10275a; } .anim-pared-2 { stop-color: #0b1d44; }
+.anim-tarima-1 { stop-color: #142449; } .anim-tarima-2 { stop-color: #22386a; }
+.anim-cielo-1 { stop-color: #0b1d44; } .anim-cielo-2 { stop-color: #173470; }
+.anim-cesped-1 { stop-color: #155c34; } .anim-cesped-2 { stop-color: #23894d; }
+.anim-franja { fill: rgba(255, 255, 255, .05); }
+.anim-valla { fill: #1d4ed8; opacity: .55; }
+.anim-zocalo { fill: rgba(4, 11, 28, .45); }
+.anim-espejo { fill: rgba(147, 197, 253, .07); stroke: rgba(147, 197, 253, .18); stroke-width: 1; }
+.anim-espaldera { fill: rgba(147, 197, 253, .16); }
+.anim-junta { stroke: rgba(4, 11, 28, .35); stroke-width: .8; }
+.anim-reflejo { fill: rgba(147, 197, 253, .06); }
+.anim-linea-cal { stroke: rgba(255, 255, 255, .28); stroke-width: 1.4; }
+.anim-poste { fill: rgba(147, 197, 253, .22); }
+.anim-foco { fill: #fde68a; opacity: .75; }
+/* Material */
 .anim-objeto { fill: #23417a; }
+.anim-metal { fill: #64748b; }
+.anim-acolchado { fill: #0f1a33; stroke: #06122c; stroke-width: .8; }
+.anim-acolchado-luz { fill: rgba(147, 197, 253, .22); }
+.anim-colchoneta { fill: #1e3a8a; stroke: #06122c; stroke-width: .8; }
+.anim-madera { fill: #a0703f; stroke: #4a2f14; stroke-width: .8; }
+.anim-madera-panel { fill: #b9844f; }
+.anim-madera-asa { fill: #4a2f14; }
+.anim-madera-luz { fill: rgba(255, 220, 170, .35); }
 .anim-zona { fill: rgba(56, 189, 248, .07); stroke: rgba(56, 189, 248, .35); stroke-dasharray: 4 4; }
-.anim-cono { fill: #fb923c; }
-.anim-disco { fill: #c7d2fe; stroke: #1e3a8a; stroke-width: 1.5; }
-.anim-eje { fill: #1e3a8a; }
-.anim-tope { fill: #fbbf24; }
+.anim-cono { fill: #fb923c; stroke: #9a3412; stroke-width: .6; }
+.anim-cono-raya { fill: #fde7d0; opacity: .85; }
+.anim-disco { fill: #1f2937; stroke: #0b1220; stroke-width: 1; }
+.anim-disco-dentro { fill: none; stroke: #4b5563; stroke-width: 1.2; }
+.anim-disco-buje { fill: #9ca3af; }
+.anim-eje { fill: #cbd5e1; }
+.anim-tope { fill: #fbbf24; stroke: #92400e; stroke-width: .6; }
 .anim-texto { fill: var(--texto-suave); font: 700 11px var(--display); }
 .anim-pausa { position: absolute; right: .4rem; bottom: .4rem; width: 2rem; height: 2rem; display: grid; place-items: center;
   border-radius: 99px; border: 1px solid var(--borde-fuerte); background: rgba(4, 11, 28, .6); color: var(--texto); cursor: pointer; }
@@ -2730,3 +2768,11 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
   .hoy-ejercicio { flex: 0 0 42%; scroll-snap-align: start; }
   .hoy-parte.sin-partes .hoy-ejercicios { margin-right: -1.1rem; padding-right: 1.1rem; }
 }
+
+/* Al llegar a un ejercicio desde Inicio: se ilumina un momento */
+.ejercicio-sesion.resaltado { animation: resalte-ejercicio 2.2s ease-out; }
+@keyframes resalte-ejercicio {
+  0%, 35% { border-color: var(--celeste); box-shadow: 0 0 0 3px rgba(56, 189, 248, .45), 0 0 24px rgba(56, 189, 248, .35); }
+  100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .ejercicio-sesion.resaltado { animation: none; border-color: var(--celeste); } }

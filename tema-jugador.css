@@ -772,40 +772,119 @@ body:is(.modo-jugador, .login-jugador) .anim-suelo {
   stroke: rgba(88, 160, 107, .35);
 }
 
-body:is(.modo-jugador, .login-jugador) .anim-cerca {
-  fill: #50d456;
+body:is(.modo-jugador, .login-jugador) .anim-borde-color {
+  flood-color: #092913;
 }
 
-body:is(.modo-jugador, .login-jugador) .anim-lejos {
-  fill: #427b4e;
-}
-
-body:is(.modo-jugador, .login-jugador) .anim-tronco {
+body:is(.modo-jugador, .login-jugador) .m-camiseta {
   fill: #32ab2a;
 }
 
-body:is(.modo-jugador, .login-jugador) .anim-pantalon {
-  fill: #2c934d;
+body:is(.modo-jugador, .login-jugador) .m-camiseta-l {
+  fill: #276e27;
 }
 
-body:is(.modo-jugador, .login-jugador) .anim-piel {
-  fill: #50d456;
+body:is(.modo-jugador, .login-jugador) .m-camiseta-luz {
+  fill: #58d64f;
 }
 
-body:is(.modo-jugador, .login-jugador) .anim-cabeza {
-  fill: #d3fad5;
+body:is(.modo-jugador, .login-jugador) .m-pantalon {
+  fill: #268248;
 }
 
-body:is(.modo-jugador, .login-jugador) .anim-pie {
-  fill: #1a6430;
+body:is(.modo-jugador, .login-jugador) .m-pantalon-l {
+  fill: #1a5d32;
 }
 
-body:is(.modo-jugador, .login-jugador) .anim-pie.lejos {
-  fill: #124b23;
+body:is(.modo-jugador, .login-jugador) .m-media {
+  fill: #32ab2a;
+}
+
+body:is(.modo-jugador, .login-jugador) .m-media-l {
+  fill: #276e27;
+}
+
+body:is(.modo-jugador, .login-jugador) .m-media-raya {
+  fill: #0f401f;
+}
+
+body:is(.modo-jugador, .login-jugador) .m-bota {
+  fill: #132519;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-pared-1 {
+  stop-color: #16542a;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-pared-2 {
+  stop-color: #0f401f;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-tarima-1 {
+  stop-color: #184527;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-tarima-2 {
+  stop-color: #27653b;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-cielo-1 {
+  stop-color: #0f401f;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-cielo-2 {
+  stop-color: #1e6935;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-valla {
+  fill: #2b804b;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-zocalo {
+  fill: rgba(6, 26, 13, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-espejo {
+  fill: rgba(68, 212, 91, .07);
+  stroke: rgba(68, 212, 91, .18);
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-espaldera {
+  fill: rgba(68, 212, 91, .16);
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-junta {
+  stroke: rgba(6, 26, 13, .35);
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-reflejo {
+  fill: rgba(68, 212, 91, .06);
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-poste {
+  fill: rgba(68, 212, 91, .22);
 }
 
 body:is(.modo-jugador, .login-jugador) .anim-objeto {
   fill: #2a733f;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-metal {
+  fill: #4b5d4f;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-acolchado {
+  fill: #12301c;
+  stroke: #092913;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-acolchado-luz {
+  fill: rgba(68, 212, 91, .22);
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-colchoneta {
+  fill: #268248;
+  stroke: #092913;
 }
 
 body:is(.modo-jugador, .login-jugador) .anim-zona {
@@ -814,12 +893,16 @@ body:is(.modo-jugador, .login-jugador) .anim-zona {
 }
 
 body:is(.modo-jugador, .login-jugador) .anim-disco {
-  fill: #cbfadf;
-  stroke: #268248;
+  fill: #213525;
+  stroke: #0d1e12;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-disco-dentro {
+  stroke: #4d6151;
 }
 
 body:is(.modo-jugador, .login-jugador) .anim-eje {
-  fill: #268248;
+  fill: #83a88a;
 }
 
 body:is(.modo-jugador, .login-jugador) .anim-pausa {
@@ -886,37 +969,37 @@ body:is(.modo-jugador, .login-jugador) .informe-imprimir .informe-pie {
 }
 }
 
-body:is(.modo-jugador, .login-jugador) .plan-parte {
+body:is(.modo-jugador, .login-jugador) .hoy-parte {
   background: rgba(6, 26, 13, .3);
   border: 1px solid rgba(68, 212, 91, .14);
 }
 
-body:is(.modo-jugador, .login-jugador) .plan-parte-icono {
+body:is(.modo-jugador, .login-jugador) .hoy-parte-icono {
   background: rgba(6, 26, 13, .55);
 }
 
-body:is(.modo-jugador, .login-jugador) .plan-parte-dato {
+body:is(.modo-jugador, .login-jugador) .hoy-parte-dato {
   color: #c4f9ce;
 }
 
-body:is(.modo-jugador, .login-jugador) .plan-ejercicio {
+body:is(.modo-jugador, .login-jugador) .hoy-ejercicio {
   background: rgba(10, 45, 21, .7);
   border: 1px solid rgba(68, 212, 91, .16);
 }
 
-body:is(.modo-jugador, .login-jugador) .plan-ejercicio:hover {
+body:is(.modo-jugador, .login-jugador) .hoy-ejercicio:hover {
   background: rgba(15, 64, 31, .85);
 }
 
-body:is(.modo-jugador, .login-jugador) .plan-dibujo {
+body:is(.modo-jugador, .login-jugador) .hoy-dibujo {
   background: rgba(6, 26, 13, .55);
 }
 
-body:is(.modo-jugador, .login-jugador) .plan-dibujo.sin-dibujo {
+body:is(.modo-jugador, .login-jugador) .hoy-dibujo.sin-dibujo {
   background: radial-gradient(circle at 50% 55%, rgba(50, 171, 42, .16), rgba(6, 26, 13, .55) 70%);
 }
 
-body:is(.modo-jugador, .login-jugador) .plan-num {
+body:is(.modo-jugador, .login-jugador) .hoy-num {
   background: rgba(6, 26, 13, .8);
   border: 1px solid rgba(68, 212, 91, .3);
 }
