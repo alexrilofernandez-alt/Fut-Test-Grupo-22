@@ -218,6 +218,11 @@ jugador en cada sesión.
     21/12/2026 (no hay filtro y no van en `etiquetas`). En la base de datos hay ≈390 ejercicios de serie; los 71 de
     plantilla de la primera versión siguen (pueden estar en sesiones). Pizarra: en `campo: 'libre'` el generador separa
     a los jugadores en las zonas pequeñas y `campo: 'medio'` también se acerca a lo dibujado.
+  - **Repositorio por modalidades (21/12/2026)**: «Todos» va en secciones (`MODALIDADES_REPO`): Fuerza, Salto, Velocidad,
+    Cambio de dirección, Resistencia, Técnica, Táctica y Juegos y partidos (técnica-táctica se separa por `orientacion`:
+    tecnica, tactica o mixta). Los chips de cada modalidad **no filtran**: bajan hasta su sección (`irASeccionRepo()`) y
+    se marca la que se está viendo al bajar. Favoritos y Ocultos sí son filtros. Los dibujos de las tarjetas se pintan al
+    acercarse a la pantalla (`verTarjetaRepo`).
   - **Repositorio, menú ⋯**: «Añadir a favoritos», «Ocultar para mí» y **«Descripción»** (la explicación y el material
     del ejercicio encima del dibujo; se cierra tocándola o con ✕).
   - **Dibujos de fuerza (21/12/2026)**: todos los ejercicios de fuerza y salto tienen dibujo. 29 animaciones nuevas en

@@ -97,6 +97,21 @@ def buscador_filtra_por_etiqueta(pg):
     assert nombres and all('Sentadilla' in n for n in nombres), f'Con «cuádriceps» deberían salir solo sentadillas: {nombres}'
 
 @prueba
+def repositorio_por_modalidades(pg):
+    abrir(pg)
+    pg.set_viewport_size({'width': 1200, 'height': 700})
+    pg.evaluate("abrirEditor(fechaISO(new Date()), [], null)"); pg.wait_for_timeout(300)
+    pg.click('#boton-anadir-ejercicio'); pg.wait_for_timeout(400)
+    secciones = pg.eval_on_selector_all('#repo-lista .repo-seccion', 'n => n.map(x => x.dataset.clave)')
+    assert len(secciones) >= 2 and secciones[0] == 'fuerza', f'«Todos» debería ir dividido por modalidades empezando por fuerza: {secciones}'
+    cuantas = pg.locator('.repo-tarjeta').count()
+    ultima = secciones[-1]
+    pg.click(f'#repo-tipos .chip-boton[data-clave="{ultima}"]'); pg.wait_for_timeout(900)
+    assert pg.locator('.repo-tarjeta').count() == cuantas, 'Pulsar una modalidad no debe filtrar: solo llevar a su sección'
+    assert pg.evaluate("window.scrollY") > 0, 'Pulsar una modalidad debería bajar hasta su sección'
+    assert pg.locator(f'#repo-tipos .chip-boton[data-clave="{ultima}"].en-vista').count() == 1, 'La modalidad que se ve debería quedar marcada'
+
+@prueba
 def menu_tarjeta_ensena_descripcion(pg):
     abrir(pg)
     pg.evaluate("abrirEditor(fechaISO(new Date()), [], null)"); pg.wait_for_timeout(300)
