@@ -2969,3 +2969,14 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .boton-editar-ej { justify-self: start; margin-top: .3rem; }
 .editar-ejercicio { display: grid; gap: .6rem; margin: .5rem 0; padding: .8rem; border-radius: 12px;
   background: rgba(4, 11, 28, .45); border: 1px solid var(--borde-fuerte); }
+
+/* Editor: ¿Para quién? (21/12/2026) */
+.para-quien { display: grid; gap: .7rem; }
+.lista-para-quien { display: grid; gap: .5rem; justify-items: start; }
+.chips-jugadores { display: flex; flex-wrap: wrap; gap: .4rem; width: 100%; }
+.chip-jugador { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .7rem .4rem .45rem; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: .85rem; color: var(--texto); background: var(--marino-2); border: 1px solid var(--borde-fuerte); }
+.chip-jugador .dorsal { min-width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border-radius: 50%; font-size: .72rem; font-weight: 800; background: rgba(4, 11, 28, .5); }
+.chip-jugador .ti { color: var(--texto-suave); }
+.chip-jugador.marcado { background: rgba(56, 189, 248, .18); border-color: var(--celeste); color: var(--texto-fuerte); }
+.chip-jugador.marcado .ti { color: var(--celeste); }

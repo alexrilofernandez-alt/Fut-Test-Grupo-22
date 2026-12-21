@@ -100,7 +100,7 @@ const TIPOS_TAREA = {
   }
 };
 
-const NOMBRES_TIPO_SESION = { entrenamiento: 'Entrenamiento', partido: 'Partido', individual: 'Individual' };
+const NOMBRES_TIPO_SESION = { entrenamiento: 'Entrenamiento', partido: 'Partido', individual: 'Algunos jugadores' };
 const NOMBRES_ROL = {
   entrenador: 'Entrenador/a', preparador_fisico: 'Preparador/a físico',
   fisioterapeuta: 'Fisioterapeuta', otro: 'Cuerpo técnico'
@@ -1704,6 +1704,12 @@ function pintarDia() {
     if (s.duracion_min) { datos.append(icono('ti-clock'), document.createTextNode(` ${s.duracion_min}′`)); }
     datos.append(icono(s.visible_jugadores ? 'ti-eye' : 'ti-eye-off'),
       document.createTextNode(s.visible_jugadores ? ' La ven los jugadores' : ' Oculta a los jugadores'));
+    // Para quién: toda la plantilla o solo algunos jugadores
+    if (s.tipo === 'individual') {
+      const { jugadores, filas } = estado.rpeDia ?? { jugadores: [], filas: [] };
+      const quienes = filas.filter((f) => f.id_sesion === s.id_sesion).map((f) => jugadores.find((j) => j.dni === f.dni)?.nombre_apellidos.split(' ')[0]).filter(Boolean);
+      datos.append(icono('ti-user-check'), document.createTextNode(' ' + (quienes.length ? `Para ${quienes.join(', ')}` : 'Solo algunos jugadores')));
+    }
     titulos.appendChild(datos);
 
     const editar = crear('button', 'boton secundario', ' Editar');
@@ -2226,11 +2232,46 @@ function ajustarEditorAlTipo() {
   $('bloque-ejercicios').hidden = partido;
   $('datos-partido').hidden = !partido;
   $('bloque-minutos').hidden = !partido;
+  $('bloque-para-quien').hidden = partido;
   if (partido) pintarMinutos();
   $('etiqueta-objetivo').textContent = partido ? 'Rival' : 'Objetivo';
   form.elements.objetivo.placeholder = partido ? 'Ej.: Celta B (fuera)' : 'Fuerza + juego reducido';
   if (partido && !form.elements.duracion_min.value) form.elements.duracion_min.placeholder = '90';
 }
+
+// ¿Para quién es la sesión? Toda la plantilla o los jugadores que se marquen
+function pintarParaQuien() {
+  const ed = estado.editor;
+  const elegir = ed.paraQuien === 'elegir';
+  const caja = $('lista-para-quien');
+  caja.hidden = !elegir;
+  caja.innerHTML = '';
+  const jugadores = estado.rpeDia?.jugadores ?? [];
+  $('para-quien-cuantos').textContent = elegir ? `${ed.elegidos.size} de ${jugadores.length}` : '';
+  if (!elegir) return;
+  const todos = crear('button', 'enlace-texto', ed.elegidos.size === jugadores.length ? 'Quitar todos' : 'Marcar todos');
+  todos.type = 'button';
+  todos.addEventListener('click', () => {
+    if (ed.elegidos.size === jugadores.length) ed.elegidos.clear(); else jugadores.forEach((j) => ed.elegidos.add(j.dni));
+    pintarParaQuien();
+  });
+  caja.appendChild(todos);
+  const rejilla = crear('div', 'chips-jugadores');
+  for (const j of jugadores) {
+    const marcado = ed.elegidos.has(j.dni);
+    const b = crear('button', 'chip-jugador' + (marcado ? ' marcado' : ''));
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(marcado));
+    b.append(crear('span', 'dorsal', j.dorsal ?? '–'), crear('span', null, j.nombre_apellidos), icono(marcado ? 'ti-check' : 'ti-plus'));
+    b.addEventListener('click', () => { if (marcado) ed.elegidos.delete(j.dni); else ed.elegidos.add(j.dni); pintarParaQuien(); });
+    rejilla.appendChild(b);
+  }
+  caja.appendChild(rejilla);
+}
+document.querySelectorAll('#para-quien input').forEach((i) => i.addEventListener('change', () => {
+  estado.editor.paraQuien = i.value;
+  pintarParaQuien();
+}));
 
 // El editor trabaja con una sola sesión: para otra del mismo día está
 // «Añadir otra sesión este día» en Sesiones. Aquí solo se dice cuál es.
@@ -2252,8 +2293,23 @@ function elegirSesion(sesion) {
   const form = $('form-sesion');
   form.reset();
   mensaje('mensaje-sesion', '');
-  $('opcion-individual').hidden = sesion?.tipo !== 'individual';
-  form.elements.tipo.value = sesion?.tipo ?? 'entrenamiento';
+  $('opcion-individual').hidden = true;   // «individual» se elige con «¿Para quién?»
+  form.elements.tipo.value = sesion?.tipo === 'individual' ? 'entrenamiento' : sesion?.tipo ?? 'entrenamiento';
+  // ¿Para quién? Una sesión individual es para los jugadores que tiene en realiza
+  ed.paraQuien = sesion?.tipo === 'individual' ? 'elegir' : 'todos';
+  ed.elegidos = new Set((estado.rpeDia?.filas ?? []).filter((f) => sesion && f.id_sesion === sesion.id_sesion).map((f) => f.dni));
+  ed.elegidosAntes = new Set(ed.elegidos);
+  form.elements.para_quien.value = ed.paraQuien;
+  pintarParaQuien();
+  if (sesion?.tipo === 'individual') {
+    // Por si se abre desde Programar (otro día): quién la hace, directamente de Supabase
+    db.from('realiza').select('dni').eq('id_sesion', sesion.id_sesion).then(({ data }) => {
+      if (estado.editor !== ed || ed.actual !== sesion || !data) return;
+      ed.elegidos = new Set(data.map((f) => f.dni));
+      ed.elegidosAntes = new Set(ed.elegidos);
+      pintarParaQuien();
+    });
+  }
   form.elements.objetivo.value = sesion?.objetivo ?? '';
   form.elements.duracion_min.value = sesion?.duracion_min ?? '';
   form.elements.visible_jugadores.checked = sesion?.visible_jugadores ?? false;
@@ -2817,6 +2873,12 @@ $('form-sesion').addEventListener('submit', async (e) => {
   if (estado.hayHora) sesion.hora = hora || null;
   // Un partido no tiene ejercicios
   if (sesion.tipo === 'partido') ed.tareas = [];
+  // Solo algunos jugadores: sesión «individual» (solo la ven ellos); toda la plantilla: entrenamiento
+  const soloAlgunos = !esPartido && ed.paraQuien === 'elegir';
+  if (soloAlgunos) {
+    if (!ed.elegidos.size) { boton.disabled = false; return mensaje('mensaje-sesion', 'Marca al menos un jugador (o elige «Toda la plantilla»).'); }
+    sesion.tipo = 'individual';
+  }
 
   try {
     // 1) La sesión: nueva (insert) o ya existente (update)
@@ -2865,7 +2927,20 @@ $('form-sesion').addEventListener('submit', async (e) => {
       }
     }
 
-    // 4) Partido: minutos de cada jugador en realiza (sin tocar su RPE)
+    // 4) Solo algunos jugadores: quiénes la hacen (realiza). Se quitan los desmarcados que aún no
+    //    tienen RPE ni minutos (así no se pierde nada de lo que ya apuntaron)
+    if (soloAlgunos) {
+      const { error } = await db.from('realiza').upsert([...ed.elegidos].map((dni) => ({ id_sesion: idSesion, dni })),
+        { onConflict: 'id_sesion,dni', ignoreDuplicates: true });
+      if (error) throw error;
+      const fuera = [...ed.elegidosAntes].filter((dni) => !ed.elegidos.has(dni));
+      if (fuera.length) {
+        const { error: e2 } = await db.from('realiza').delete().eq('id_sesion', idSesion).in('dni', fuera).is('rpe', null).is('minutos', null);
+        if (e2) throw e2;
+      }
+    }
+
+    // 5) Partido: minutos de cada jugador en realiza (sin tocar su RPE)
     if (esPartido) {
       const filas = [...ed.minutos].map(([dni, minutos]) => ({ id_sesion: idSesion, dni, minutos }));
       if (filas.length) {

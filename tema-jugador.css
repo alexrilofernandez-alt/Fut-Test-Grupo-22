@@ -1039,3 +1039,15 @@ body:is(.modo-jugador, .login-jugador) .pz-texto {
 body:is(.modo-jugador, .login-jugador) .repo-dibujo {
   background: rgba(10, 45, 21, .7);
 }
+
+body:is(.modo-jugador, .login-jugador) .editar-ejercicio {
+  background: rgba(6, 26, 13, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) .chip-jugador .dorsal {
+  background: rgba(6, 26, 13, .5);
+}
+
+body:is(.modo-jugador, .login-jugador) .chip-jugador.marcado {
+  background: rgba(50, 171, 42, .18);
+}

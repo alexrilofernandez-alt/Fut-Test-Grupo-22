@@ -193,6 +193,9 @@ jugador en cada sesión.
     técnica-táctica, según el nombre, las etiquetas y la parte); al tocarlo en el editor se cambia.
   - Sesiones: al abrir un ejercicio, «Editar ejercicio» cambia sus datos ahí mismo (`formularioEjercicio()`, guarda solo
     su fila de `incluye_<tipo>`). En el editor de la sesión cada ejercicio enseña todos sus datos (ya no hay «Más datos»).
+  - Editor: **¿Para quién?** «Toda la plantilla» (entrenamiento) o «Elegir jugadores» (se guarda como `tipo = 'individual'`
+    con esos jugadores en `realiza`; solo la ven ellos; al desmarcar se borra su fila solo si no tiene RPE ni minutos).
+    No cambia tablas. En Sesiones la tarjeta dice «Para Pablo, Martín…».
   - Inicio: la sesión de hoy con tarjetas grandes por parte (nombre y dibujo grandes); la pantalla crece en vez de cortar.
   - **Catálogo de serie**: `herramientas/generar_catalogo.py` genera `catalogo-serie.js` (`ESQUEMAS_GENERADOS`: pizarra de
     cada ejercicio de técnica, táctica, velocidad, cambio de dirección y resistencia; `ALIAS_ANIMACION`: fuerza y salto

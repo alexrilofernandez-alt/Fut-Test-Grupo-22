@@ -386,6 +386,17 @@
               <label id="opcion-individual" hidden><input type="radio" name="tipo" value="individual"><span>Individual</span></label>
             </div>
 
+            <!-- ¿Para quién? Toda la plantilla o solo algunos jugadores (21/12/2026).
+                 Solo algunos = sesión «individual» con esos jugadores en realiza: solo la ven ellos -->
+            <div class="tarjeta para-quien" id="bloque-para-quien">
+              <h3 class="subtitulo-editor"><i class="ti ti-users" aria-hidden="true"></i> ¿Para quién? <span class="contador-suave" id="para-quien-cuantos"></span></h3>
+              <div class="segmentado" id="para-quien">
+                <label><input type="radio" name="para_quien" value="todos" checked><span><i class="ti ti-users-group" aria-hidden="true"></i> Toda la plantilla</span></label>
+                <label><input type="radio" name="para_quien" value="elegir"><span><i class="ti ti-user-check" aria-hidden="true"></i> Elegir jugadores</span></label>
+              </div>
+              <div id="lista-para-quien" class="lista-para-quien" hidden></div>
+            </div>
+
             <div class="tarjeta datos-editor">
               <div class="rejilla-3">
                 <label id="campo-hora" hidden><span><i class="ti ti-clock-hour-4" aria-hidden="true"></i> Hora</span>
