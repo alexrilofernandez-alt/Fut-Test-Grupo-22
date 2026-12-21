@@ -135,12 +135,12 @@ function dibujarEsquema(esquema, { clase = '' } = {}) {
   for (const i of indices) capa.appendChild(nodos[i]);
   svg.appendChild(capa);
   // Zona de trabajo pequeña: se acerca la cámara para que se vea grande (no en el editor)
-  if (campo === 'libre' && !clase.includes('grande') && els.length) encuadrar(svg, els);
+  if ((campo === 'libre' || campo === 'medio') && !clase.includes('grande') && els.length) encuadrar(svg, els, campo === 'medio' ? 70 : 56);
   return svg;
 }
 
 // Ajusta el viewBox a lo que hay dibujado (con margen y la forma del campo)
-function encuadrar(svg, els) {
+function encuadrar(svg, els, minimo = 56) {
   const xs = [], ys = [];
   for (const e of els) {
     if ('x1' in e) { xs.push(e.x1, e.x2); ys.push(e.y1, e.y2); }
@@ -151,7 +151,7 @@ function encuadrar(svg, els) {
   }
   const m = 5;
   let x0 = Math.min(...xs) - m, x1 = Math.max(...xs) + m, y0 = Math.min(...ys) - m, y1 = Math.max(...ys) + m;
-  let w = Math.max(56, x1 - x0), h = Math.max(56 * ALTO_CAMPO / ANCHO_CAMPO, y1 - y0);
+  let w = Math.max(minimo, x1 - x0), h = Math.max(minimo * ALTO_CAMPO / ANCHO_CAMPO, y1 - y0);
   if (w / h > ANCHO_CAMPO / ALTO_CAMPO) h = w * ALTO_CAMPO / ANCHO_CAMPO; else w = h * ANCHO_CAMPO / ALTO_CAMPO;
   if (w >= ANCHO_CAMPO - 4) return;
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;

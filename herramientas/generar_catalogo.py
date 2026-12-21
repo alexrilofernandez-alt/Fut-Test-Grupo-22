@@ -806,6 +806,89 @@ ETIQUETAS_SALTO_EXISTENTES = {
     'Drop jump': ['pliometría', 'reactividad'],
 }
 
+
+# ---------------------------------------------------------------------
+# CATÁLOGO NUEVO (21/12/2026): ejercicio a ejercicio, con edades
+# ---------------------------------------------------------------------
+import re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from catalogo_tt import TT as TT_NUEVO
+from catalogo_fisico import FISICO, EDADES_FISICOS
+
+CATEGORIAS = ['prebenjamín', 'benjamín', 'alevín', 'infantil', 'cadete', 'juvenil', 'senior', 'profesional']
+LETRA = dict(zip('PBAICJSR', CATEGORIAS))
+
+def edades(rango):
+    """'A-R' -> ['alevín', 'infantil', ..., 'profesional']"""
+    a, _, b = rango.partition('-')
+    i, j = 'PBAICJSR'.index(a), 'PBAICJSR'.index(b or a)
+    return CATEGORIAS[i:j + 1]
+
+def numeros(t):
+    return [float(x) for x in t.split(',')]
+
+def traducir(texto):
+    """Mini-lenguaje de catalogo_tt.py -> esquema de la pizarra."""
+    els, vel, campo = [], None, None
+    for tok in [t.strip() for t in texto.split(';') if t.strip()]:
+        if tok.startswith('@'): campo = tok[1:]; continue
+        if tok.startswith('vel='): vel = float(tok[4:]); continue
+        if tok.startswith('T:'):
+            x, y, txt = tok[2:].split(',', 2); els.append(TX(float(x), float(y), txt)); continue
+        m = re.match(r'^(pa|ca|co|ti):(.+)>(.+)$', tok)
+        if m:
+            (x1, y1), (x2, y2) = numeros(m.group(2)), numeros(m.group(3))
+            els.append({'pa': PA, 'ca': CA, 'co': CO, 'ti': TI}[m.group(1)](x1, y1, x2, y2)); continue
+        m = re.match(r'^([abcp])(\d*):(.+)$', tok)
+        if m:
+            x, y = numeros(m.group(3)); n = m.group(2)
+            eq = m.group(1)
+            if eq == 'p' and not n: n = 'P'
+            els.append(J(x, y, eq, n)); continue
+        m = re.match(r'^(Gh|G|mh|m|k|o|z|i|v|e|M|r):(.+)$', tok)
+        assert m, 'No entiendo: ' + tok
+        c, v = m.group(1), numeros(m.group(2))
+        if c == 'G': els.append(P(v[0], v[1], 90))
+        elif c == 'Gh': els.append(P(v[0], v[1], 0))
+        elif c == 'm': els.append(MP(v[0], v[1], 90))
+        elif c == 'mh': els.append(MP(v[0], v[1], 0))
+        elif c == 'k': els.append(C(*v))
+        elif c == 'o': els.append(B(*v))
+        elif c == 'z': els.append(Z(*v))
+        elif c == 'i': els.append(PI(*v))
+        elif c == 'v': els.append(VA(*v))
+        elif c == 'e': els.append(ES(v[0], v[1], v[2] if len(v) > 2 else 12))
+        elif c == 'M': els.append(MA(*v))
+        elif c == 'r': els.append(AR(*v))
+    if campo == 'libre':
+        # Separa a los jugadores en las zonas pequeñas: se agranda el dibujo (no los muñecos)
+        xs, ys = [], []
+        for el in els:
+            if 'x1' in el: xs += [el['x1'], el['x2']]; ys += [el['y1'], el['y2']]
+            elif el['t'] == 'zona': xs += [el['x'], el['x'] + el['w']]; ys += [el['y'], el['y'] + el['h']]
+            elif el['t'] != 'texto': xs.append(el['x']); ys.append(el['y'])
+        bw, bh = max(xs) - min(xs), max(ys) - min(ys)
+        f = max(1, min(2.2, 50 / max(bw, bh * 1.56, 1)))
+        cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+        f = min(f, *(46 / max(abs(x - cx), .1) for x in xs), *(29 / max(abs(y - cy), .1) for y in ys))
+        f = max(1, f)
+        if f > 1.05:
+            X = lambda x: round(50 + (x - cx) * f, 1)
+            Y = lambda y: round(32 + (y - cy) * f, 1)
+            for el in els:
+                for k in ('x', 'x1', 'x2'):
+                    if k in el: el[k] = X(el[k])
+                for k in ('y', 'y1', 'y2'):
+                    if k in el: el[k] = Y(el[k])
+                if el['t'] == 'zona': el['w'] = round(el['w'] * f, 1); el['h'] = round(el['h'] * f, 1)
+                if el['t'] == 'escalera': el['w'] = round(el['w'] * f, 1)
+    for el in els:   # nada fuera del campo
+        for k in ('x', 'x1', 'x2'):
+            if k in el: assert -2 <= el[k] <= 102, (texto[:40], el)
+        for k in ('y', 'y1', 'y2'):
+            if k in el: assert -2 <= el[k] <= 66, (texto[:40], el)
+    return esquema(els, vel=vel, campo=campo)
+
 # ---------------------------------------------------------------------
 # SALIDA
 # ---------------------------------------------------------------------
@@ -817,46 +900,63 @@ def arr(lst):
 def main():
     esquemas = {}
     alias = {}
-    sql = ["-- Catálogo de serie ampliado (21/12/2026). Generado por herramientas/generar_catalogo.py.",
-           "-- Solo DATOS: añade ejercicios de serie (sin dueño) y etiquetas. No cambia tablas.",
+    sql = ["-- Catálogo de serie (21/12/2026). Generado por herramientas/generar_catalogo.py.",
+           "-- Solo DATOS: añade o actualiza ejercicios de serie (sin dueño) y sus etiquetas. No cambia tablas.",
+           "-- Los ejercicios que ha creado alguien (creado_por no nulo) no se tocan.",
            "begin;"]
     nombres = set()
     def unico(n):
-        assert n not in nombres, n
+        assert n not in nombres, 'Repetido: ' + n
         nombres.add(n)
+    def con_edad(et, rango):
+        return list(dict.fromkeys(et + edades(rango)))
+    def upsert(tabla, columnas, filas):
+        cols = ', '.join(columnas)
+        sets = ', '.join(f"{c} = excluded.{c}" for c in columnas if c not in ('nombre_tarea', 'creado_por'))
+        sql.append(f"insert into public.{tabla} ({cols}) values\n  " + ",\n  ".join(filas) +
+                   f"\non conflict (nombre_tarea) do update set {sets} where public.{tabla}.creado_por is null;")
 
+    # --- Técnica, táctica y juegos: catálogo nuevo hecho a mano ---
     filas = []
-    for (n, o, e, m, et, es) in TT:
+    for e in TT_NUEVO:
+        n = e['nombre']; unico(n); esquemas[n] = traducir(e['pizarra'])
+        filas.append(f"({q(n)}, {q(e['orientacion'])}, {q(e['explicacion'])}, {q(e['material'])}, {arr(con_edad(e['etiquetas'], e['edades']))}, null)")
+    # Los de plantilla de la primera versión: se mantienen (pueden estar en sesiones) con su pizarra
+    viejos = [t for t in TT if t[0] not in nombres]
+    for (n, o, e, m, et, es) in viejos:
         unico(n); esquemas[n] = es
-        filas.append(f"({q(n)}, {q(o)}, {q(e)}, {q(m)}, {arr(et)}, null)")
-    # La pizarra de serie va en catalogo-serie.js (la app la usa si la fila no tiene una guardada)
-    sql.append("insert into public.tarea_tecnico_tactica (nombre_tarea, orientacion, explicacion, material, etiquetas, creado_por) values\n  " +
-               ",\n  ".join(filas) + "\non conflict (nombre_tarea) do update set etiquetas = excluded.etiquetas, explicacion = coalesce(public.tarea_tecnico_tactica.explicacion, excluded.explicacion), "
-               "material = coalesce(public.tarea_tecnico_tactica.material, excluded.material);")
+        filas.append(f"({q(n)}, {q(o)}, {q(e)}, {q(m)}, {arr(con_edad(et, 'I-R'))}, null)")
+    upsert('tarea_tecnico_tactica', ['nombre_tarea', 'orientacion', 'explicacion', 'material', 'etiquetas', 'creado_por'], filas)
     for n, et in ETIQUETAS_TT_EXISTENTES.items():
-        sql.append(f"update public.tarea_tecnico_tactica set etiquetas = {arr(et)} where nombre_tarea = {q(n)};")
+        if n not in nombres:
+            sql.append(f"update public.tarea_tecnico_tactica set etiquetas = {arr(con_edad(et, 'I-R'))} where nombre_tarea = {q(n)};")
 
+    # --- Físicos ---
+    def edad_fis(n, defecto='I-R'): return EDADES_FISICOS.get(n, defecto)
+    por_tipo = {t: [] for t in ('sprint', 'cambio_direccion', 'resistencia', 'fuerza', 'salto')}
+    for e in FISICO:
+        n = e['nombre']; unico(n)
+        if e['tipo'] in ('fuerza', 'salto'):
+            if e['dibujo']: alias[n] = e['dibujo']
+        else:
+            esquemas[n] = traducir(e['dibujo'])
+        por_tipo[e['tipo']].append(f"({q(n)}, {q(e['explicacion'])}, {q(e['material'])}, {arr(con_edad(e['etiquetas'], e['edades']))}, null)")
     for tipo, lista in FIS.items():
-        filas = []
         for (n, e, m, et, es) in lista:
             unico(n); esquemas[n] = es
-            filas.append(f"({q(n)}, {q(e)}, {q(m)}, {arr(et)}, null)")
-        sql.append(f"insert into public.tarea_{tipo} (nombre_tarea, explicacion, material, etiquetas, creado_por) values\n  " + ",\n  ".join(filas) +
-                   f"\non conflict (nombre_tarea) do update set etiquetas = excluded.etiquetas, explicacion = coalesce(public.tarea_{tipo}.explicacion, excluded.explicacion), material = coalesce(public.tarea_{tipo}.material, excluded.material);")
+            por_tipo[tipo].append(f"({q(n)}, {q(e)}, {q(m)}, {arr(con_edad(et, edad_fis(n)))}, null)")
+    for tipo, lista in [('fuerza', FUERZA), ('salto', SALTO)]:
+        for (n, e, m, et, al) in lista:
+            unico(n)
+            if al: alias[n] = al
+            por_tipo[tipo].append(f"({q(n)}, {q(e)}, {q(m)}, {arr(con_edad(et, edad_fis(n, 'C-R' if tipo == 'fuerza' else 'I-R')))}, null)")
+    for tipo, filas in por_tipo.items():
+        upsert(f'tarea_{tipo}', ['nombre_tarea', 'explicacion', 'material', 'etiquetas', 'creado_por'], filas)
     esquemas.update(ESQUEMAS_EXISTENTES_FISICOS)
     for tabla, mapa in [('resistencia', ETIQUETAS_FIS_EXISTENTES), ('sprint', ETIQUETAS_FIS_EXISTENTES), ('cambio_direccion', ETIQUETAS_FIS_EXISTENTES),
                         ('fuerza', ETIQUETAS_FUERZA_EXISTENTES), ('salto', ETIQUETAS_SALTO_EXISTENTES)]:
         for n, et in mapa.items():
-            sql.append(f"update public.tarea_{tabla} set etiquetas = {arr(et)} where nombre_tarea = {q(n)};")
-
-    for tipo, lista in [('fuerza', FUERZA), ('salto', SALTO)]:
-        filas = []
-        for (n, e, m, et, al) in lista:
-            unico(n)
-            if al: alias[n] = al
-            filas.append(f"({q(n)}, {q(e)}, {q(m)}, {arr(et)}, null)")
-        sql.append(f"insert into public.tarea_{tipo} (nombre_tarea, explicacion, material, etiquetas, creado_por) values\n  " + ",\n  ".join(filas) +
-                   f"\non conflict (nombre_tarea) do update set etiquetas = excluded.etiquetas, explicacion = coalesce(public.tarea_{tipo}.explicacion, excluded.explicacion), material = coalesce(public.tarea_{tipo}.material, excluded.material);")
+            sql.append(f"update public.tarea_{tabla} set etiquetas = {arr(con_edad(et, edad_fis(n)))} where nombre_tarea = {q(n)};")
 
     # Etiquetas de los test de la batería
     ET_TEST = {'CMJ': ['salto', 'potencia', 'test'], 'SJ': ['salto', 'potencia'], 'Abalakov': ['salto', 'potencia'], 'Salto horizontal': ['salto', 'potencia'],
@@ -881,8 +981,7 @@ def main():
           "const ALIAS_ANIMACION = " + json.dumps(alias, ensure_ascii=False, indent=1) + ";"]
     with open(os.path.join(RAIZ, 'catalogo-serie.js'), 'w', encoding='utf-8') as f:
         f.write("\n".join(js) + "\n")
-    tot = {'tecnico_tactica': len(TT), **{k: len(v) for k, v in FIS.items()}, 'fuerza': len(FUERZA), 'salto': len(SALTO)}
-    print('Nuevos:', tot, 'total', sum(tot.values()), '· esquemas', len(esquemas), '· alias', len(alias))
+    print('TT nuevos:', len(TT_NUEVO), '· TT de antes:', len(viejos), '· físicos nuevos:', len(FISICO), '· total serie:', len(nombres), '· esquemas', len(esquemas), '· alias', len(alias))
 
 if __name__ == '__main__':
     main()
