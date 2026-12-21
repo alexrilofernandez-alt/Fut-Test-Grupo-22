@@ -409,13 +409,45 @@ function testsEnObjetivo(objetivo) {
   return lista;
 }
 
+// Test programados en cada sesión (tabla incluye_test, migración 018):
+// estado.testsProgramados: id_sesion -> [nombres de test]. Si la tabla no se puede leer,
+// se usa lo de antes (los test escritos en el objetivo: «Test: CMJ, 505»).
+async function cargarTestsProgramados() {
+  const { data, error } = await db.from('incluye_test').select('id_sesion, nombre_test, orden').order('orden', { nullsFirst: false });
+  estado.sinIncluyeTest = !!error;
+  estado.testsProgramados = new Map();
+  for (const f of data ?? []) {
+    if (!estado.testsProgramados.has(f.id_sesion)) estado.testsProgramados.set(f.id_sesion, []);
+    estado.testsProgramados.get(f.id_sesion).push(f.nombre_test);
+  }
+}
+// Guarda los test de una sesión (borra los que ya no están y añade los nuevos)
+async function guardarTestsDeSesion(idSesion, nombres) {
+  if (estado.sinIncluyeTest) return;
+  const antes = estado.testsProgramados?.get(idSesion) ?? [];
+  const quitar = antes.filter((n) => !nombres.includes(n));
+  if (quitar.length) {
+    const { error } = await db.from('incluye_test').delete().eq('id_sesion', idSesion).in('nombre_test', quitar);
+    if (error) throw error;
+  }
+  if (nombres.length) {
+    const { error } = await db.from('incluye_test').upsert(nombres.map((n, k) => ({ id_sesion: idSesion, nombre_test: n, orden: k + 1 })),
+      { onConflict: 'id_sesion,nombre_test' });
+    if (error) throw error;
+  }
+  if (!estado.testsProgramados) estado.testsProgramados = new Map();
+  estado.testsProgramados.set(idSesion, [...nombres]);
+}
+
 // Test de una sesión: { nombre, jugadores } (jugadores = 0 si aún no hay resultados)
 function testsDeSesion(s) {
   const apuntados = estado.testsPorSesion?.get(s.id_sesion) ?? new Map();
-  const nombres = [...new Set([...testsEnObjetivo(s.objetivo), ...apuntados.keys()])];
+  const programados = estado.testsProgramados?.get(s.id_sesion)
+    ?? (estado.testsProgramados && !estado.sinIncluyeTest ? [] : testsEnObjetivo(s.objetivo));
+  const nombres = [...new Set([...programados, ...apuntados.keys()])];
   return nombres.map((n) => ({ nombre: n, jugadores: apuntados.get(n) ?? 0 }));
 }
-const esSesionDeTest = (s) => testsDeSesion(s).length > 0 || /^test\b/i.test(s.objetivo ?? '');
+const esSesionDeTest = (s) => testsDeSesion(s).length > 0;
 
 // idSesion: sesión que sale elegida (por ejemplo, al apuntar desde un día de test)
 async function abrirApuntar(nombreTest = estado.test?.elegido ?? 'CMJ', idSesion = null) {
@@ -591,6 +623,10 @@ $('form-apuntar').addEventListener('submit', async (e) => {
         .eq('parametro', f.parametro).eq('lado', f.lado);
       if (error) throw error;
     }
+
+    // El test queda en la sesión (incluye_test), sea nueva o ya existente
+    const ya = estado.testsProgramados?.get(Number(idSesion)) ?? [];
+    if (guardar.length && !ya.includes(def.nombre)) await guardarTestsDeSesion(Number(idSesion), [...ya, def.nombre]);
 
     $('dialogo-apuntar').close();
     estado.test.elegido = def.nombre;

@@ -296,7 +296,7 @@ $('form-login').addEventListener('submit', async (e) => {
   if (creandoCuenta) {
     if (password !== password2) return mensaje('mensaje-login', 'Las dos contraseñas no coinciden.');
     boton.disabled = true;
-    const { data, error } = await db.auth.signUp({ email, password });
+    const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
     boton.disabled = false;
     if (error?.code === 'signup_disabled') {
       return mensaje('mensaje-login', 'Ahora mismo no se pueden crear cuentas desde la app. Inténtalo más tarde.');
@@ -444,6 +444,7 @@ async function cargarEquipos() {
   estado.equipoActual = sigue ? estado.equipoActual : estado.equipos[0].id_equipo;
   select.value = estado.equipoActual;
   pintarEquipo();
+  await cargarTestsProgramados();   // test.js: test programados de cada sesión (incluye_test)
   await mostrarPestana(estado.pestana);
   if (typeof quizaGuiaPrimeraVez === 'function') setTimeout(quizaGuiaPrimeraVez, 700);   // guia.js
 }
@@ -1386,6 +1387,8 @@ $('form-duplicar').addEventListener('submit', async (e) => {
         s['incluye_' + tipo].map(({ id_sesion, ...resto }) => ({ ...resto, id_sesion: data.id_sesion }))));
     const fallo = (await Promise.all(peticiones)).find((r) => r.error);
     if (fallo) throw fallo.error;
+    const tests = estado.testsProgramados?.get(s.id_sesion) ?? [];
+    if (tests.length) await guardarTestsDeSesion(data.id_sesion, tests);
     $('dialogo-duplicar').close();
     avisoFlotante('Sesión duplicada el ' + aFecha(fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }));
     await refrescar();
@@ -2234,6 +2237,7 @@ function ajustarEditorAlTipo() {
   $('datos-partido').hidden = !partido;
   $('bloque-minutos').hidden = !partido;
   $('bloque-para-quien').hidden = partido;
+  $('bloque-tests-editor').hidden = partido;
   if (partido) pintarMinutos();
   $('etiqueta-objetivo').textContent = partido ? 'Rival' : 'Objetivo';
   form.elements.objetivo.placeholder = partido ? 'Ej.: Celta B (fuera)' : 'Fuerza + juego reducido';
@@ -2311,6 +2315,8 @@ function elegirSesion(sesion) {
       pintarParaQuien();
     });
   }
+  ed.tests = [...(sesion ? estado.testsProgramados?.get(sesion.id_sesion) ?? [] : [])];
+  pintarTestsEditor();
   form.elements.objetivo.value = sesion?.objetivo ?? '';
   form.elements.duracion_min.value = sesion?.duracion_min ?? '';
   form.elements.visible_jugadores.checked = sesion?.visible_jugadores ?? false;
@@ -2797,11 +2803,34 @@ function tarjetaRepo(tipo, nombre, pref) {
 // Un toque fuera cierra los menús ⋯
 document.addEventListener('click', (e) => { if (!e.target.closest('.repo-menu, .repo-menu-boton')) document.querySelectorAll('.repo-menu').forEach((m) => { m.hidden = true; }); });
 
-// Test programados en la sesión que se edita (están en el objetivo: «Test: CMJ, 505»)
-function testsEnObjetivoEditor() {
-  const obj = $('form-sesion').elements.objetivo.value;
+// Test de la sesión que se edita (incluye_test): chips con los test del catálogo
+function pintarTestsEditor() {
+  const ed = estado.editor;
+  const caja = $('lista-tests-editor');
+  if (!caja || !ed) return;
+  caja.innerHTML = '';
+  ed.tests = ed.tests ?? [];
   const nombres = (estado.catalogoTest ?? []).map((t) => t.nombre_test);
-  return [...new Set([...testsEnObjetivo(obj), ...nombres.filter((n) => normalizar(obj).includes(normalizar(n)))])];
+  for (const n of ed.tests) if (!nombres.includes(n)) nombres.push(n);
+  $('tests-editor-cuantos').textContent = ed.tests.length ? String(ed.tests.length) : '';
+  const abierto = caja.dataset.abierto === '1';
+  const visibles = abierto ? nombres : nombres.filter((n) => ed.tests.includes(n));
+  for (const n of visibles) {
+    const marcado = ed.tests.includes(n);
+    const b = crear('button', 'chip-jugador chip-test' + (marcado ? ' marcado' : ''));
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(marcado));
+    b.append(icono('ti-chart-bar'), crear('span', null, n), icono(marcado ? 'ti-check' : 'ti-plus'));
+    b.addEventListener('click', () => {
+      ed.tests = marcado ? ed.tests.filter((x) => x !== n) : [...ed.tests, n];
+      pintarTestsEditor();
+    });
+    caja.appendChild(b);
+  }
+  const mas = crear('button', 'enlace-texto', abierto ? 'Listo' : ed.tests.length ? '+ Añadir o quitar test' : '+ Añadir test a esta sesión');
+  mas.type = 'button';
+  mas.addEventListener('click', () => { caja.dataset.abierto = abierto ? '' : '1'; pintarTestsEditor(); });
+  caja.appendChild(mas);
 }
 
 $('repo-buscar').addEventListener('input', pintarRepositorio);
@@ -3049,6 +3078,9 @@ $('form-sesion').addEventListener('submit', async (e) => {
         if (error) throw error;
       }
     }
+
+    // 3b) Test programados en la sesión (incluye_test); un partido no tiene
+    await guardarTestsDeSesion(idSesion, esPartido ? [] : ed.tests ?? []);
 
     // 4) Solo algunos jugadores: quiénes la hacen (realiza). Se quitan los desmarcados que aún no
     //    tienen RPE ni minutos (así no se pierde nada de lo que ya apuntaron)

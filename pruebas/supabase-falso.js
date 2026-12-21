@@ -22,6 +22,7 @@
     tarea_sprint: [{ nombre_tarea: 'Sprint 20 m', etiquetas: ['velocidad'] }],
     tarea_resistencia: [{ nombre_tarea: 'Intermitente 15-15', etiquetas: ['resistencia', 'intermitente'] }],
     test: [{ nombre_test: 'CMJ', categoria: 'salto' }, { nombre_test: 'Sprint 10 m', categoria: 'velocidad' }],
+    incluye_test: [],
     sesion: [{ id_sesion: 7, fecha: iso(hoy), tipo: 'entrenamiento', objetivo: 'Finalización + fuerza', duracion_min: 90, visible_jugadores: true,
       incluye_resistencia: [], incluye_salto: [], incluye_cambio_direccion: [],
       incluye_fuerza: [{ nombre_tarea: 'Sentadilla', parte: 'principal', orden: 2, series: 3, repeticiones: 8 }],
