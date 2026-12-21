@@ -250,7 +250,65 @@
 
       <!-- ============ PESTAÑA SESIÓN: todo el detalle de un día ============ -->
       <section id="seccion-sesion" hidden>
-        <!-- Cabecera: ‹ día › (al tocar la fecha se abre el calendario) y la pretemporada -->
+        <!-- Portada de Sesiones (21/12/2026): dos caminos -->
+        <div id="sesiones-portada" class="sesiones-portada" hidden>
+          <button type="button" class="tarjeta camino-sesiones" id="ir-programar">
+            <span class="camino-icono"><i class="ti ti-calendar-plus" aria-hidden="true"></i></span>
+            <strong>Programar sesión</strong>
+            <span class="suave">Hoy o cualquier día que viene</span>
+          </button>
+          <button type="button" class="tarjeta camino-sesiones" id="ir-registro">
+            <span class="camino-icono"><i class="ti ti-calendar-stats" aria-hidden="true"></i></span>
+            <strong>Registro de sesiones</strong>
+            <span class="suave">Qué se hizo cada día</span>
+          </button>
+        </div>
+
+        <!-- PROGRAMAR: elegir el día y ver lo que ya está programado -->
+        <div id="sesiones-programar" hidden>
+          <div class="cabecera-test">
+            <button type="button" class="icono-redondo" data-volver-sesiones aria-label="Volver a Sesiones" title="Sesiones"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+            <div class="cabecera-test-titulo"><h2>Programar sesión</h2></div>
+          </div>
+          <div class="tarjeta programar-dia">
+            <div class="segmentado" id="programar-cuando">
+              <label><input type="radio" name="programar-cuando" value="hoy" checked><span><i class="ti ti-sun" aria-hidden="true"></i> Hoy</span></label>
+              <label><input type="radio" name="programar-cuando" value="manana"><span><i class="ti ti-sunrise" aria-hidden="true"></i> Mañana</span></label>
+              <label><input type="radio" name="programar-cuando" value="otro"><span><i class="ti ti-calendar" aria-hidden="true"></i> Otro día</span></label>
+            </div>
+            <input type="date" id="programar-fecha" aria-label="Día que quieres programar" hidden>
+            <p class="programar-elegido" id="programar-elegido"></p>
+            <div id="programar-ya-hay" class="programar-ya-hay"></div>
+            <button type="button" class="boton grande" id="boton-programar"><i class="ti ti-plus" aria-hidden="true"></i> Programar</button>
+          </div>
+          <h3 class="subtitulo-lista"><i class="ti ti-calendar-time" aria-hidden="true"></i> Próximas 3 semanas</h3>
+          <div id="programar-proximas" class="programar-proximas"></div>
+        </div>
+
+        <!-- REGISTRO: calendario del mes y el día elegido -->
+        <div id="sesiones-registro" hidden>
+        <div class="cabecera-test">
+          <button type="button" class="icono-redondo" data-volver-sesiones aria-label="Volver a Sesiones" title="Sesiones"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+          <div class="cabecera-test-titulo"><h2>Registro de sesiones</h2></div>
+        </div>
+        <div class="tarjeta calendario-mes registro-calendario">
+          <div class="cal-cabecera">
+            <button type="button" class="icono-redondo" id="reg-anterior" aria-label="Mes anterior">‹</button>
+            <h3 id="reg-titulo"></h3>
+            <button type="button" class="icono-redondo" id="reg-siguiente" aria-label="Mes siguiente">›</button>
+          </div>
+          <div class="cal-semana" aria-hidden="true">
+            <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+          </div>
+          <div class="cal-rejilla" id="reg-rejilla"></div>
+          <div class="cal-leyenda">
+            <span><i class="cal-color entreno"></i>Sesión</span>
+            <span><i class="cal-color test"></i>Test</span>
+            <span><i class="cal-color partido"></i>Partido</span>
+            <span><i class="cal-color nada"></i>Nada</span>
+          </div>
+        </div>
+        <!-- Cabecera: ‹ día › (al tocar la fecha se abre el calendario) -->
         <div class="titulo-seccion">
           <div class="navegar-dias">
             <button type="button" class="icono-redondo" id="boton-dia-anterior" aria-label="Día anterior">‹</button>
@@ -263,11 +321,12 @@
           </div>
         </div>
         <!-- La semana: 7 días con lo que hay y la carga (el botón «Hoy» se pinta aquí) -->
-        <div id="semana-sesiones" class="semana-sesiones">
+        <div id="semana-sesiones" class="semana-sesiones" hidden>
           <button type="button" class="chip-boton" id="boton-ir-hoy" hidden><i class="ti ti-calendar-event" aria-hidden="true"></i> Hoy</button>
         </div>
         <div id="detalle-dia" class="detalle-dia"></div>
         <p class="mensaje" id="mensaje-dia"></p>
+        </div>
       </section>
 
       <!-- ============ EDITOR DE SESIONES (pantalla de la pestaña Sesiones) ============ -->
@@ -514,14 +573,18 @@
         <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
       </div>
       <p class="info-texto" id="apuntar-ayuda" hidden></p>
-      <div class="rejilla-2">
+      <div class="rejilla-3 apuntar-cabecera">
         <label><span><i class="ti ti-chart-bar" aria-hidden="true"></i> Test</span>
           <select id="apuntar-test" required></select>
         </label>
-        <label><span><i class="ti ti-calendar" aria-hidden="true"></i> Sesión</span>
+        <label><span><i class="ti ti-calendar" aria-hidden="true"></i> Día en que se hizo</span>
+          <input type="date" id="apuntar-fecha" required>
+        </label>
+        <label><span><i class="ti ti-list-details" aria-hidden="true"></i> Sesión</span>
           <select id="apuntar-sesion" required></select>
         </label>
       </div>
+      <p class="pista-apuntar" id="apuntar-pista-sesion" hidden><i class="ti ti-calendar-plus" aria-hidden="true"></i> Ese día no hay sesión: al guardar se crea una con este test.</p>
       <div id="apuntar-herramienta" class="apuntar-herramienta"></div>
       <div id="apuntar-tabla" class="apuntar-tabla"></div>
       <p class="mensaje" id="mensaje-apuntar"></p>
