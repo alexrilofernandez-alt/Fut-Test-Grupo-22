@@ -2419,7 +2419,7 @@ function pintarTiposRepo() {
   const caja = $('repo-tipos');
   caja.innerHTML = '';
   const chips = [['favoritos', 'Favoritos', 'ti-star'], ['todos', 'Todos', null],
-    ...Object.entries(TIPOS_TAREA).map(([c, i]) => [c, i.nombre, ICONOS_TAREA[c]]), ['test', 'Test', 'ti-chart-bar'], ['ocultos', 'Ocultos', 'ti-eye-off']];
+    ...Object.entries(TIPOS_TAREA).map(([c, i]) => [c, i.nombre, ICONOS_TAREA[c]]), ['ocultos', 'Ocultos', 'ti-eye-off']];
   for (const [clave, nombre, ic] of chips) {
     const b = crear('button', 'chip-boton' + (estado.repo.tipo === clave ? ' activo' : '') + (clave === 'ocultos' ? ' chip-ocultos' : ''), ' ' + nombre);
     if (ic) b.prepend(icono(ic));
@@ -2450,9 +2450,8 @@ function pintarRepositorio() {
   const texto = $('repo-buscar').value.trim();
   const q = normalizar(texto);
   const palabras = q.split(/\s+/).filter(Boolean);
-  const todosTipos = [...Object.keys(TIPOS_TAREA), 'test'];
-  // Los test solo salen en su chip «Test» (y en Favoritos/Ocultos): así no se confunden con ejercicios
-  const tipos = r.tipo === 'todos' ? Object.keys(TIPOS_TAREA) : ['favoritos', 'ocultos'].includes(r.tipo) ? todosTipos : [r.tipo];
+  // Solo ejercicios: los test no son ejercicios (se apuntan en la pestaña Test) y nunca tocan el objetivo
+  const tipos = TIPOS_TAREA[r.tipo] ? [r.tipo] : Object.keys(TIPOS_TAREA);
   const resultados = [];
   for (const tipo of tipos) {
     const nombres = tipo === 'test' ? (estado.catalogoTest ?? []).map((t) => t.nombre_test) : [...(estado.catalogo[tipo] ?? [])];
@@ -2518,7 +2517,7 @@ function pintarRepositorio() {
     b.append(marco, textos);
     b.appendChild(icono(ya ? 'ti-check' : 'ti-plus', 'repo-accion'));
     b.addEventListener('click', () => {
-      if (esTest) anadirTestASesion(nombre); else anadirDesdeRepo(tipo, nombre);
+      if (!esTest) anadirDesdeRepo(tipo, nombre);
       pintarRepositorio();
     });
     const fila = crear('div', 'repo-fila');
@@ -2567,15 +2566,6 @@ function testsEnObjetivoEditor() {
   const obj = $('form-sesion').elements.objetivo.value;
   const nombres = (estado.catalogoTest ?? []).map((t) => t.nombre_test);
   return [...new Set([...testsEnObjetivo(obj), ...nombres.filter((n) => normalizar(obj).includes(normalizar(n)))])];
-}
-function anadirTestASesion(nombre) {
-  const campo = $('form-sesion').elements.objetivo;
-  const obj = campo.value.trim();
-  if (!obj) campo.value = 'Test: ' + nombre;
-  else if (/test:/i.test(obj)) campo.value = obj.replace(/(test:[^+]*)/i, (m) => m.trim() + ', ' + nombre);
-  else campo.value = obj + ' + Test: ' + nombre;
-  estado.repo.anadidos++;
-  avisoFlotante(`${nombre} programado en esta sesión`);
 }
 
 $('repo-buscar').addEventListener('input', pintarRepositorio);

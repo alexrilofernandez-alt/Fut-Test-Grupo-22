@@ -186,8 +186,9 @@ jugador en cada sesión.
     individual si solo hay un jugador, con su fila en `realiza`).
   - **Repositorio de ejercicios** (editor → «+ Añadir ejercicio»; pantalla propia `#seccion-repositorio`, no ventana; cada ejercicio con su dibujo `miniaturaEjercicio()`): ≈250 ejercicios de serie + los test. Busca en nombre,
     etiquetas, explicación y tipo (todas las palabras: «cuádriceps», «finalización», «rueda de pases», «resistencia»…).
-    Chips: Favoritos, Todos, cada tipo, Test y Ocultos. Estrella = favorito (salen primero); ojo = «Ocultar para mí»
-    (`preferencia_tarea`). Un test se añade al objetivo de la sesión («Test: CMJ, 505»).
+    Chips: Favoritos, Todos, cada tipo y Ocultos (solo ejercicios: los test NO están aquí y añadir un ejercicio nunca toca el objetivo). Estrella = favorito (salen primero); ojo = «Ocultar para mí»
+    (`preferencia_tarea`).
+  - Inicio: la sesión de hoy con tarjetas grandes por parte (nombre y dibujo grandes); la pantalla crece en vez de cortar.
   - **Catálogo de serie**: `herramientas/generar_catalogo.py` genera `catalogo-serie.js` (`ESQUEMAS_GENERADOS`: pizarra de
     cada ejercicio de técnica, táctica, velocidad, cambio de dirección y resistencia; `ALIAS_ANIMACION`: fuerza y salto
     que usan la animación de uno parecido) y `supabase/semillas/catalogo_serie.sql` (solo datos, ya cargados el 21/12/2026;
