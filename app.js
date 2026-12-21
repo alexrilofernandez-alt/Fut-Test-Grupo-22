@@ -1803,7 +1803,23 @@ function listaSesion(tareas, idSesion) {
       sum.appendChild(icono('ti-chevron-down', 'ej-flecha'));
       const dentro = crear('div', 'ej-detalle');
       const det = detalleTarea(t);
-      dentro.appendChild(crear('p', null, TIPOS_TAREA[t.tipo].nombre + (det ? ' · ' + det : '')));
+      const textoDet = crear('p', null, TIPOS_TAREA[t.tipo].nombre + (det ? ' · ' + det : ''));
+      dentro.appendChild(textoDet);
+      // «Editar ejercicio»: cambiar sus datos aquí mismo, sin pasar por «Editar» la sesión
+      const editarEj = crear('button', 'boton secundario boton-editar-ej', ' Editar ejercicio');
+      editarEj.prepend(icono('ti-pencil'));
+      editarEj.type = 'button';
+      editarEj.addEventListener('click', () => {
+        if (dentro.querySelector('.editar-ejercicio')) return;
+        editarEj.hidden = true;
+        dentro.insertBefore(formularioEjercicio(t, idSesion, () => {
+          editarEj.hidden = false;
+          const d2 = detalleTarea(t);
+          textoDet.textContent = TIPOS_TAREA[t.tipo].nombre + (d2 ? ' · ' + d2 : '');
+          sum.querySelector('.ej-dato').textContent = datoCorto(t);
+        }), editarEj.nextSibling);
+      });
+      dentro.appendChild(editarEj);
       // Intermitentes (15-15, 30-30…): los metros de cada jugador con su VIFT (ift3015.js)
       if (typeof intermitenteDe === 'function' && intermitenteDe(t)) {
         d.addEventListener('toggle', () => {
@@ -1830,6 +1846,57 @@ function listaSesion(tareas, idSesion) {
     }
   }
   return caja;
+}
+
+// Formulario con todos los datos de un ejercicio de una sesión ya guardada.
+// Guarda solo esa fila de incluye_<tipo> (no hace falta abrir el editor de la sesión).
+function formularioEjercicio(t, idSesion, alTerminar) {
+  const form = crear('form', 'editar-ejercicio');
+  form.noValidate = true;
+  const campos = crear('div', 'fila-tarea-campos');
+  for (const campo of TIPOS_TAREA[t.tipo].campos) {
+    const label = crear('label', campo.col === 'observaciones' || campo.col === 'contenido' ? 'ancho' : null, campo.texto);
+    const input = document.createElement('input');
+    input.name = campo.col;
+    input.type = campo.numero ? 'number' : 'text';
+    if (campo.numero) { input.min = 0; input.step = 'any'; input.inputMode = 'decimal'; }
+    if (campo.ejemplo) input.placeholder = campo.ejemplo;
+    input.value = t[campo.col] ?? '';
+    label.appendChild(input);
+    campos.appendChild(label);
+  }
+  const msg = crear('p', 'mensaje');
+  const acciones = crear('div', 'fila-tarea-acciones');
+  const cancelar = crear('button', 'boton secundario', 'Cancelar');
+  cancelar.type = 'button';
+  const guardar = crear('button', 'boton', ' Guardar');
+  guardar.prepend(icono('ti-device-floppy'));
+  guardar.type = 'submit';
+  acciones.append(crear('span', 'hueco'), cancelar, guardar);
+  form.append(campos, msg, acciones);
+  const cerrar = () => { form.remove(); alTerminar(); };
+  cancelar.addEventListener('click', cerrar);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const cambios = {};
+    for (const campo of TIPOS_TAREA[t.tipo].campos) {
+      const v = form.elements[campo.col].value.trim();
+      cambios[campo.col] = v === '' ? null : campo.numero ? Number(v.replace(',', '.')) : v;
+    }
+    guardar.disabled = true;
+    const { error } = await db.from('incluye_' + t.tipo).update(cambios).eq('id_sesion', idSesion).eq('nombre_tarea', t.nombre_tarea);
+    guardar.disabled = false;
+    if (error) { msg.textContent = explicarError(error); msg.className = 'mensaje error'; return; }
+    Object.assign(t, cambios);
+    // También en la copia de la sesión que se tiene en memoria
+    const ses = (estado.sesionesDia ?? []).find((x) => x.id_sesion === idSesion);
+    const fila = ses?.['incluye_' + t.tipo]?.find((x) => x.nombre_tarea === t.nombre_tarea);
+    if (fila) Object.assign(fila, cambios);
+    avisoFlotante('Ejercicio guardado');
+    cerrar();
+  });
+  setTimeout(() => form.querySelector('input')?.focus(), 30);
+  return form;
 }
 
 // Partido: rival, casa o fuera, resultado y minutos de cada jugador
@@ -2310,12 +2377,9 @@ function filaTareaEditor(t) {
   fila.appendChild(linea);
   if (!abierta) return fila;
 
-  // Datos: se ven los que tienen valor (o los dos primeros); el resto, con «Más datos»
+  // Todos sus datos a la vista (21/12/2026: sin «Más datos»); se rellenan los que se quiera
   const campos = crear('div', 'fila-tarea-campos');
-  const todos = TIPOS_TAREA[t.tipo].campos;
-  const conValor = todos.filter((c) => t[c.col] != null && String(t[c.col]) !== '');
-  const visibles = ed.todosLosCampos === t ? todos : (conValor.length ? conValor : todos.slice(0, 2));
-  for (const campo of visibles) {
+  for (const campo of TIPOS_TAREA[t.tipo].campos) {
     const label = crear('label', campo.col === 'observaciones' || campo.col === 'contenido' ? 'ancho' : null, campo.texto);
     const input = document.createElement('input');
     input.type = campo.numero ? 'number' : 'text';
@@ -2330,13 +2394,6 @@ function filaTareaEditor(t) {
   fila.appendChild(campos);
 
   const acciones = crear('div', 'fila-tarea-acciones');
-  if (visibles.length < todos.length) {
-    const mas = crear('button', 'enlace-texto', ' Más datos');
-    mas.prepend(icono('ti-plus'));
-    mas.type = 'button';
-    mas.addEventListener('click', () => { ed.todosLosCampos = t; pintarTareasEditor(); });
-    acciones.appendChild(mas);
-  }
   if (t.tipo === 'tecnico_tactica') {
     const tiene = !!esquemaDe(t.nombre_tarea);
     const pizarra = crear('button', 'boton secundario boton-pizarra', tiene ? ' Pizarra' : ' Dibujar');

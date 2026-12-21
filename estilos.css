@@ -2964,3 +2964,8 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
   #seccion-inicio .calendario-mes { flex: none; }
   #seccion-inicio .cal-rejilla { flex: none; grid-auto-rows: 36px; }
 }
+
+/* Sesiones: editar un ejercicio sin abrir el editor (21/12/2026) */
+.boton-editar-ej { justify-self: start; margin-top: .3rem; }
+.editar-ejercicio { display: grid; gap: .6rem; margin: .5rem 0; padding: .8rem; border-radius: 12px;
+  background: rgba(4, 11, 28, .45); border: 1px solid var(--borde-fuerte); }
