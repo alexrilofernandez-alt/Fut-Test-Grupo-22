@@ -218,6 +218,8 @@ jugador en cada sesión.
     21/12/2026 (no hay filtro y no van en `etiquetas`). En la base de datos hay ≈320 ejercicios de serie; de los 71 de
     plantilla de la primera versión se borraron 70 el 21/12/2026 (queda «Ataque 2 vs 1 con portero» porque está en una sesión). Pizarra: en `campo: 'libre'` el generador separa
     a los jugadores en las zonas pequeñas y `campo: 'medio'` también se acerca a lo dibujado.
+  - **Crear cuenta**: el registro necesita que en Supabase esté activado «Allow new users to sign up» (Authentication →
+    Sign In / Providers) y que la Site URL sea la de Vercel; `signUp()` manda `emailRedirectTo` = la dirección de la app.
   - **Repositorio por modalidades (21/12/2026)**: «Todos» va en secciones (`MODALIDADES_REPO`): Fuerza, Salto, Velocidad,
     Cambio de dirección, Resistencia, Técnica, Táctica y Juegos y partidos (técnica-táctica se separa por `orientacion`:
     tecnica, tactica o mixta). Los chips de cada modalidad **no filtran**: bajan hasta su sección (`irASeccionRepo()`) y
@@ -286,6 +288,9 @@ La **secret key** NO se apunta aquí ni en ningún otro sitio del repositorio.
     en `tarea_*` y `test` —solo el dueño borra; los de serie no tienen dueño—; tabla
     `preferencia_tarea` con favoritos y ocultos de cada persona): aprobada por Alejandro y
     aplicada el 21/12/2026.
+  - 018 (`incluye_test`: los test programados en cada sesión, N:M sesión–test, con `orden`; mismos permisos
+    que las demás `incluye_*`; se rellenó con los test escritos tras «Test:» en los objetivos y con los que ya
+    tenían resultados): aprobada por Alejandro y aplicada el 21/12/2026.
 
 ## Modelo de datos (resumen)
 
@@ -293,7 +298,7 @@ El modelo E-R está en `docs/modelo-er.json` (se abre con el Editor E-R del grup
 `modelo-er-v2.json` (en la raíz) es una copia exacta de ese archivo (actualizada el 10/12/2026;
 antes tenía una propuesta del 02/12 que no se aplicó). Si cambia el modelo, se cambian los dos.
 `docs/modelo-er.png` es el diagrama antiguo. Este resumen describe la base de datos
-tal y como está en Supabase (hasta la migración 017). Todos los nombres van en español, en
+tal y como está en Supabase (hasta la migración 018). Todos los nombres van en español, en
 minúsculas y sin tildes.
 
 | Tabla | Clave primaria | Qué guarda |
@@ -309,6 +314,7 @@ minúsculas y sin tildes.
 | `tarea_resistencia`, `tarea_fuerza`, `tarea_salto`, `tarea_cambio_direccion`, `tarea_sprint` | `nombre_tarea` | Catálogos de tareas físicas por tipo |
 | `tarea_tecnico_tactica` | `nombre_tarea` | Catálogo de técnica y táctica: orientación (técnica, táctica o mixta), explicación, material, vídeo y esquema (pizarra en JSON) |
 | `incluye_resistencia`, `incluye_fuerza`, `incluye_salto`, `incluye_cambio_direccion`, `incluye_sprint`, `incluye_tecnico_tactica` | `id_sesion` + `nombre_tarea` | Qué tareas tiene cada sesión, con qué carga, en qué orden y en qué parte (calentamiento, principal o vuelta a la calma) (N:M sesión–tarea). Técnica-táctica: minutos, series, repeticiones, jugadores, espacio, contenido y observaciones |
+| `incluye_test` | `id_sesion` + `nombre_test` | Qué test se hacen en cada sesión y en qué orden (N:M sesión–test, migración 018) |
 | `lesion` | `id` | Lesiones de cada jugador: fechas de lesión y alta, zona, lado, tipo, mecanismo, contexto y si es recaída |
 | `bienestar` | `dni` + `fecha` | Wellness que el jugador rellena cada mañana (sueño, fatiga, dolor muscular y estrés de 1 a 7, y horas de sueño) |
 | `tarea_readaptacion` | `nombre_tarea` | Catálogo de ejercicios de readaptación |
@@ -322,6 +328,7 @@ Relaciones:
 - Un jugador tiene muchos resultados; un test tiene muchos resultados; una sesión tiene muchos resultados.
 - Jugador y sesión: N:M a través de `realiza`.
 - Sesión y cada tipo de tarea: N:M a través de su tabla `incluye_*`.
+- Sesión y test: N:M a través de `incluye_test` (los test programados ese día).
 - Un jugador puede tener muchas lesiones ("sufre"); cada lesión es de un jugador.
 - Un jugador rellena muchos cuestionarios de bienestar ("rellena"), uno por día.
 - Lesión y tarea de readaptación: N:M a través de `se_prescribe` (la readaptación es solo para lesionados).
@@ -340,8 +347,11 @@ Reglas de la app que no están en las tablas:
   con el botón «Código» junto al selector de equipo (ahí sale también quién lleva el equipo).
 - **Catálogos y registro abierto**: todo el cuerpo técnico ve, crea y cambia ejercicios y test,
   pero solo borra los que creó él (`creado_por`). Para quitarse uno de la vista: «Ocultar para mí»
-  (`preferencia_tarea.oculta`). Los test de una sesión se programan con el objetivo de la sesión
-  («Test: CMJ, 505…», `testsEnObjetivo()` en `test.js`), sin tabla propia.
+  (`preferencia_tarea.oculta`). Los test de una sesión están en `incluye_test` (migración 018): en el editor,
+  bloque «Test de esta sesión»; al apuntar resultados de un test en una sesión se añade solo; el retest del plan y
+  «Duplicar» también los guardan. `estado.testsProgramados` (id_sesion → test) se carga al elegir equipo
+  (`cargarTestsProgramados()` en `test.js`). El objetivo ya no se usa para esto: solo si la tabla no se pudiera
+  leer, se miran los test escritos tras «Test:» (lo antiguo).
 - **Jugadores con cuenta**: un jugador entra con una cuenta cuyo email coincide con
   `jugador.email`. Así es como Supabase sabe qué jugador es.
 - **Quién ve qué (migración 010)**: el cuerpo técnico ve y gestiona solo los equipos que

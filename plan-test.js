@@ -225,6 +225,9 @@ $('form-plan').addEventListener('submit', async (e) => {
     }
     const fallo = (await Promise.all([...tareas].map(([tipo, f]) => db.from('incluye_' + tipo).insert(f)))).find((r) => r.error);
     if (fallo) throw fallo.error;
+    // El retest lleva sus test en incluye_test
+    const retest = sesiones.find((s) => /^retest/i.test(s.objetivo));
+    if (retest && d.tests.length && typeof guardarTestsDeSesion === 'function') await guardarTestsDeSesion(retest.id_sesion, d.tests);
 
     $('dialogo-plan').close();
     avisoFlotante(`Plan creado: ${delPlan.length} sesiones${d.retest ? ' y el retest' : ''}`);

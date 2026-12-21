@@ -856,6 +856,37 @@
           "obligatoria": true
         }
       ]
+    },
+    {
+      "id": "rmxinctest01",
+      "nombre": "Incluye",
+      "atributos": [
+        "ID sesión",
+        "Nombre del test",
+        "Orden"
+      ],
+      "clave": [
+        "ID sesión",
+        "Nombre del test"
+      ],
+      "foranea": [
+        "ID sesión",
+        "Nombre del test"
+      ],
+      "x": 540,
+      "y": 1300,
+      "conexiones": [
+        {
+          "entidad": "emwysfydx2i4",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "emwysd6h38jr",
+          "cardinalidad": "N",
+          "obligatoria": false
+        }
+      ]
     }
   ]
 }

@@ -45,6 +45,7 @@ async function entrarJugador(jugador) {
   J.jugador = jugador;
   pintarCabeceraJugador();
   mostrarVista('jugador');
+  if (typeof cargarTestsProgramados === 'function') await cargarTestsProgramados();   // test.js (incluye_test)
   await jMostrarPestana('inicio');
 }
 

@@ -150,6 +150,20 @@ def para_quien_elegir_jugadores(pg):
     assert any(g.get('tabla') == 'realiza' for g in guardado), 'Los jugadores elegidos se apuntan en realiza'
 
 @prueba
+def test_de_la_sesion_en_su_tabla(pg):
+    abrir(pg)
+    pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 4)), [], null)"); pg.wait_for_timeout(400)
+    pg.fill('#form-sesion input[name=objetivo]', 'Velocidad')
+    pg.click('#lista-tests-editor .enlace-texto'); pg.wait_for_timeout(200)
+    pg.locator('#lista-tests-editor .chip-test', has_text='CMJ').click(); pg.wait_for_timeout(200)
+    pg.click('#boton-guardar-sesion'); pg.wait_for_timeout(700)
+    guardado = pg.evaluate("GUARDADO")
+    ses = [g for g in guardado if g.get('tabla') == 'sesion' and g['accion'] == 'insert']
+    assert ses and ses[0]['datos']['objetivo'] == 'Velocidad', 'Programar un test no debe tocar el objetivo'
+    filas = [f for g in guardado if g.get('tabla') == 'incluye_test' for f in (g['datos'] if isinstance(g['datos'], list) else [g['datos']])]
+    assert any(f.get('nombre_test') == 'CMJ' for f in filas), f'El test se debe guardar en incluye_test: {guardado}'
+
+@prueba
 def editar_ejercicio_desde_sesiones(pg):
     abrir(pg)
     pg.evaluate("abrirSesionDia(fechaISO(new Date()))"); pg.wait_for_timeout(1000)
