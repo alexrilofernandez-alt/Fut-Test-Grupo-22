@@ -1003,3 +1003,11 @@ body:is(.modo-jugador, .login-jugador) .hoy-num {
   background: rgba(6, 26, 13, .8);
   border: 1px solid rgba(68, 212, 91, .3);
 }
+
+body:is(.modo-jugador, .login-jugador) .confirmar-icono {
+  background: rgba(50, 171, 42, .12);
+}
+
+body:is(.modo-jugador, .login-jugador) .abrir-mapa-icono {
+  background: rgba(50, 171, 42, .12);
+}

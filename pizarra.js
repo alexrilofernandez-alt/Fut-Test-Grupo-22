@@ -284,8 +284,8 @@ $('pizarra-deshacer').addEventListener('click', () => {
   const anterior = pz.historial.pop();
   if (anterior) { pz.esquema = JSON.parse(anterior); pintarPizarra(); }
 });
-$('pizarra-vaciar').addEventListener('click', () => {
-  if (!pz.esquema.elementos.length || !confirm('¿Borrar todo lo dibujado?')) return;
+$('pizarra-vaciar').addEventListener('click', async () => {
+  if (!pz.esquema.elementos.length || !(await confirmar({ titulo: '¿Borrar todo lo dibujado?', boton: 'Borrar todo', icono: 'ti-eraser' }))) return;
   guardarHistorial();
   pz.esquema.elementos = [];
   pintarPizarra();

@@ -2776,3 +2776,29 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
   100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
 }
 @media (prefers-reduced-motion: reduce) { .ejercicio-sesion.resaltado { animation: none; border-color: var(--celeste); } }
+
+/* ---------- Ventana de confirmar (21/12/2026): sustituye a los avisos del navegador ---------- */
+.dialogo-confirmar { width: min(400px, calc(100vw - 1.5rem)); }
+.dialogo-confirmar .dialogo-contenido { text-align: center; justify-items: center; gap: .7rem; }
+.dialogo-confirmar h2 { margin: 0; font-size: 1.15rem; }
+.dialogo-confirmar p { margin: 0; }
+.dialogo-confirmar .dialogo-acciones { width: 100%; margin-top: .6rem; }
+.confirmar-icono {
+  width: 3.2rem; height: 3.2rem; border-radius: 50%; display: grid; place-items: center;
+  font-size: 1.6rem; color: var(--celeste); background: rgba(56, 189, 248, .12);
+}
+.confirmar-icono.peligro { color: var(--alto); background: var(--alto-fondo); }
+.boton.rojo { background: #dc2626; border-color: #dc2626; color: #fff; box-shadow: 0 10px 24px -14px rgba(220, 38, 38, .8); }
+.boton.rojo:hover { background: #ef4444; }
+
+/* Botón «Abrir mapa de test» en la portada Equipo (21/12/2026) */
+.boton-abrir-mapa {
+  width: 100%; display: flex; align-items: center; gap: 1rem; cursor: pointer; text-align: left;
+  font: inherit; color: var(--texto); border: 1px solid var(--borde-fuerte);
+}
+.boton-abrir-mapa:hover { border-color: var(--azul-vivo); background: var(--marino-2); }
+.abrir-mapa-icono { font-size: 1.8rem; color: var(--celeste); width: 3rem; height: 3rem; display: grid; place-items: center;
+  border-radius: 14px; background: rgba(56, 189, 248, .12); }
+.abrir-mapa-textos { display: grid; gap: .15rem; flex: 1; }
+.abrir-mapa-textos strong { font-size: 1.05rem; color: var(--texto-fuerte); }
+.abrir-mapa-flecha { color: var(--texto-suave); font-size: 1.3rem; }

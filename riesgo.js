@@ -158,8 +158,29 @@ async function pintarVistaEquipo(caja) {
   if (estado.equipoActual !== idEquipo || vistaTest() !== 'equipo' || !caja.isConnected || caja.dataset.vez !== vez) return;
   cargando.remove();
 
+  // Mapa de test (21/12/2026): pantalla aparte; en la portada solo el botón para abrirlo
+  if (estado.test.mapaAbierto) {
+    const cab = crear('div', 'cabecera-test');
+    const volver = crear('button', 'icono-redondo');
+    volver.type = 'button';
+    volver.setAttribute('aria-label', 'Volver al equipo');
+    volver.title = 'Equipo';
+    volver.appendChild(icono('ti-arrow-left'));
+    volver.addEventListener('click', () => { estado.test.mapaAbierto = false; pintarVistaTest(); window.scrollTo({ top: 0 }); });
+    const titulo = crear('div', 'cabecera-test-titulo');
+    titulo.append(crear('h2', null, 'Mapa de test'));
+    cab.append(volver, titulo);
+    caja.append(cab, tarjetaMapaCalor());
+    return;
+  }
   caja.appendChild(tarjetaSemaforo());
-  caja.appendChild(tarjetaMapaCalor());
+  const abrir = crear('button', 'tarjeta boton-abrir-mapa');
+  abrir.type = 'button';
+  const textos = crear('span', 'abrir-mapa-textos');
+  textos.append(crear('strong', null, 'Abrir mapa de test'), crear('span', 'suave', 'Jugadores × test, en color'));
+  abrir.append(icono('ti-table', 'abrir-mapa-icono'), textos, icono('ti-chevron-right', 'abrir-mapa-flecha'));
+  abrir.addEventListener('click', () => { estado.test.mapaAbierto = true; pintarVistaTest(); window.scrollTo({ top: 0 }); });
+  caja.appendChild(abrir);
   const raros = tarjetaDatosRaros();
   if (raros) caja.appendChild(raros);
   caja.appendChild(tarjetaFuentes());
