@@ -2616,10 +2616,18 @@ function chip(texto, color, nombreIcono, titulo) {
 }
 
 // Desglose del wellness de hoy de un jugador: sueño, fatiga, dolor y estrés (1-7) y horas
-function abrirDesgloseWellness(f) {
-  const w = f.wellness;
+function abrirDesgloseWellness(f, indice = null) {
+  // Sin índice: el de hoy o, si falta, el último que rellenó
+  const hist = f.historialWellness ?? [];
+  const i = indice ?? 0;
+  const w = hist[i] ?? f.wellness;
+  if (!w) return;
+  const hooperW = w.hooper ?? (w.sueno + w.fatiga + w.dolor_muscular + w.estres);
   $('wd-nombre').textContent = (f.dorsal ? f.dorsal + ' · ' : '') + f.nombre_apellidos;
-  $('wd-fecha').textContent = 'Wellness de hoy';
+  const esHoy = w.fecha === fechaISO(new Date()) || !w.fecha;
+  $('wd-fecha').textContent = esHoy ? 'Wellness de hoy'
+    : 'Wellness del ' + aFecha(w.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) +
+      (indice == null ? ' · hoy sin rellenar' : '');
   const caja = $('wd-contenido');
   caja.innerHTML = '';
   const nombres = { sueno: 'Sueño', fatiga: 'Fatiga', dolor_muscular: 'Dolor muscular', estres: 'Estrés' };
@@ -2640,11 +2648,30 @@ function abrirDesgloseWellness(f) {
       crear('strong', 'wd-valor', String(w.horas_sueno).replace('.', ',') + ' h'));
     caja.appendChild(fila);
   }
-  const total = crear('div', 'wd-total ' + nivelHooper(f.hooper));
-  total.append(crear('span', null, 'Índice de Hooper'), crear('strong', null, `${f.hooper} / 28`));
+  const total = crear('div', 'wd-total ' + nivelHooper(hooperW));
+  total.append(crear('span', null, 'Índice de Hooper'), crear('strong', null, `${hooperW} / 28`));
   caja.appendChild(total);
   caja.appendChild(crear('p', 'pista-wd', '1 = muy bien · 7 = muy mal'));
-  $('dialogo-wellness-detalle').showModal();
+
+  // Últimos días: una barrita por día (más alta = peor); al pulsarla se ve ese día
+  if (hist.length > 1) {
+    const dias = crear('div', 'wd-historial');
+    dias.appendChild(crear('span', 'wd-historial-titulo', 'Últimos días'));
+    const barras = crear('div', 'wd-barras');
+    for (const [k, h] of hist.slice(0, 14).entries()) {
+      const b = crear('button', 'wd-dia ' + nivelHooper(h.hooper) + (h === w ? ' elegido' : ''));
+      b.type = 'button';
+      const alto = crear('span', 'wd-dia-barra');
+      alto.style.height = `${Math.max(12, (h.hooper / 28) * 100)}%`;
+      b.append(alto, crear('span', 'wd-dia-fecha', aFecha(h.fecha).toLocaleDateString('es-ES', { day: 'numeric' })));
+      b.title = aFecha(h.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }) + ` · Hooper ${h.hooper}`;
+      b.addEventListener('click', () => abrirDesgloseWellness(f, k));
+      barras.prepend(b);   // el más viejo a la izquierda
+    }
+    dias.appendChild(barras);
+    caja.appendChild(dias);
+  }
+  if (!$('dialogo-wellness-detalle').open) $('dialogo-wellness-detalle').showModal();
 }
 
 // VISTA 1 · Estado: lesión, wellness de hoy, RPE de la última sesión
@@ -2688,8 +2715,18 @@ function pintarPlantillaGeneral(p) {
     }
 
     // Wellness (también los lesionados): al pulsarlo se ve qué ha marcado en cada pregunta
-    if (!f.wellness) celda(chip('', 'medio', 'ti-alert-circle', 'Wellness sin rellenar'));
-    else {
+    if (!f.wellness) {
+      // Sin rellenar hoy: si rellenó otro día, al pulsar se ve el último
+      if (f.historialWellness.length) {
+        const b = crear('button', 'boton-chip');
+        b.type = 'button';
+        const ultimo = aFecha(f.historialWellness[0].fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+        b.appendChild(chip('', 'medio', 'ti-alert-circle', `Hoy sin rellenar · ver el último (${ultimo})`));
+        b.appendChild(icono('ti-chevron-right', 'suave'));
+        b.addEventListener('click', () => abrirDesgloseWellness(f));
+        celda(b);
+      } else celda(chip('', 'medio', 'ti-alert-circle', 'Wellness sin rellenar (nunca)'));
+    } else {
       const nivel = f.hooper >= UMBRALES.hooperAlto ? 'alto' : f.hooper >= UMBRALES.hooperMedio ? 'medio' : 'bien';
       const b = crear('button', 'boton-chip');
       b.type = 'button';
@@ -2776,10 +2813,11 @@ async function calcularEstadoEquipo(idEquipo) {
       ? db.from('lesion').select('dni, fecha_lesion, zona_corporal, tipo')
           .in('dni', dnis).is('fecha_alta', null)
       : SIN_DATOS,
-    // Wellness rellenado hoy
+    // Wellness de los últimos 30 días (el de hoy y, si falta, el último que rellenó)
     hayJugadores
-      ? db.from('bienestar').select('dni, sueno, fatiga, dolor_muscular, estres, horas_sueno')
-          .in('dni', dnis).eq('fecha', hoyISO)
+      ? db.from('bienestar').select('dni, fecha, sueno, fatiga, dolor_muscular, estres, horas_sueno')
+          .in('dni', dnis).gte('fecha', fechaISO(sumarDias(new Date(), -30))).lte('fecha', hoyISO)
+          .order('fecha', { ascending: false })
       : SIN_DATOS,
     // RPE y minutos de las sesiones del equipo de los últimos 28 días
     // ("sesion!inner" trae la fecha de la sesión y deja solo las que cumplen el filtro)
@@ -2794,7 +2832,12 @@ async function calcularEstadoEquipo(idEquipo) {
 
   // 3) Calcular el estado de cada jugador
   const lesionPorDni = new Map(lesiones.data.map((l) => [l.dni, l]));
-  const wellnessPorDni = new Map(bienestar.data.map((b) => [b.dni, b]));
+  const historialWellness = new Map();   // dni -> sus wellness, del más nuevo al más viejo
+  for (const b of bienestar.data) {
+    if (!historialWellness.has(b.dni)) historialWellness.set(b.dni, []);
+    historialWellness.get(b.dni).push(b);
+  }
+  const hooperDe = (w) => w.sueno + w.fatiga + w.dolor_muscular + w.estres;
 
   // ¿Desde cuándo hay datos de carga? (para saber si el agudo:crónico es fiable)
   const fechasCarga = cargas.data.map((c) => c.sesion.fecha).sort();
@@ -2802,8 +2845,9 @@ async function calcularEstadoEquipo(idEquipo) {
   const hayHistorial = diasDeDatos >= UMBRALES.diasHistorial;
 
   const filas = jugadores.map((j) => {
-    const w = wellnessPorDni.get(j.dni);
-    const hooper = w ? w.sueno + w.fatiga + w.dolor_muscular + w.estres : null;
+    const historial = historialWellness.get(j.dni) ?? [];
+    const w = historial[0]?.fecha === hoyISO ? historial[0] : undefined;
+    const hooper = w ? hooperDe(w) : null;
 
     // Carga = RPE × minutos de cada sesión (las que tienen los dos datos)
     let carga7 = 0, carga28 = 0;
@@ -2819,7 +2863,8 @@ async function calcularEstadoEquipo(idEquipo) {
     const cronica = carga28 / 4;   // media semanal de las últimas 4 semanas
     const acwr = hayHistorial && cronica > 0 ? carga7 / cronica : null;
 
-    return { ...j, lesion: lesionPorDni.get(j.dni), wellness: w, hooper, carga7, acwr, semanas };
+    return { ...j, lesion: lesionPorDni.get(j.dni), wellness: w, hooper, carga7, acwr, semanas,
+      historialWellness: historial.map((h) => ({ ...h, hooper: hooperDe(h) })) };
   });
 
   return { filas, hoyISO, hayHistorial, diasDeDatos };

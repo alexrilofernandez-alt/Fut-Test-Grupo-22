@@ -2822,3 +2822,17 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .lista-staff li { display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem; border-radius: 12px; background: var(--marino-2); }
 .lista-staff .staff-nombre { flex: 1; font-weight: 700; color: var(--texto-fuerte); }
 .avatar.mini { width: 2rem; height: 2rem; font-size: .75rem; flex: none; }
+
+/* Wellness: historial de los últimos días en el desglose (21/12/2026) */
+.wd-historial { display: grid; gap: .4rem; margin-top: .4rem; padding-top: .7rem; border-top: 1px solid var(--borde); }
+.wd-historial-titulo { font-size: .8rem; font-weight: 700; color: var(--texto-suave); }
+.wd-barras { display: flex; align-items: flex-end; gap: .3rem; height: 70px; }
+.wd-dia { flex: 1; max-width: 2rem; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  gap: .2rem; background: none; border: 0; padding: 0; cursor: pointer; color: var(--texto-tenue); font: inherit; }
+.wd-dia-barra { width: 100%; border-radius: 6px 6px 3px 3px; background: var(--bien); opacity: .55; }
+.wd-dia.medio .wd-dia-barra { background: var(--medio); }
+.wd-dia.alto .wd-dia-barra { background: var(--alto); }
+.wd-dia.elegido .wd-dia-barra { opacity: 1; box-shadow: 0 0 0 2px var(--texto-fuerte); }
+.wd-dia.elegido { color: var(--texto-fuerte); }
+.wd-dia-fecha { font-size: .65rem; font-weight: 700; }
+.wd-dia:hover .wd-dia-barra { opacity: .9; }
