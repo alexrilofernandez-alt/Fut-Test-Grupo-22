@@ -220,6 +220,9 @@ jugador en cada sesión.
     a los jugadores en las zonas pequeñas y `campo: 'medio'` también se acerca a lo dibujado.
   - **Crear cuenta**: el registro necesita que en Supabase esté activado «Allow new users to sign up» (Authentication →
     Sign In / Providers) y que la Site URL sea la de Vercel; `signUp()` manda `emailRedirectTo` = la dirección de la app.
+    Si el email ya tiene cuenta, la app lo dice (Supabase devuelve el usuario sin `identities` y no manda correo).
+    «¿Has olvidado la contraseña?» (`resetPasswordForEmail`) y, al volver del correo (evento `PASSWORD_RECOVERY`),
+    `#dialogo-nueva-password` pide la contraseña nueva (`updateUser`).
   - **Repositorio por modalidades (21/12/2026)**: «Todos» va en secciones (`MODALIDADES_REPO`): Fuerza, Salto, Velocidad,
     Cambio de dirección, Resistencia, Técnica, Táctica y Juegos y partidos (técnica-táctica se separa por `orientacion`:
     tecnica, tactica o mixta). Los chips de cada modalidad **no filtran**: bajan hasta su sección (`irASeccionRepo()`) y

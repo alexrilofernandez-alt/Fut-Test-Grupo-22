@@ -302,6 +302,12 @@ $('form-login').addEventListener('submit', async (e) => {
       return mensaje('mensaje-login', 'Ahora mismo no se pueden crear cuentas desde la app. Inténtalo más tarde.');
     }
     if (error) return mensaje('mensaje-login', explicarError(error));
+    // Email que ya tiene cuenta: Supabase no avisa (ni manda correo); lo vemos porque no trae «identities»
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      creandoCuenta = false;
+      pintarLogin();
+      return mensaje('mensaje-login', 'Ese email ya tiene cuenta: entra con tu contraseña. Si no la recuerdas, pulsa «¿Has olvidado la contraseña?».');
+    }
     if (!data.session) {
       creandoCuenta = false;
       pintarLogin();
@@ -315,6 +321,25 @@ $('form-login').addEventListener('submit', async (e) => {
   boton.disabled = false;
   if (error) mensaje('mensaje-login', explicarError(error));
   // Si va bien, "onAuthStateChange" (más abajo) se encarga de seguir
+});
+
+// ¿Has olvidado la contraseña? Supabase manda un correo con un enlace que vuelve a la app
+$('boton-olvido').addEventListener('click', async () => {
+  const email = $('form-login').elements.email.value.trim();
+  if (!email) { $('form-login').elements.email.focus(); return mensaje('mensaje-login', 'Escribe tu email arriba y vuelve a pulsar «¿Has olvidado la contraseña?».'); }
+  const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  if (error) return mensaje('mensaje-login', explicarError(error));
+  mensaje('mensaje-login', `Si ${email} tiene cuenta, te llegará un correo para poner una contraseña nueva (mira también en spam).`, 'ok');
+});
+// Al volver desde ese correo: se pide la contraseña nueva
+$('form-nueva-password').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const { password, password2 } = datosFormulario(e.target);
+  if (password !== password2) return mensaje('mensaje-nueva-password', 'Las dos contraseñas no coinciden.');
+  const { error } = await db.auth.updateUser({ password });
+  if (error) return mensaje('mensaje-nueva-password', explicarError(error));
+  $('dialogo-nueva-password').close();
+  avisoFlotante('Contraseña cambiada');
 });
 
 $('boton-salir').addEventListener('click', () => db.auth.signOut());
@@ -3799,6 +3824,7 @@ $('form-pretemporada').addEventListener('submit', async (e) => {
 db.auth.onAuthStateChange((evento, sesion) => {
   // setTimeout: Supabase recomienda no hacer consultas dentro del aviso mismo
   setTimeout(() => {
+    if (evento === 'PASSWORD_RECOVERY') { const e2 = $('dialogo-nueva-password'); if (!e2.open) e2.showModal(); }
     if (!sesion) {
       estado.usuario = null;
       estado.equipos = [];
