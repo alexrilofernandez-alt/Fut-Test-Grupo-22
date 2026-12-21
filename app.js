@@ -2138,7 +2138,7 @@ $('elegir-otro-dia').closest('label').addEventListener('click', (e) => {
 async function cargarCatalogo() {
   const tipos = Object.keys(TIPOS_TAREA);
   // Etiquetas y explicación para el buscador (migración 017); si fallan, solo el nombre
-  const pedir = (t) => db.from('tarea_' + t).select('nombre_tarea, explicacion, material, etiquetas, creado_por').order('nombre_tarea')
+  const pedir = (t) => db.from('tarea_' + t).select('nombre_tarea, explicacion, material, etiquetas, creado_por' + (t === 'tecnico_tactica' ? ', orientacion' : '')).order('nombre_tarea')
     .then((r) => (r.error ? db.from('tarea_' + t).select('nombre_tarea').order('nombre_tarea') : r));
   const [respuestas, tests, prefs] = await Promise.all([
     Promise.all(tipos.map(pedir)),
@@ -2493,7 +2493,7 @@ function filaTareaEditor(t) {
 // ---------------------------------------------------------------------
 // La parte (calentamiento, principal o vuelta a la calma) se elige dentro de la ventana
 function abrirRepositorio(parte = estado.repo?.parte ?? 'principal') {
-  estado.repo = { parte, tipo: estado.repo?.tipo === 'ocultos' ? 'todos' : estado.repo?.tipo ?? 'todos', anadidos: 0 };
+  estado.repo = { parte, tipo: estado.repo?.tipo === 'favoritos' ? 'favoritos' : 'todos', seccionVista: null, anadidos: 0 };
   pintarPartesRepo();
   $('repo-buscar').value = '';
   pintarTiposRepo();
@@ -2529,19 +2529,78 @@ function cerrarRepositorio() {
 $('repo-volver').addEventListener('click', cerrarRepositorio);
 $('repo-hecho').addEventListener('click', cerrarRepositorio);
 
+// Modalidades del repositorio (21/12/2026): en «Todos» los ejercicios van en secciones, en este orden.
+// Técnica-táctica se separa por su orientación (técnica, táctica o mixta = juegos y partidos).
+const MODALIDADES_REPO = [
+  { clave: 'fuerza', nombre: 'Fuerza', tipo: 'fuerza' },
+  { clave: 'salto', nombre: 'Salto', tipo: 'salto' },
+  { clave: 'sprint', nombre: 'Velocidad', tipo: 'sprint' },
+  { clave: 'cambio_direccion', nombre: 'Cambio de dirección', tipo: 'cambio_direccion' },
+  { clave: 'resistencia', nombre: 'Resistencia', tipo: 'resistencia' },
+  { clave: 'tecnica', nombre: 'Técnica', tipo: 'tecnico_tactica', orientacion: 'tecnica', icono: 'ti-ball-football' },
+  { clave: 'tactica', nombre: 'Táctica', tipo: 'tecnico_tactica', orientacion: 'tactica', icono: 'ti-chess-knight' },
+  { clave: 'juegos', nombre: 'Juegos y partidos', tipo: 'tecnico_tactica', orientacion: 'mixta', icono: 'ti-soccer-field' }
+];
+function modalidadDe(tipo, nombre) {
+  if (tipo !== 'tecnico_tactica') return tipo;
+  const o = estado.infoTarea?.get(tipo + '|' + nombre)?.orientacion;
+  return o === 'tecnica' ? 'tecnica' : o === 'tactica' ? 'tactica' : 'juegos';
+}
+
 function pintarTiposRepo() {
   const caja = $('repo-tipos');
   caja.innerHTML = '';
-  const chips = [['favoritos', 'Favoritos', 'ti-star'], ['todos', 'Todos', null],
-    ...Object.entries(TIPOS_TAREA).map(([c, i]) => [c, i.nombre, ICONOS_TAREA[c]]), ['ocultos', 'Ocultos', 'ti-eye-off']];
-  for (const [clave, nombre, ic] of chips) {
-    const b = crear('button', 'chip-boton' + (estado.repo.tipo === clave ? ' activo' : '') + (clave === 'ocultos' ? ' chip-ocultos' : ''), ' ' + nombre);
+  const r = estado.repo;
+  const chip = (clave, nombre, ic, extra = '') => {
+    const b = crear('button', 'chip-boton' + extra, ' ' + nombre);
     if (ic) b.prepend(icono(ic));
     b.type = 'button';
-    b.addEventListener('click', () => { estado.repo.tipo = clave; pintarTiposRepo(); pintarRepositorio(); });
+    b.dataset.clave = clave;
     caja.appendChild(b);
+    return b;
+  };
+  for (const [clave, nombre, ic] of [['favoritos', 'Favoritos', 'ti-star'], ['todos', 'Todos', null]]) {
+    chip(clave, nombre, ic, r.tipo === clave ? ' activo' : '').addEventListener('click', () => {
+      r.tipo = clave; pintarTiposRepo(); pintarRepositorio(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
   }
+  // Cada modalidad lleva a su sección dentro de la lista (no es un filtro aparte)
+  for (const m of MODALIDADES_REPO) {
+    chip(m.clave, m.nombre, m.icono ?? ICONOS_TAREA[m.tipo], ' chip-modalidad' + (r.seccionVista === m.clave ? ' en-vista' : ''))
+      .addEventListener('click', () => irASeccionRepo(m.clave));
+  }
+  chip('ocultos', 'Ocultos', 'ti-eye-off', ' chip-ocultos' + (r.tipo === 'ocultos' ? ' activo' : '')).addEventListener('click', () => {
+    r.tipo = 'ocultos'; pintarTiposRepo(); pintarRepositorio(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
 }
+
+function irASeccionRepo(clave) {
+  const r = estado.repo;
+  if (r.tipo === 'ocultos') { r.tipo = 'todos'; pintarRepositorio(); }
+  const sec = document.getElementById('repo-sec-' + clave);
+  if (!sec) { avisoFlotante?.('No hay ejercicios de ' + (MODALIDADES_REPO.find((m) => m.clave === clave)?.nombre ?? '').toLowerCase() + ' con esa búsqueda'); return; }
+  const alto = ($('seccion-repositorio').querySelector('.repo-cabecera')?.offsetHeight ?? 0) + 16;
+  window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - alto, behavior: 'smooth' });
+  marcarSeccionRepo(clave);
+  r.fijaHasta = Date.now() + 1500;   // mientras baja sola, se queda marcada la que se ha pulsado
+}
+
+// Ilumina en los chips la modalidad que se está viendo al bajar por la lista
+function marcarSeccionRepo(clave) {
+  if (estado.repo.seccionVista === clave) return;
+  estado.repo.seccionVista = clave;
+  document.querySelectorAll('#repo-tipos .chip-modalidad').forEach((b) => b.classList.toggle('en-vista', b.dataset.clave === clave));
+  document.querySelector(`#repo-tipos .chip-modalidad[data-clave="${clave}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+}
+window.addEventListener('scroll', () => {
+  if ($('seccion-repositorio')?.hidden || !estado.repo || Date.now() < (estado.repo.fijaHasta ?? 0)) return;
+  const alto = ($('seccion-repositorio').querySelector('.repo-cabecera')?.offsetHeight ?? 0) + 40;
+  let actual = null;
+  for (const sec of document.querySelectorAll('#repo-lista .repo-seccion')) {
+    if (sec.getBoundingClientRect().top - alto <= 0) actual = sec.dataset.clave;
+  }
+  marcarSeccionRepo(actual ?? document.querySelector('#repo-lista .repo-seccion')?.dataset.clave ?? null);
+}, { passive: true });
 
 // Para buscar sin tildes ni mayúsculas
 const normalizar = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -2565,7 +2624,7 @@ function pintarRepositorio() {
   const q = normalizar(texto);
   const palabras = q.split(/\s+/).filter(Boolean);
   // Solo ejercicios: los test no son ejercicios (se apuntan en la pestaña Test) y nunca tocan el objetivo
-  const tipos = TIPOS_TAREA[r.tipo] ? [r.tipo] : Object.keys(TIPOS_TAREA);
+  const tipos = Object.keys(TIPOS_TAREA);
   const resultados = [];
   for (const tipo of tipos) {
     const nombres = tipo === 'test' ? (estado.catalogoTest ?? []).map((t) => t.nombre_test) : [...(estado.catalogo[tipo] ?? [])];
@@ -2591,7 +2650,6 @@ function pintarRepositorio() {
     const tipoNuevo = document.createElement('select');
     tipoNuevo.setAttribute('aria-label', 'Tipo del ejercicio nuevo');
     for (const [c, i] of Object.entries(TIPOS_TAREA)) tipoNuevo.appendChild(new Option(i.nombre, c));
-    if (TIPOS_TAREA[r.tipo]) tipoNuevo.value = r.tipo;
     const crearB = crear('button', 'boton', ` Crear «${texto}»`);
     crearB.prepend(icono('ti-plus'));
     crearB.type = 'button';
@@ -2606,11 +2664,19 @@ function pintarRepositorio() {
 
   if (!resultados.length) {
     caja.appendChild(crear('p', 'vacio-mini', r.tipo === 'favoritos' ? 'Aún no tienes favoritos: toca la estrella de un ejercicio.'
-      : r.tipo === 'ocultos' ? 'No has ocultado ningún ejercicio.' : texto ? 'Nada con esas palabras.' : 'No hay ejercicios de este tipo todavía: escribe uno arriba.'));
+      : r.tipo === 'ocultos' ? 'No has ocultado ningún ejercicio.' : texto ? 'Nada con esas palabras.' : 'No hay ejercicios todavía: escribe uno arriba.'));
   }
-  const LIMITE = 150;
-  for (const { tipo, nombre, pref } of resultados.slice(0, LIMITE)) caja.appendChild(tarjetaRepo(tipo, nombre, pref));
-  if (resultados.length > LIMITE) caja.appendChild(crear('p', 'vacio-mini', `Y ${resultados.length - LIMITE} más: escribe para buscar.`));
+  // En secciones por modalidad (fuerza, salto… técnica, táctica, juegos); dentro, favoritos primero
+  for (const m of MODALIDADES_REPO) {
+    const deEsta = resultados.filter((x) => modalidadDe(x.tipo, x.nombre) === m.clave);
+    if (!deEsta.length) continue;
+    const titulo = crear('h3', 'repo-seccion ' + m.tipo);
+    titulo.id = 'repo-sec-' + m.clave;
+    titulo.dataset.clave = m.clave;
+    titulo.append(icono(m.icono ?? ICONOS_TAREA[m.tipo]), ' ' + m.nombre, crear('span', 'repo-seccion-cuenta', String(deEsta.length)));
+    caja.appendChild(titulo);
+    for (const { tipo, nombre, pref } of deEsta) caja.appendChild(tarjetaRepo(tipo, nombre, pref));
+  }
   $('repo-cuenta').textContent = (r.anadidos ? `${r.anadidos} añadido${r.anadidos === 1 ? '' : 's'} · ` : '') + `${resultados.length} ejercicios`;
 }
 
@@ -2618,6 +2684,9 @@ function pintarRepositorio() {
 //  · Un toque en el dibujo: se ve cómo se hace (animación); otro toque, vuelve el dibujo.
 //  · Doble toque en la tarjeta: se añade a la sesión (sale una marca ✓).
 //  · ⋯ en la esquina: añadir a favoritos y ocultar para mí.
+const verTarjetaRepo = 'IntersectionObserver' in window ? new IntersectionObserver((entradas) => {
+  for (const e of entradas) if (e.isIntersecting) { verTarjetaRepo.unobserve(e.target); e.target._pintar?.(); e.target._pintar = null; }
+}, { rootMargin: '400px 0px' }) : null;
 function tarjetaRepo(tipo, nombre, pref) {
   const ed = estado.editor;
   const ocultos = estado.repo.tipo === 'ocultos';
@@ -2634,7 +2703,7 @@ function tarjetaRepo(tipo, nombre, pref) {
     if (mini) marco.appendChild(mini); else marco.appendChild(icono(ICONOS_TAREA[tipo]));
     if (tieneAnimacion(tipo, nombre)) marco.appendChild(icono('ti-player-play-filled', 'repo-play'));
   };
-  pintarQuieto();
+  if (verTarjetaRepo) { marco._pintar = pintarQuieto; verTarjetaRepo.observe(marco); } else pintarQuieto();
   const verOcultar = () => {
     if (!tieneAnimacion(tipo, nombre)) return;
     if (marco.classList.toggle('animando')) {

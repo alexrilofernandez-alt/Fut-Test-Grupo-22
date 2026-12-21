@@ -3064,3 +3064,19 @@ body.con-guia { overflow: hidden; }
 .anim-cable { stroke: #cbd5e1; stroke-width: 1; }
 .anim-banda { stroke: #f472b6; stroke-width: 2.4; stroke-linecap: round; }
 .anim-cuerda { stroke: #d6b46a; stroke-width: 3; stroke-linecap: round; }
+
+/* Repositorio por modalidades (21/12/2026): una sección por modalidad; los chips llevan a ella */
+.repo-seccion {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: .5rem; margin: .9rem 0 0; padding: .35rem .2rem .45rem;
+  font-size: 1.05rem; color: var(--texto-fuerte); border-bottom: 2px solid var(--c-tipo, var(--celeste));
+}
+.repo-seccion:first-child { margin-top: 0; }
+.repo-seccion .ti { color: var(--c-tipo, var(--celeste)); }
+.repo-seccion-cuenta { margin-left: auto; font-size: .78rem; font-weight: 600; color: var(--texto-suave); }
+.chips-tipos .chip-boton.chip-modalidad.en-vista { border-color: var(--celeste); color: var(--texto-fuerte); background: rgba(56, 189, 248, .16); }
+.repo-seccion.fuerza { --c-tipo: var(--c-fuerza); }
+.repo-seccion.resistencia { --c-tipo: var(--c-resistencia); }
+.repo-seccion.salto { --c-tipo: var(--c-salto); }
+.repo-seccion.cambio_direccion { --c-tipo: var(--c-cambio_direccion); }
+.repo-seccion.sprint { --c-tipo: var(--c-sprint); }
+.repo-seccion.tecnico_tactica { --c-tipo: var(--c-tecnico_tactica); }
