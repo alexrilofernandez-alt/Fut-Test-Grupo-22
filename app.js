@@ -2451,7 +2451,8 @@ function pintarRepositorio() {
   const q = normalizar(texto);
   const palabras = q.split(/\s+/).filter(Boolean);
   const todosTipos = [...Object.keys(TIPOS_TAREA), 'test'];
-  const tipos = ['todos', 'favoritos', 'ocultos'].includes(r.tipo) ? todosTipos : [r.tipo];
+  // Los test solo salen en su chip «Test» (y en Favoritos/Ocultos): así no se confunden con ejercicios
+  const tipos = r.tipo === 'todos' ? Object.keys(TIPOS_TAREA) : ['favoritos', 'ocultos'].includes(r.tipo) ? todosTipos : [r.tipo];
   const resultados = [];
   for (const tipo of tipos) {
     const nombres = tipo === 'test' ? (estado.catalogoTest ?? []).map((t) => t.nombre_test) : [...(estado.catalogo[tipo] ?? [])];
@@ -2594,6 +2595,8 @@ function anadirDesdeRepo(tipo, nombre) {
   ed.tareas.splice(donde, 0, { tipo, nombre_tarea: nombre, parte });
   estado.repo.anadidos++;
   pintarTareasEditor();
+  const nombreParte = PARTES_SESION.find(([c]) => c === parte)?.[1] ?? '';
+  avisoFlotante(`«${nombre}» añadido · ${nombreParte}`);
 }
 
 // ---------------------------------------------------------------------
