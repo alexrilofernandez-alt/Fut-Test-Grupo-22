@@ -2935,3 +2935,32 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
   .repo-dibujo { width: 88px; height: 56px; }
   .repo-rejilla .repo-tipo { display: inline-flex; }
 }
+
+/* Inicio (21/12/2026): la sesión de hoy en grande. Cada parte con sus ejercicios en
+   tarjetas amplias (nombre bien visible y su dibujo grande). La pantalla crece si hace
+   falta en vez de cortar los ejercicios. */
+@media (min-width: 1200px) {
+  #seccion-inicio .inicio-rejilla { height: auto; min-height: max(400px, calc(100dvh - 250px)); }
+  #seccion-inicio .proxima { height: auto; }
+}
+.hoy-sesion { gap: 1rem; }
+.hoy-parte { padding: .9rem 1rem 1rem; gap: .8rem; }
+.hoy-parte-cabecera { font-size: 1.1rem; }
+.hoy-parte-icono { width: 34px; height: 34px; font-size: 1.2rem; }
+.hoy-parte-dato { font-size: .85rem; }
+.hoy-ejercicios { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .8rem; }
+.hoy-ejercicio { border-radius: 14px; }
+.hoy-dibujo { aspect-ratio: 16 / 10; }
+.hoy-num { min-width: 28px; height: 28px; font-size: .85rem; top: .5rem; left: .5rem; }
+.hoy-texto { padding: .65rem .8rem .75rem; gap: .3rem; }
+.hoy-nombre { font-size: 1.02rem; line-height: 1.25; }
+.hoy-dato { font-size: .82rem; }
+@media (max-width: 600px) {
+  .hoy-ejercicios { grid-template-columns: none; }
+  .hoy-ejercicio { width: 210px; }
+}
+@media (min-width: 1200px) {
+  /* El calendario no se estira aunque la sesión de hoy sea alta */
+  #seccion-inicio .calendario-mes { flex: none; }
+  #seccion-inicio .cal-rejilla { flex: none; grid-auto-rows: 36px; }
+}
