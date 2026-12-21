@@ -1,0 +1,18 @@
+# Pruebas automáticas de Fut-Test: se ejecutan solas en cada Pull Request y en main.
+# Abren la app con un Supabase de mentira (pruebas/supabase-falso.js) y comprueban
+# que lo importante sigue funcionando. No tocan la base de datos real.
+name: Pruebas automáticas
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: python pruebas/probar.py

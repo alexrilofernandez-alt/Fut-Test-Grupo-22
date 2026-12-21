@@ -196,6 +196,14 @@ jugador en cada sesión.
   - Editor: **¿Para quién?** «Toda la plantilla» (entrenamiento) o «Elegir jugadores» (se guarda como `tipo = 'individual'`
     con esos jugadores en `realiza`; solo la ven ellos; al desmarcar se borra su fila solo si no tiene RPE ni minutos).
     No cambia tablas. En Sesiones la tarjeta dice «Para Pablo, Martín…».
+  - **Primera vez guiada** (`guia.js`): 7 pasos que señalan equipo, pestañas y ayuda la primera vez que entra alguien
+    del cuerpo técnico (se recuerda en el navegador, `localStorage`); se vuelve a ver con el botón «?» de la cabecera.
+  - **Pruebas automáticas** (`pruebas/probar.py` + `pruebas/supabase-falso.js`): abren la app en Chromium con un Supabase
+    de mentira y comprueban lo importante (Inicio, Sesiones, repositorio sin test, añadir sin tocar el objetivo, buscador,
+    carga de partida, ¿para quién?, editar ejercicio, guía). Se ejecutan solas en cada Pull Request
+    (`.github/workflows/pruebas.yml`); en local: `python3 pruebas/probar.py`. **Antes de fusionar un Pull Request, las
+    pruebas tienen que pasar**; si se añade una función importante, se añade su prueba. `.vercelignore` deja fuera de la
+    web `pruebas/`, `herramientas/`, `supabase/` y `.github/`.
   - Inicio: la sesión de hoy con tarjetas grandes por parte (nombre y dibujo grandes); la pantalla crece en vez de cortar.
   - **Catálogo de serie**: `herramientas/generar_catalogo.py` genera `catalogo-serie.js` (`ESQUEMAS_GENERADOS`: pizarra de
     cada ejercicio de técnica, táctica, velocidad, cambio de dirección y resistencia; `ALIAS_ANIMACION`: fuerza y salto

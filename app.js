@@ -445,6 +445,7 @@ async function cargarEquipos() {
   select.value = estado.equipoActual;
   pintarEquipo();
   await mostrarPestana(estado.pestana);
+  if (typeof quizaGuiaPrimeraVez === 'function') setTimeout(quizaGuiaPrimeraVez, 700);   // guia.js
 }
 
 // Nombre y datos del equipo elegido en la cabecera
