@@ -97,19 +97,6 @@ def buscador_filtra_por_etiqueta(pg):
     assert nombres and all('Sentadilla' in n for n in nombres), f'Con «cuádriceps» deberían salir solo sentadillas: {nombres}'
 
 @prueba
-def repositorio_filtra_por_edad(pg):
-    abrir(pg)
-    pg.evaluate("abrirEditor(fechaISO(new Date()), [], null)"); pg.wait_for_timeout(300)
-    pg.click('#boton-anadir-ejercicio'); pg.wait_for_timeout(300)
-    assert pg.input_value('#repo-edad') == 'juvenil', 'El equipo es juvenil: el repositorio debería empezar en «Juvenil»'
-    nombres = pg.eval_on_selector_all('.repo-tarjeta .repo-nombre', 'n => n.map(x => x.textContent)')
-    assert 'Los piratas' not in nombres and 'Rondo 5 vs 2' in nombres, f'En juvenil no deben salir juegos de prebenjamín: {nombres}'
-    assert 'Sentadilla' in nombres, 'Los ejercicios sin edad deben salir siempre'
-    pg.select_option('#repo-edad', 'prebenjamín'); pg.wait_for_timeout(300)
-    nombres = pg.eval_on_selector_all('.repo-tarjeta .repo-nombre', 'n => n.map(x => x.textContent)')
-    assert 'Los piratas' in nombres and 'Rondo 5 vs 2' not in nombres, f'En prebenjamín: {nombres}'
-
-@prueba
 def menu_tarjeta_ensena_descripcion(pg):
     abrir(pg)
     pg.evaluate("abrirEditor(fechaISO(new Date()), [], null)"); pg.wait_for_timeout(300)

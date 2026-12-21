@@ -909,7 +909,7 @@ def main():
         assert n not in nombres, 'Repetido: ' + n
         nombres.add(n)
     def con_edad(et, rango):
-        return list(dict.fromkeys(et + edades(rango)))
+        return list(et)   # las edades ya no se guardan en las etiquetas (quitadas el 21/12/2026)
     def upsert(tabla, columnas, filas):
         cols = ', '.join(columnas)
         sets = ', '.join(f"{c} = excluded.{c}" for c in columnas if c not in ('nombre_tarea', 'creado_por'))
