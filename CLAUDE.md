@@ -209,6 +209,17 @@ jugador en cada sesión.
     cada ejercicio de técnica, táctica, velocidad, cambio de dirección y resistencia; `ALIAS_ANIMACION`: fuerza y salto
     que usan la animación de uno parecido) y `supabase/semillas/catalogo_serie.sql` (solo datos, ya cargados el 21/12/2026;
     `creado_por` = null). No se editan a mano: se cambia el generador y se vuelve a ejecutar.
+    **Catálogo variado (21/12/2026)**: los ejercicios se escriben uno a uno en `herramientas/catalogo_tt.py` (133 de
+    técnica, táctica y juegos: iniciación, conducción y regate, pase, finalización, juego aéreo y porteros, rondos,
+    posesión, juegos reducidos, táctica ofensiva y defensiva, transiciones, balón parado y calentamientos) y
+    `herramientas/catalogo_fisico.py` (45 físicos nuevos, sobre todo juegos para fútbol base, y la edad de los que ya
+    había). Cada uno tiene su pizarra en un mini-lenguaje (explicado al principio de `catalogo_tt.py`) y sus **edades**
+    (prebenjamín … profesional), que van en `etiquetas`. En la base de datos hay ≈390 ejercicios de serie; los 71 de
+    plantilla de la primera versión siguen (pueden estar en sesiones). Pizarra: en `campo: 'libre'` el generador separa
+    a los jugadores en las zonas pequeñas y `campo: 'medio'` también se acerca a lo dibujado.
+  - **Repositorio por edad**: selector «Todas las edades / Prebenjamín … Profesional» junto al buscador (`#repo-edad`);
+    la primera vez se pone solo según la categoría del equipo (`edadDelEquipo()`: «Juvenil A», «Sub-12»…). Los ejercicios
+    sin edad (los que crea el cuerpo técnico) salen siempre.
   - **Pizarra nueva** (`pizarra.js`): césped con franjas y viñeta, campo con áreas y medias lunas (`esquema.campo`:
     'completo', 'medio' o 'libre' —se acerca la cámara a lo dibujado—), jugadores con sombra, material nuevo (pica,
     valla, escalera, maniquí, aro, miniportería `minip`, trineo, texto con distancias) y flecha de **tiro** (roja).

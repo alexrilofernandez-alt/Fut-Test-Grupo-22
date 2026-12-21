@@ -3039,3 +3039,11 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .guia-acciones { display: flex; align-items: center; gap: .5rem; margin-top: .4rem; }
 .boton-guia { width: 36px; height: 36px; font-size: 1.15rem; }
 body.con-guia { overflow: hidden; }
+
+/* Repositorio: buscador y edad en la misma fila (21/12/2026) */
+.repo-busqueda { display: flex; gap: .5rem; align-items: stretch; flex-wrap: wrap; }
+.repo-busqueda .buscador { flex: 1 1 16rem; }
+.repo-edad { display: flex; align-items: center; gap: .35rem; padding: 0 .6rem; border-radius: 12px;
+  background: var(--fondo-campo, rgba(255,255,255,.04)); border: 1px solid var(--borde, rgba(255,255,255,.1)); }
+.repo-edad select { background: transparent; color: inherit; border: 0; font: inherit; padding: .45rem 0; }
+.repo-edad select option { color: #0b1a2e; }
