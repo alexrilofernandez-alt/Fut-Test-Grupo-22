@@ -47,6 +47,7 @@
       </form>
       <p class="ayuda" id="ayuda-cuenta">
         <button type="button" class="enlace-texto" id="boton-crear-cuenta">Crear cuenta</button>
+        · <button type="button" class="enlace-texto" id="boton-olvido">¿Has olvidado la contraseña?</button>
         <button type="button" class="boton-info" data-info="info-cuenta" aria-label="Más información"><i class="ti ti-info-circle" aria-hidden="true"></i></button>
         <span class="info-texto" id="info-cuenta" hidden></span>
       </p>
@@ -558,6 +559,25 @@
   </div>
 
   <!-- Confirmar (sustituye a los avisos del navegador): confirmar() en app.js -->
+  <!-- Nueva contraseña (al abrir el enlace del correo «¿Has olvidado la contraseña?») -->
+  <dialog id="dialogo-nueva-password" class="dialogo dialogo-confirmar">
+    <form class="dialogo-contenido" id="form-nueva-password">
+      <div class="confirmar-icono"><i class="ti ti-lock-cog" aria-hidden="true"></i></div>
+      <h2>Pon tu contraseña nueva</h2>
+      <label class="campo-icono"><i class="ti ti-lock" aria-hidden="true"></i>
+        <input type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="Contraseña nueva" aria-label="Contraseña nueva">
+      </label>
+      <label class="campo-icono"><i class="ti ti-lock-check" aria-hidden="true"></i>
+        <input type="password" name="password2" required minlength="6" autocomplete="new-password" placeholder="Repítela" aria-label="Repite la contraseña">
+      </label>
+      <p class="mensaje" id="mensaje-nueva-password"></p>
+      <div class="dialogo-acciones">
+        <span class="hueco"></span>
+        <button type="submit" class="boton">Guardar contraseña</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="dialogo-confirmar" class="dialogo dialogo-confirmar">
     <div class="dialogo-contenido">
       <div class="confirmar-icono" id="confirmar-icono"><i class="ti ti-trash" aria-hidden="true"></i></div>
