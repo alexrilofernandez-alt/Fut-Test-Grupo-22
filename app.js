@@ -223,6 +223,32 @@ document.addEventListener('click', (e) => {
   b.setAttribute('aria-expanded', String(!t.hidden));
 });
 
+// Pregunta de sí o no con una ventana de la app (no la del navegador).
+// Devuelve una promesa: true si pulsa el botón de aceptar.
+//   await confirmar({ titulo, texto, boton: 'Borrar', icono: 'ti-trash', peligro: true })
+function confirmar({ titulo, texto = '', boton = 'Aceptar', icono: ic = 'ti-alert-triangle', peligro = true }) {
+  const d = $('dialogo-confirmar');
+  $('confirmar-titulo').textContent = titulo;
+  $('confirmar-texto').textContent = texto;
+  $('confirmar-texto').hidden = !texto;
+  const caja = $('confirmar-icono');
+  caja.className = 'confirmar-icono' + (peligro ? ' peligro' : '');
+  caja.innerHTML = '';
+  caja.appendChild(icono(ic));
+  const si = $('confirmar-si');
+  si.textContent = boton;
+  si.className = 'boton' + (peligro ? ' rojo' : '');
+  return new Promise((resolver) => {
+    let respuesta = false;
+    const fin = () => { d.removeEventListener('close', fin); resolver(respuesta); };
+    si.onclick = () => { respuesta = true; d.close(); };
+    $('confirmar-no').onclick = () => d.close();
+    d.addEventListener('close', fin);
+    d.showModal();
+    $('confirmar-no').focus();
+  });
+}
+
 // Crea un elemento con clase y texto en una línea
 function crear(etiquetaHtml, clase, texto) {
   const el = document.createElement(etiquetaHtml);
@@ -790,18 +816,15 @@ function pintarProximaSesion(s) {
   if (!s) {
     caja.append(
       crear('h3', 'proxima-titulo', 'Sin sesiones planificadas'),
-      crear('p', 'suave', 'Carga una pretemporada de serie o planifica hoy la primera sesión.')
+      crear('p', 'suave', 'Programa hoy la primera sesión.')
     );
     const acciones = crear('div', 'proxima-acciones');
     const hoy = crear('button', 'boton', ' Programar sesión');
     hoy.prepend(icono('ti-plus'));
     hoy.type = 'button';
     hoy.addEventListener('click', () => abrirEditor(fechaISO(new Date()), [], null));
-    const pre = crear('button', 'boton secundario', ' Pretemporada');
-    pre.prepend(icono('ti-calendar-week'));
-    pre.type = 'button';
-    pre.addEventListener('click', abrirPretemporada);
-    acciones.append(hoy, pre);
+    // Pretemporada de serie oculta (21/12/2026): volverá con la IA (código en la sección 9)
+    acciones.append(hoy);
     caja.appendChild(acciones);
     return;
   }
@@ -2379,7 +2402,7 @@ $('form-sesion').addEventListener('submit', async (e) => {
 $('boton-borrar-sesion').addEventListener('click', async () => {
   cerrarMenuEditor();
   const s = estado.editor.actual;
-  if (!s || !confirm('¿Eliminar esta sesión y todas sus tareas?')) return;
+  if (!s || !(await confirmar({ titulo: '¿Eliminar esta sesión?', texto: 'Se borrarán también sus ejercicios, test y RPE.', boton: 'Eliminar', icono: 'ti-trash' }))) return;
   const { error } = await db.from('sesion').delete().eq('id_sesion', s.id_sesion);
   if (error) return mensaje('mensaje-sesion', explicarError(error));
   cerrarEditor();
@@ -2759,7 +2782,7 @@ $('form-jugador').addEventListener('submit', async (e) => {
 });
 
 async function borrarJugador(j) {
-  if (!confirm(`¿Borrar a ${j.nombre_apellidos}? Se borrarán también sus resultados y su RPE.`)) return;
+  if (!(await confirmar({ titulo: `¿Borrar a ${j.nombre_apellidos}?`, texto: 'Se borrarán también sus resultados y su RPE. No se puede deshacer.', boton: 'Borrar jugador', icono: 'ti-user-minus' }))) return;
   const { error } = await db.from('jugador').delete().eq('dni', j.dni);
   if (error) return mensaje('mensaje-plantilla', explicarError(error));
   await cargarPlantilla();

@@ -213,6 +213,7 @@ function tomasPorJugador(nombreTest) {
 for (const input of document.querySelectorAll('#subpestanas-test input')) {
   input.addEventListener('change', () => {
     if (input.value === 'test' && estado.test) estado.test.abierto = null;   // «Test» = todos los test
+    if (estado.test) estado.test.mapaAbierto = false;                        // el mapa de test es una pantalla aparte
     pintarVistaTest();
   });
 }

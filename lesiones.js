@@ -278,7 +278,7 @@ function pintarLesionados() {
 }
 
 async function darAlta(l) {
-  if (!confirm(`¿Dar el alta a ${l.jugador.nombre_apellidos}? Volverá a estar disponible desde hoy.`)) return;
+  if (!(await confirmar({ titulo: `¿Dar el alta a ${l.jugador.nombre_apellidos}?`, texto: 'Volverá a estar disponible desde hoy.', boton: 'Dar el alta', icono: 'ti-circle-check', peligro: false }))) return;
   const { error } = await db.from('lesion').update({ fecha_alta: fechaISO(new Date()) }).eq('id', l.id);
   if (error) return avisoFlotante(explicarError(error), 'error');
   avisoFlotante(`${l.jugador.nombre_apellidos}: alta dada`);
