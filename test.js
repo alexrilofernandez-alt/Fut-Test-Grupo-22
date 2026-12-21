@@ -400,6 +400,12 @@ function testsEnObjetivo(objetivo) {
   if (/test[^.]*n[oó]rdico/.test(txt)) lista.push('Nórdico');
   if (/30-15/.test(txt)) lista.push('30-15 IFT');
   if (/f-v|fuerza-velocidad/.test(txt)) lista.push('Perfil F-v sprint');
+  // Cualquier test del catálogo escrito tras «Test:» (lo pone el repositorio del editor)
+  const tras = txt.split(/test:/)[1];
+  if (tras) {
+    const nombres = [...BATERIA.map((t) => t.nombre), ...(estado.catalogoTest ?? []).map((t) => t.nombre_test)];
+    for (const n of nombres) if (tras.includes(n.toLowerCase()) && !lista.includes(n)) lista.push(n);
+  }
   return lista;
 }
 

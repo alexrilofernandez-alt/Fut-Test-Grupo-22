@@ -1019,3 +1019,19 @@ body:is(.modo-jugador, .login-jugador) .fila-programada {
 body:is(.modo-jugador, .login-jugador) .fila-programada.partido {
   border-left-color: #368d5b;
 }
+
+body:is(.modo-jugador, .login-jugador) .pz-num {
+  fill: #07270f;
+}
+
+body:is(.modo-jugador, .login-jugador) .pz-flecha.pase {
+  stroke: #f8fcf9;
+}
+
+body:is(.modo-jugador, .login-jugador) .pz-etiqueta {
+  fill: rgba(7, 39, 15, .78);
+}
+
+body:is(.modo-jugador, .login-jugador) .pz-texto {
+  fill: #f8fcf9;
+}

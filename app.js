@@ -2062,14 +2062,41 @@ $('elegir-otro-dia').closest('label').addEventListener('click', (e) => {
 // Catálogos de tareas (para sugerir nombres al escribir)
 async function cargarCatalogo() {
   const tipos = Object.keys(TIPOS_TAREA);
-  const respuestas = await Promise.all(
-    tipos.map((t) => db.from('tarea_' + t).select('nombre_tarea').order('nombre_tarea'))
-  );
+  // Etiquetas y explicación para el buscador (migración 017); si fallan, solo el nombre
+  const pedir = (t) => db.from('tarea_' + t).select('nombre_tarea, explicacion, etiquetas, creado_por').order('nombre_tarea')
+    .then((r) => (r.error ? db.from('tarea_' + t).select('nombre_tarea').order('nombre_tarea') : r));
+  const [respuestas, tests, prefs] = await Promise.all([
+    Promise.all(tipos.map(pedir)),
+    db.from('test').select('nombre_test, categoria, explicacion, etiquetas').order('nombre_test')
+      .then((r) => (r.error ? db.from('test').select('nombre_test, categoria, explicacion').order('nombre_test') : r)),
+    db.from('preferencia_tarea').select('tipo, nombre_tarea, favorita, oculta')
+  ]);
+  estado.infoTarea = new Map();   // "tipo|nombre" -> { explicacion, etiquetas, creado_por }
   tipos.forEach((t, i) => {
-    estado.catalogo[t] = new Set((respuestas[i].data ?? []).map((f) => f.nombre_tarea));
+    const filas = respuestas[i].data ?? [];
+    estado.catalogo[t] = new Set(filas.map((f) => f.nombre_tarea));
+    for (const f of filas) estado.infoTarea.set(t + '|' + f.nombre_tarea, f);
   });
+  estado.catalogoTest = (tests.data ?? []).map((f) => ({ ...f, nombre_tarea: f.nombre_test }));
+  for (const f of estado.catalogoTest) estado.infoTarea.set('test|' + f.nombre_test, f);
+  estado.prefs = new Map((prefs.data ?? []).map((p) => [p.tipo + '|' + p.nombre_tarea, p]));
   await cargarCatalogoTT();   // orientación y pizarras de técnica-táctica (pizarra.js)
   pintarSugerencias();
+}
+
+// Favoritos y «Ocultar para mí» (tabla preferencia_tarea, migración 017)
+const prefDe = (tipo, nombre) => estado.prefs?.get(tipo + '|' + nombre) ?? { favorita: false, oculta: false };
+async function cambiarPreferencia(tipo, nombre, cambio) {
+  const actual = prefDe(tipo, nombre);
+  const nueva = { tipo, nombre_tarea: nombre, favorita: actual.favorita, oculta: actual.oculta, ...cambio };
+  estado.prefs.set(tipo + '|' + nombre, nueva);
+  pintarRepositorio();
+  const { error } = await db.from('preferencia_tarea').upsert(nueva, { onConflict: 'id_usuario,tipo,nombre_tarea' });
+  if (error) {
+    estado.prefs.set(tipo + '|' + nombre, actual);
+    pintarRepositorio();
+    avisoFlotante(explicarError(error), 'error');
+  } else if (cambio.oculta === true) avisoFlotante(`«${nombre}» oculto. Lo recuperas en «Ocultos».`);
 }
 
 // Si la ventana del repositorio está abierta, se repinta con el catálogo nuevo
@@ -2351,7 +2378,7 @@ function filaTareaEditor(t) {
 // ---------------------------------------------------------------------
 // La parte (calentamiento, principal o vuelta a la calma) se elige dentro de la ventana
 function abrirRepositorio(parte = estado.repo?.parte ?? 'principal') {
-  estado.repo = { parte, tipo: estado.repo?.tipo ?? 'todos', anadidos: 0 };
+  estado.repo = { parte, tipo: estado.repo?.tipo === 'ocultos' ? 'todos' : estado.repo?.tipo ?? 'todos', anadidos: 0 };
   pintarPartesRepo();
   $('repo-buscar').value = '';
   pintarTiposRepo();
@@ -2378,9 +2405,11 @@ $('boton-anadir-ejercicio').addEventListener('click', () => abrirRepositorio());
 function pintarTiposRepo() {
   const caja = $('repo-tipos');
   caja.innerHTML = '';
-  for (const [clave, nombre] of [['todos', 'Todos'], ...Object.entries(TIPOS_TAREA).map(([c, i]) => [c, i.nombre])]) {
-    const b = crear('button', 'chip-boton' + (estado.repo.tipo === clave ? ' activo' : ''), ' ' + nombre);
-    if (clave !== 'todos') b.prepend(icono(ICONOS_TAREA[clave]));
+  const chips = [['favoritos', 'Favoritos', 'ti-star'], ['todos', 'Todos', null],
+    ...Object.entries(TIPOS_TAREA).map(([c, i]) => [c, i.nombre, ICONOS_TAREA[c]]), ['test', 'Test', 'ti-chart-bar'], ['ocultos', 'Ocultos', 'ti-eye-off']];
+  for (const [clave, nombre, ic] of chips) {
+    const b = crear('button', 'chip-boton' + (estado.repo.tipo === clave ? ' activo' : '') + (clave === 'ocultos' ? ' chip-ocultos' : ''), ' ' + nombre);
+    if (ic) b.prepend(icono(ic));
     b.type = 'button';
     b.addEventListener('click', () => { estado.repo.tipo = clave; pintarTiposRepo(); pintarRepositorio(); });
     caja.appendChild(b);
@@ -2390,6 +2419,16 @@ function pintarTiposRepo() {
 // Para buscar sin tildes ni mayúsculas
 const normalizar = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
+// Palabras con las que también se encuentra cada tipo («velocidad» → sprint…)
+const PALABRAS_TIPO = {
+  fuerza: 'fuerza gimnasio pesas', resistencia: 'resistencia aerobico condicion fisica', salto: 'salto pliometria',
+  cambio_direccion: 'cambio de direccion agilidad', sprint: 'sprint velocidad aceleracion', tecnico_tactica: 'tecnica tactica tecnico tactico',
+  test: 'test prueba evaluacion'
+};
+
+// Repositorio (21/12/2026): busca en nombre, etiquetas, explicación y tipo (todas las palabras);
+// los favoritos van primero; «Ocultar para mí» lo quita solo para quien lo oculta; los test
+// también están y se añaden al objetivo de la sesión («Test: CMJ, 505»).
 function pintarRepositorio() {
   const r = estado.repo;
   const ed = estado.editor;
@@ -2397,22 +2436,35 @@ function pintarRepositorio() {
   caja.innerHTML = '';
   const texto = $('repo-buscar').value.trim();
   const q = normalizar(texto);
-  const tipos = r.tipo === 'todos' ? Object.keys(TIPOS_TAREA) : [r.tipo];
+  const palabras = q.split(/\s+/).filter(Boolean);
+  const todosTipos = [...Object.keys(TIPOS_TAREA), 'test'];
+  const tipos = ['todos', 'favoritos', 'ocultos'].includes(r.tipo) ? todosTipos : [r.tipo];
   const resultados = [];
   for (const tipo of tipos) {
-    for (const nombre of estado.catalogo[tipo] ?? []) {
-      if (!q || normalizar(nombre).includes(q)) resultados.push({ tipo, nombre });
+    const nombres = tipo === 'test' ? (estado.catalogoTest ?? []).map((t) => t.nombre_test) : [...(estado.catalogo[tipo] ?? [])];
+    for (const nombre of nombres) {
+      const pref = prefDe(tipo, nombre);
+      if (r.tipo === 'ocultos' ? !pref.oculta : pref.oculta) continue;
+      if (r.tipo === 'favoritos' && !pref.favorita) continue;
+      const info = estado.infoTarea?.get(tipo + '|' + nombre) ?? {};
+      if (palabras.length) {
+        const pajar = normalizar([nombre, ...(info.etiquetas ?? []), info.explicacion ?? '', TIPOS_TAREA[tipo]?.nombre ?? '', PALABRAS_TIPO[tipo] ?? ''].join(' '));
+        if (!palabras.every((p) => pajar.includes(p))) continue;
+        // Primero los que lo tienen en el nombre o en las etiquetas
+        const nombreN = normalizar(nombre + ' ' + (info.etiquetas ?? []).join(' '));
+        resultados.push({ tipo, nombre, pref, puntos: palabras.filter((p) => nombreN.includes(p)).length });
+      } else resultados.push({ tipo, nombre, pref, puntos: 0 });
     }
   }
-  resultados.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  resultados.sort((a, b) => (b.pref.favorita - a.pref.favorita) || (b.puntos - a.puntos) || a.nombre.localeCompare(b.nombre, 'es'));
 
   // Crear uno nuevo con lo escrito (si no existe exactamente)
-  if (texto && !resultados.some((x) => normalizar(x.nombre) === q)) {
+  if (texto && r.tipo !== 'ocultos' && r.tipo !== 'test' && !resultados.some((x) => normalizar(x.nombre) === q)) {
     const fila = crear('div', 'repo-crear');
     const tipoNuevo = document.createElement('select');
     tipoNuevo.setAttribute('aria-label', 'Tipo del ejercicio nuevo');
     for (const [c, i] of Object.entries(TIPOS_TAREA)) tipoNuevo.appendChild(new Option(i.nombre, c));
-    if (r.tipo !== 'todos') tipoNuevo.value = r.tipo;
+    if (TIPOS_TAREA[r.tipo]) tipoNuevo.value = r.tipo;
     const crearB = crear('button', 'boton', ` Crear «${texto}»`);
     crearB.prepend(icono('ti-plus'));
     crearB.type = 'button';
@@ -2425,19 +2477,49 @@ function pintarRepositorio() {
     caja.appendChild(fila);
   }
 
-  if (!resultados.length && !texto) caja.appendChild(crear('p', 'vacio-mini', 'No hay ejercicios de este tipo todavía: escribe uno arriba.'));
-  for (const { tipo, nombre } of resultados.slice(0, 80)) {
-    const ya = ed.tareas.some((t) => t.tipo === tipo && t.nombre_tarea === nombre);
-    const b = crear('button', 'repo-item' + (ya ? ' ya' : ''));
+  if (!resultados.length) {
+    caja.appendChild(crear('p', 'vacio-mini', r.tipo === 'favoritos' ? 'Aún no tienes favoritos: toca la estrella de un ejercicio.'
+      : r.tipo === 'ocultos' ? 'No has ocultado ningún ejercicio.' : texto ? 'Nada con esas palabras.' : 'No hay ejercicios de este tipo todavía: escribe uno arriba.'));
+  }
+  const testsSesion = testsEnObjetivoEditor();
+  const LIMITE = 150;
+  for (const { tipo, nombre, pref } of resultados.slice(0, LIMITE)) {
+    const esTest = tipo === 'test';
+    const ya = esTest ? testsSesion.includes(nombre) : ed.tareas.some((t) => t.tipo === tipo && t.nombre_tarea === nombre);
+    const b = crear('button', 'repo-item' + (ya ? ' ya' : '') + (esTest ? ' es-test' : ''));
     b.type = 'button';
-    b.disabled = ya;
-    b.append(crear('span', 'punto ' + tipo), crear('span', 'repo-nombre', nombre), crear('span', 'repo-tipo', TIPOS_TAREA[tipo].nombre));
+    b.disabled = ya || r.tipo === 'ocultos';
+    const textos = crear('span', 'repo-textos');
+    textos.appendChild(crear('span', 'repo-nombre', nombre));
+    const etq = (estado.infoTarea?.get(tipo + '|' + nombre)?.etiquetas ?? []).slice(0, 4);
+    if (etq.length) textos.appendChild(crear('span', 'repo-etiquetas', etq.join(' · ')));
+    b.append(esTest ? icono('ti-chart-bar', 'repo-icono-test') : crear('span', 'punto ' + tipo), textos,
+      crear('span', 'repo-tipo', esTest ? 'Test' : TIPOS_TAREA[tipo].nombre));
     if (tipo === 'tecnico_tactica' && esquemaDe(nombre)) b.appendChild(icono('ti-chalkboard', 'con-pizarra'));
     b.appendChild(icono(ya ? 'ti-check' : 'ti-plus', 'repo-accion'));
-    b.addEventListener('click', () => { anadirDesdeRepo(tipo, nombre); pintarRepositorio(); });
+    b.addEventListener('click', () => {
+      if (esTest) anadirTestASesion(nombre); else anadirDesdeRepo(tipo, nombre);
+      pintarRepositorio();
+    });
     const fila = crear('div', 'repo-fila');
     fila.appendChild(b);
-    if (tieneAnimacion(tipo, nombre)) {
+    // Favorito y ocultar
+    const fav = crear('button', 'repo-mini' + (pref.favorita ? ' activo' : ''));
+    fav.type = 'button';
+    fav.title = pref.favorita ? 'Quitar de favoritos' : 'Añadir a favoritos';
+    fav.setAttribute('aria-label', fav.title + ': ' + nombre);
+    fav.setAttribute('aria-pressed', String(pref.favorita));
+    fav.appendChild(icono(pref.favorita ? 'ti-star-filled' : 'ti-star'));
+    fav.addEventListener('click', () => cambiarPreferencia(tipo, nombre, { favorita: !pref.favorita }));
+    const ocultar = crear('button', 'repo-mini');
+    ocultar.type = 'button';
+    ocultar.title = pref.oculta ? 'Volver a mostrar' : 'Ocultar para mí';
+    ocultar.setAttribute('aria-label', ocultar.title + ': ' + nombre);
+    ocultar.appendChild(icono(pref.oculta ? 'ti-eye' : 'ti-eye-off'));
+    ocultar.addEventListener('click', () => cambiarPreferencia(tipo, nombre, { oculta: !pref.oculta }));
+    if (r.tipo !== 'ocultos') fila.appendChild(fav);
+    fila.appendChild(ocultar);
+    if (!esTest && tieneAnimacion(tipo, nombre)) {
       const ver = crear('button', 'repo-ver');
       ver.type = 'button';
       ver.title = 'Ver cómo se hace';
@@ -2456,9 +2538,26 @@ function pintarRepositorio() {
     }
     caja.appendChild(fila);
   }
-  if (resultados.length > 80) caja.appendChild(crear('p', 'vacio-mini', `Y ${resultados.length - 80} más: escribe para buscar.`));
-  $('repo-cuenta').textContent = r.anadidos ? `${r.anadidos} añadido${r.anadidos === 1 ? '' : 's'}` : '';
+  if (resultados.length > LIMITE) caja.appendChild(crear('p', 'vacio-mini', `Y ${resultados.length - LIMITE} más: escribe para buscar.`));
+  $('repo-cuenta').textContent = (r.anadidos ? `${r.anadidos} añadido${r.anadidos === 1 ? '' : 's'} · ` : '') + `${resultados.length} ejercicios`;
 }
+
+// Test programados en la sesión que se edita (están en el objetivo: «Test: CMJ, 505»)
+function testsEnObjetivoEditor() {
+  const obj = $('form-sesion').elements.objetivo.value;
+  const nombres = (estado.catalogoTest ?? []).map((t) => t.nombre_test);
+  return [...new Set([...testsEnObjetivo(obj), ...nombres.filter((n) => normalizar(obj).includes(normalizar(n)))])];
+}
+function anadirTestASesion(nombre) {
+  const campo = $('form-sesion').elements.objetivo;
+  const obj = campo.value.trim();
+  if (!obj) campo.value = 'Test: ' + nombre;
+  else if (/test:/i.test(obj)) campo.value = obj.replace(/(test:[^+]*)/i, (m) => m.trim() + ', ' + nombre);
+  else campo.value = obj + ' + Test: ' + nombre;
+  estado.repo.anadidos++;
+  avisoFlotante(`${nombre} programado en esta sesión`);
+}
+
 $('repo-buscar').addEventListener('input', pintarRepositorio);
 $('repo-buscar').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); $('repo-lista').querySelector('button:not([disabled])')?.click(); }
