@@ -110,6 +110,23 @@ def repositorio_filtra_por_edad(pg):
     assert 'Los piratas' in nombres and 'Rondo 5 vs 2' not in nombres, f'En prebenjamín: {nombres}'
 
 @prueba
+def menu_tarjeta_ensena_descripcion(pg):
+    abrir(pg)
+    pg.evaluate("abrirEditor(fechaISO(new Date()), [], null)"); pg.wait_for_timeout(300)
+    pg.click('#boton-anadir-ejercicio'); pg.wait_for_timeout(300)
+    tarjeta = pg.locator('.repo-tarjeta').first
+    tarjeta.locator('.repo-menu-boton').click()
+    tarjeta.locator('.repo-menu button', has_text='Descripción').click()
+    pg.wait_for_timeout(200)
+    desc = tarjeta.locator('.repo-descripcion')
+    assert desc.is_visible(), 'Al pulsar «Descripción» debería salir la explicación encima del dibujo'
+    assert len(desc.inner_text().strip()) > 10, 'La descripción sale vacía'
+    antes = pg.evaluate("window.GUARDADO?.length ?? 0")
+    desc.click(); pg.wait_for_timeout(400)
+    assert not desc.is_visible(), 'Al tocar la descripción debería cerrarse'
+    assert pg.evaluate("window.GUARDADO?.length ?? 0") == antes, 'Abrir la descripción no debe añadir nada a la sesión'
+
+@prueba
 def ejercicio_llega_con_carga_de_partida(pg):
     abrir(pg)
     pg.evaluate("abrirEditor(fechaISO(new Date()), [], null)"); pg.wait_for_timeout(300)

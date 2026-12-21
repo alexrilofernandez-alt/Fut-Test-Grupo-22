@@ -1063,3 +1063,32 @@ body:is(.modo-jugador, .login-jugador) .repo-menu-boton {
 body:is(.modo-jugador, .login-jugador) .repo-menu-boton:hover {
   background: rgba(6, 26, 13, .9);
 }
+
+body:is(.modo-jugador, .login-jugador) .guia-foco {
+  box-shadow: 0 0 0 9999px rgba(3, 17, 8, .78), 0 0 0 3px var(--celeste), 0 0 24px 4px rgba(50, 171, 42, .5);
+}
+
+body:is(.modo-jugador, .login-jugador) .repo-edad select option {
+  color: #0e2b14;
+}
+
+body:is(.modo-jugador, .login-jugador) .repo-descripcion {
+  background: rgba(6, 26, 13, .96);
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-balon {
+  fill: #f8fcf9;
+  stroke: #112819;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-balon-mancha {
+  fill: #112819;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-pared {
+  fill: #36523c;
+}
+
+body:is(.modo-jugador, .login-jugador) .anim-cable {
+  stroke: #83a88a;
+}
