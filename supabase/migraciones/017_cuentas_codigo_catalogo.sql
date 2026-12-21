@@ -1,6 +1,6 @@
 -- =====================================================================
 -- 017_cuentas_codigo_catalogo.sql · Fut-Test (Grupo 22)
--- Propuesta del 21/12/2026 (base de la app antes de meter la IA).
+-- Aprobada por Alejandro y aplicada el 21/12/2026 (base de la app antes de meter la IA).
 --
 -- Resumen de cambios:
 --   1. CÓDIGO DE EQUIPO: columna equipo.codigo (6 letras y números, único).
@@ -20,8 +20,6 @@
 --      dibujar la pizarra) sigue permitido como hasta ahora.
 --   3. PREFERENCIA_TAREA: favoritos y ocultos de cada entrenador
 --      ("Ocultar para mí": desaparece solo para él y se puede deshacer).
---   4. INCLUYE_TEST: test programados en una sesión (como los incluye_*),
---      para poder planificar un test antes de apuntar los resultados.
 -- =====================================================================
 
 begin;
@@ -178,33 +176,5 @@ create policy "cada uno gestiona sus preferencias" on public.preferencia_tarea
   for all to authenticated
   using (id_usuario = auth.uid())
   with check (id_usuario = auth.uid());
-
--- ---------------------------------------------------------------------
--- 4) TEST PROGRAMADOS EN UNA SESIÓN (sesión N:M test)
--- ---------------------------------------------------------------------
-
-create table public.incluye_test (
-  id_sesion     bigint not null references public.sesion (id_sesion) on delete cascade,
-  nombre_test   text not null references public.test (nombre_test) on update cascade on delete cascade,
-  orden         smallint,
-  parte         text check (parte in ('calentamiento', 'principal', 'vuelta_calma')),
-  observaciones text,
-  primary key (id_sesion, nombre_test)
-);
-
-comment on table public.incluye_test is 'Test programados en cada sesión (los resultados van en "resultado")';
-
-alter table public.incluye_test enable row level security;
-create policy "staff gestiona incluye_test" on public.incluye_test
-  for all to authenticated
-  using (privado.equipo_de_sesion(id_sesion) in (select privado.mis_equipos()))
-  with check (privado.equipo_de_sesion(id_sesion) in (select privado.mis_equipos()));
-create policy "jugador ve incluye_test" on public.incluye_test
-  for select to authenticated using (privado.jugador_ve_sesion(id_sesion));
-
--- Los días que ya tienen resultados de test quedan apuntados como test programados
-insert into public.incluye_test (id_sesion, nombre_test, orden, parte)
-select distinct r.id_sesion, r.nombre_test, 100, 'principal' from public.resultado r
-on conflict do nothing;
 
 commit;
