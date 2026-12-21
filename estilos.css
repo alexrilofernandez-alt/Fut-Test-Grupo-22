@@ -2876,3 +2876,33 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .pista-apuntar { margin: .2rem 0 0; font-size: .82rem; color: var(--celeste); display: flex; gap: .35rem; align-items: center; }
 .rejilla-3.apuntar-cabecera { grid-template-columns: 1.2fr 10rem 1.3fr; }
 @media (max-width: 640px) { .rejilla-3.apuntar-cabecera { grid-template-columns: 1fr 1fr; } .rejilla-3.apuntar-cabecera > label:first-child { grid-column: 1 / -1; } }
+
+/* ---------- Pizarra nueva (21/12/2026) ---------- */
+.pz-num { font: 800 2.2px Manrope, sans-serif; fill: #04122a; text-anchor: middle; pointer-events: none; }
+.pz-zona { fill: rgba(255, 255, 255, .06); stroke: rgba(255, 255, 255, .75); stroke-width: .3; stroke-dasharray: 1.4 .9; }
+.pz-flecha { fill: none; stroke-width: .5; stroke-linecap: round; stroke-linejoin: round; }
+.pz-flecha.pase { stroke: #f8fafc; }
+.pz-flecha.carrera { stroke: #fde047; stroke-dasharray: 1.3 .9; }
+.pz-flecha.conduccion { stroke: #86efac; stroke-width: .45; }
+.pz-flecha.tiro { stroke: #fb7185; stroke-width: .8; }
+.pz-etiqueta { fill: rgba(4, 18, 42, .78); stroke: rgba(255, 255, 255, .35); stroke-width: .15; }
+.pz-texto { font: 700 1.9px Manrope, sans-serif; fill: #f8fafc; text-anchor: middle; pointer-events: none; }
+.anim-pizarra .pz-flecha { opacity: .22; transition: opacity .25s; }
+.anim-pizarra .pz-el.hecha .pz-flecha { opacity: .55; }
+.anim-pizarra .pz-el.activa .pz-flecha { opacity: 1; filter: drop-shadow(0 0 .6px rgba(255, 255, 255, .8)); }
+.pizarra-svg.mini .pz-texto, .pizarra-svg.mini .pz-etiqueta { display: none; }
+
+/* Repositorio con buscador, favoritos y ocultos (21/12/2026) */
+.repo-fila { display: flex; flex-wrap: wrap; gap: .3rem; align-items: stretch; }
+.repo-fila > .repo-item { flex: 1 1 0; min-width: 0; }
+.repo-fila .anim-caja { flex-basis: 100%; max-width: none; }
+.repo-textos { flex: 1; min-width: 0; display: grid; gap: .1rem; text-align: left; }
+.repo-textos .repo-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.repo-etiquetas { font-size: .72rem; color: var(--texto-tenue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.repo-mini { width: 2.4rem; border-radius: 12px; border: 1px solid var(--borde); background: var(--cristal); color: var(--texto-suave); cursor: pointer; font-size: 1.05rem; }
+.repo-mini:hover { border-color: var(--celeste); color: var(--texto-fuerte); }
+.repo-mini.activo { color: #facc15; border-color: rgba(250, 204, 21, .45); }
+.repo-icono-test { color: var(--celeste); font-size: 1.1rem; }
+.repo-item.es-test { border-style: dashed; }
+.chips-tipos .chip-ocultos { opacity: .7; }
+@media (max-width: 560px) { .repo-mini, .repo-ver { width: 2.1rem; } .repo-tipo { display: none; } }

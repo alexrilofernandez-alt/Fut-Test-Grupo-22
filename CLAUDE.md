@@ -172,6 +172,33 @@ jugador en cada sesión.
   van por pasos (`irAPaso()`: nueva lesión y pretemporada) y el wellness del jugador se rellena
   pregunta a pregunta (`abrirWellnessJugador()` en `jugador.js`).
 
+- **Base de la app (21/12/2026, antes de meter la IA)**:
+  - Pretemporada de serie **oculta** (botones con `hidden`; el código sigue en `pretemporada.js` y la sección 9 de `app.js`).
+  - `confirmar()` en `app.js` (`#dialogo-confirmar`): ventana propia de la app en vez de `confirm()` del navegador.
+  - Test → Equipo: botón «Abrir mapa de test»; el mapa es una pantalla aparte (`estado.test.mapaAbierto`, `riesgo.js`).
+  - Plantilla: el wellness «sin rellenar» también se pulsa: enseña el último rellenado y una barrita por día (14 días).
+  - **Sesiones** tiene portada con dos caminos (`estado.modoSesiones`: null, 'programar' o 'registro'; `cargarSesiones()`):
+    **Programar** (Hoy / Mañana / Otro día, lo que ya hay ese día, «Programar» abre el editor y las próximas 3 semanas
+    con «Editar») y **Registro** (calendario del mes —sesión, test, partido o nada— y, al tocar un día, el detalle de
+    siempre con el **RPE del grupo**: medio, más bajo–más alto, carga media y cuántos respondieron). La tira de la
+    semana está oculta. `abrirSesionDia()` abre el Registro en ese día.
+  - **Apuntar test**: se elige el **día en que se hizo**; si no hay sesión ese día, al guardar se crea («Test: …»;
+    individual si solo hay un jugador, con su fila en `realiza`).
+  - **Repositorio de ejercicios** (editor → «+ Añadir ejercicio»): ≈250 ejercicios de serie + los test. Busca en nombre,
+    etiquetas, explicación y tipo (todas las palabras: «cuádriceps», «finalización», «rueda de pases», «resistencia»…).
+    Chips: Favoritos, Todos, cada tipo, Test y Ocultos. Estrella = favorito (salen primero); ojo = «Ocultar para mí»
+    (`preferencia_tarea`). Un test se añade al objetivo de la sesión («Test: CMJ, 505»).
+  - **Catálogo de serie**: `herramientas/generar_catalogo.py` genera `catalogo-serie.js` (`ESQUEMAS_GENERADOS`: pizarra de
+    cada ejercicio de técnica, táctica, velocidad, cambio de dirección y resistencia; `ALIAS_ANIMACION`: fuerza y salto
+    que usan la animación de uno parecido) y `supabase/semillas/catalogo_serie.sql` (solo datos, ya cargados el 21/12/2026;
+    `creado_por` = null). No se editan a mano: se cambia el generador y se vuelve a ejecutar.
+  - **Pizarra nueva** (`pizarra.js`): césped con franjas y viñeta, campo con áreas y medias lunas (`esquema.campo`:
+    'completo', 'medio' o 'libre' —se acerca la cámara a lo dibujado—), jugadores con sombra, material nuevo (pica,
+    valla, escalera, maniquí, aro, miniportería `minip`, trineo, texto con distancias) y flecha de **tiro** (roja).
+    `animacionPizarra()`: cada paso dura según la distancia y la velocidad (`esquema.vel`); el balón va en orden y las
+    carreras que siguen a otra van después. Velocidad, cambio de dirección y resistencia usan la pizarra (ya no el
+    muñeco corriendo); fuerza y salto siguen con el futbolista animado.
+
 ### Conexión a Supabase
 
 Proyecto de Supabase: **fut-test** (región París, `eu-west-3`, plan gratuito).

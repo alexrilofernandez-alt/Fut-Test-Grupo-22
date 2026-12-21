@@ -627,21 +627,39 @@ function animacionPizarra(esquema, nombre) {
   svg.classList.add('anim-svg', 'anim-pizarra');
   svg.setAttribute('aria-label', `Cómo se hace: ${nombre}`);
   const els = esquema.elementos ?? [];
-  const nodos = [...svg.querySelectorAll('.pz-el')];
+  const nodos = [];   // nodo de cada elemento (en la pizarra se dibujan en otro orden: flechas debajo)
+  for (const n of svg.querySelectorAll('.pz-el')) nodos[Number(n.dataset.i)] = n;
   const jugadores = els.map((e, i) => ({ e, i })).filter((x) => x.e.t === 'jugador');
   const iBalon = els.findIndex((e) => e.t === 'balon');
 
-  // Pasos: grupos de flechas que se mueven a la vez
-  const pasos = [];
-  for (const e of els.filter((x) => ['pase', 'carrera', 'conduccion'].includes(x.t))) {
-    const ultimo = pasos.at(-1);
-    const encadena = ultimo?.some((x) => Math.hypot(x.x2 - e.x1, x.y2 - e.y1) < 3);
-    if (e.t === 'carrera' && ultimo?.every((x) => x.t === 'carrera') && !encadena) ultimo.push(e);
-    else pasos.push([e]);
+  // Pasos: grupos de flechas que se mueven a la vez (21/12/2026).
+  //  · Lo que mueve el balón (pase, conducción, tiro) va en orden, un paso detrás de otro.
+  //  · Una carrera que empieza donde acaba otra flecha va en el paso siguiente a esa flecha.
+  //  · Una carrera suelta va a la vez que la última acción con balón (desmarque mientras se pasa).
+  const flechas = els.filter((x) => ['pase', 'carrera', 'conduccion', 'tiro'].includes(x.t));
+  if (!flechas.length) return null;
+  const pasoDe = new Map();
+  let ultimoBalon = -1;
+  for (const f of flechas) {
+    const previa = [...pasoDe.keys()].reverse().find((x) => Math.hypot(x.x2 - f.x1, x.y2 - f.y1) < 4.5);
+    const conBalon = f.t !== 'carrera';
+    let k;
+    if (conBalon) k = Math.max(ultimoBalon + 1, previa && previa.t === 'carrera' ? pasoDe.get(previa) + 1 : 0);
+    else k = previa ? pasoDe.get(previa) + 1 : Math.max(0, ultimoBalon);
+    if (conBalon) ultimoBalon = k;
+    pasoDe.set(f, k);
   }
-  if (!pasos.length) return null;
-  const DUR = 0.9, PAUSA = 0.9;
-  const total = pasos.length * DUR + PAUSA;
+  const pasos = [];
+  for (const [f, k] of pasoDe) (pasos[k] ??= []).push(f);
+  for (let k = 0; k < pasos.length; k++) pasos[k] ??= [];
+  // Duración de cada paso según la distancia y la velocidad (campo de 100 × 64 ≈ metros)
+  const velJug = (esquema.vel ?? 7) * 2.2;   // un poco más rápido que la realidad para que se vea ágil
+  const VEL = { carrera: velJug, conduccion: velJug * 0.8, pase: 38, tiro: 55 };
+  const largo = (f) => Math.hypot(f.x2 - f.x1, f.y2 - f.y1);
+  const durPaso = pasos.map((p) => Math.max(0.35, ...p.map((f) => largo(f) / VEL[f.t])));
+  const inicioPaso = durPaso.reduce((acc, d, k) => { acc.push(k ? acc[k - 1] + durPaso[k - 1] : 0); return acc; }, []);
+  const PAUSA = 1.1;
+  const total = durPaso.reduce((a, b) => a + b, 0) + PAUSA;
 
   // Posición de cada jugador y del balón al empezar cada paso (se calcula una vez)
   const inicio = { jug: new Map(jugadores.map((j) => [j.i, [j.e.x, j.e.y]])), balon: iBalon >= 0 ? [els[iBalon].x, els[iBalon].y] : null };
@@ -656,7 +674,7 @@ function animacionPizarra(esquema, nombre) {
     const movs = [];
     let balon = null;
     for (const f of paso) {
-      if (f.t === 'pase') balon = [[f.x1, f.y1], [f.x2, f.y2]];
+      if (f.t === 'pase' || f.t === 'tiro') balon = [[f.x1, f.y1], [f.x2, f.y2]];
       else {
         const j = cercano(f.x1, f.y1, pos.jug);
         if (j != null) movs.push([j, pos.jug.get(j), [f.x2 - (f.t === 'conduccion' ? 2 : 0), f.y2]]);
@@ -674,26 +692,34 @@ function animacionPizarra(esquema, nombre) {
     svg,
     pintar(s) {
       const t = s % total;
-      const k = Math.min(pasos.length - 1, Math.floor(t / DUR));
-      const enPausa = t >= pasos.length * DUR;
-      const f = enPausa ? 1 : suave((t - k * DUR) / DUR);
+      const enPausa = t >= total - PAUSA;
+      let k = pasos.length - 1;
+      while (k > 0 && t < inicioPaso[k]) k--;
+      const fRaw = enPausa ? 1 : Math.min(1, (t - inicioPaso[k]) / durPaso[k]);
       const plan = planes[k];
       // Jugadores: los que ya se movieron, en su sitio; los de este paso, a medio camino
       for (const j of jugadores) {
         let p = plan.antes.jug.get(j.i);
         const mov = plan.movs.find((x) => x[0] === j.i);
+        const f = suave(fRaw);
         if (mov) p = [mov[1][0] + (mov[2][0] - mov[1][0]) * f, mov[1][1] + (mov[2][1] - mov[1][1]) * f];
-        if (enPausa) p = planes.at(-1).movs.find((x) => x[0] === j.i)?.[2] ?? p;
         mover(j.i, j.e.x, j.e.y, p[0], p[1]);
       }
       if (iBalon >= 0) {
         let b = plan.antes.balon;
-        if (plan.balon) b = [plan.balon[0][0] + (plan.balon[1][0] - plan.balon[0][0]) * f, plan.balon[0][1] + (plan.balon[1][1] - plan.balon[0][1]) * f];
+        // El balón viaja más recto (sin frenar tanto al final)
+        if (plan.balon) b = [plan.balon[0][0] + (plan.balon[1][0] - plan.balon[0][0]) * fRaw, plan.balon[0][1] + (plan.balon[1][1] - plan.balon[0][1]) * fRaw];
         if (b) mover(iBalon, els[iBalon].x, els[iBalon].y, b[0], b[1]);
       }
-      // La flecha que se está haciendo, resaltada
-      svg.querySelectorAll('.pz-el.activa').forEach((n) => n.classList.remove('activa'));
-      if (!enPausa) for (const flecha of pasos[k]) nodos[els.indexOf(flecha)]?.classList.add('activa');
+      // Flechas: la que se está haciendo, resaltada; las ya hechas, a medias
+      for (let q = 0; q < pasos.length; q++) {
+        for (const flecha of pasos[q]) {
+          const n = nodos[els.indexOf(flecha)];
+          if (!n) continue;
+          n.classList.toggle('activa', !enPausa && q === k);
+          n.classList.toggle('hecha', enPausa || q < k);
+        }
+      }
     }
   };
   anim.pintar(0);
@@ -703,18 +729,33 @@ function animacionPizarra(esquema, nombre) {
 // ---------------------------------------------------------------------
 // 6. LO QUE USA EL RESTO DE LA APP
 // ---------------------------------------------------------------------
+// Qué dibujo tiene cada ejercicio (21/12/2026):
+//  · Velocidad, cambio de dirección, resistencia y técnica-táctica: la pizarra vista desde
+//    arriba (ESQUEMAS_GENERADOS de catalogo-serie.js, ESQUEMAS_ANIMADOS o la guardada).
+//  · Fuerza y salto: el futbolista animado (o el de un ejercicio parecido: ALIAS_ANIMACION).
+const TIPOS_CON_PIZARRA = ['tecnico_tactica', 'sprint', 'cambio_direccion', 'resistencia'];
+const generados = () => (typeof ESQUEMAS_GENERADOS !== 'undefined' ? ESQUEMAS_GENERADOS : {});
+function esquemaDeEjercicio(tipo, nombre) {
+  if (tipo === 'tecnico_tactica') return esquemaDe(nombre) ?? generados()[nombre] ?? ESQUEMAS_DE_SERIE[nombre] ?? null;
+  return generados()[nombre] ?? ESQUEMAS_ANIMADOS[nombre] ?? null;
+}
+function munecoDe(tipo, nombre) {
+  if (TIPOS_CON_PIZARRA.includes(tipo) && esquemaDeEjercicio(tipo, nombre)) return null;
+  if (ANIMACIONES_EJERCICIOS[nombre]) return nombre;
+  const alias = typeof ALIAS_ANIMACION !== 'undefined' ? ALIAS_ANIMACION[nombre] : null;
+  return alias && ANIMACIONES_EJERCICIOS[alias] ? alias : null;
+}
 function tieneAnimacion(tipo, nombre) {
-  if (ANIMACIONES_EJERCICIOS[nombre] || ESQUEMAS_ANIMADOS[nombre]) return true;
-  if (tipo === 'tecnico_tactica') return !!(esquemaDe(nombre) ?? ESQUEMAS_DE_SERIE[nombre]);
-  return false;
+  return !!(munecoDe(tipo, nombre) || esquemaDeEjercicio(tipo, nombre));
 }
 
 // Caja con la animación y un botón de pausa. null si no hay animación
 function animacionEjercicio(tipo, nombre) {
   let anim = null;
-  if (ANIMACIONES_EJERCICIOS[nombre]) anim = animacionMuneco(nombre);
+  const muneco = munecoDe(tipo, nombre);
+  if (muneco) anim = animacionMuneco(muneco);
   else {
-    const esquema = ESQUEMAS_ANIMADOS[nombre] ?? (tipo === 'tecnico_tactica' ? (esquemaDe(nombre) ?? ESQUEMAS_DE_SERIE[nombre]) : null);
+    const esquema = esquemaDeEjercicio(tipo, nombre);
     if (esquema) anim = animacionPizarra(esquema, nombre);
   }
   if (!anim) return null;
@@ -740,10 +781,11 @@ function animacionEjercicio(tipo, nombre) {
 // Muñeco: una postura fija; pizarra: el esquema sin moverse. null si no tiene dibujo.
 function miniaturaEjercicio(tipo, nombre) {
   let svg = null;
-  if (ANIMACIONES_EJERCICIOS[nombre]) {
+  const muneco = munecoDe(tipo, nombre);
+  if (muneco) {
     // Postura más representativa y encuadre alrededor del jugador (16:10)
-    const def = ANIMACIONES_EJERCICIOS[nombre];
-    const anim = animacionMuneco(nombre);
+    const def = ANIMACIONES_EJERCICIOS[muneco];
+    const anim = animacionMuneco(muneco);
     anim.pintar(momentoMiniatura(def));
     const pts = Object.values(anim.puntos);
     let x0 = Math.min(...pts.map((q) => q[0])) - 16, x1 = Math.max(...pts.map((q) => q[0])) + 16;
@@ -756,7 +798,7 @@ function miniaturaEjercicio(tipo, nombre) {
     svg = anim.svg;
   }
   else {
-    const esquema = ESQUEMAS_ANIMADOS[nombre] ?? (tipo === 'tecnico_tactica' ? (esquemaDe(nombre) ?? ESQUEMAS_DE_SERIE[nombre]) : null);
+    const esquema = esquemaDeEjercicio(tipo, nombre);
     if (esquema) svg = dibujarEsquema(esquema, { clase: 'mini' });
   }
   if (!svg) return null;
