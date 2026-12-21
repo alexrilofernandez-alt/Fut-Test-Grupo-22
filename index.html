@@ -45,14 +45,10 @@
         <button type="submit" class="boton grande" id="boton-login">Entrar</button>
         <p class="mensaje" id="mensaje-login"></p>
       </form>
-      <p class="ayuda" id="ayuda-staff">
-        <button type="button" class="enlace-texto" data-info="info-staff">¿Sin cuenta?</button>
-        <span class="info-texto" id="info-staff" hidden>Pídesela a quien lleva la app en tu club.</span>
-      </p>
-      <p class="ayuda" id="ayuda-jugador" hidden>
+      <p class="ayuda" id="ayuda-cuenta">
         <button type="button" class="enlace-texto" id="boton-crear-cuenta">Crear cuenta</button>
-        <button type="button" class="boton-info" data-info="info-jugador" aria-label="Más información"><i class="ti ti-info-circle" aria-hidden="true"></i></button>
-        <span class="info-texto" id="info-jugador" hidden>Con el email que tu entrenador puso en tu ficha.</span>
+        <button type="button" class="boton-info" data-info="info-cuenta" aria-label="Más información"><i class="ti ti-info-circle" aria-hidden="true"></i></button>
+        <span class="info-texto" id="info-cuenta" hidden></span>
       </p>
     </div>
   </section>
@@ -177,6 +173,9 @@
                 <i class="ti ti-switch-horizontal" aria-hidden="true"></i>
                 <select id="select-equipo" aria-label="Cambiar de equipo o crear uno nuevo"></select>
               </label>
+              <button type="button" class="selector-mini boton-codigo" id="boton-codigo-equipo" title="Código del equipo y cuerpo técnico" hidden>
+                <i class="ti ti-key" aria-hidden="true"></i> <span>Código</span>
+              </button>
             </div>
           </div>
 
@@ -208,7 +207,11 @@
       <section id="sin-equipos" class="tarjeta vacio" hidden>
         <i class="ti ti-shirt-sport dibujo-vacio" aria-hidden="true"></i>
         <h2>Sin equipos</h2>
-        <button type="button" class="boton" id="boton-primer-equipo"><i class="ti ti-plus" aria-hidden="true"></i> Crear equipo</button>
+        <div class="acciones-sin-equipo">
+          <button type="button" class="boton" id="boton-primer-equipo"><i class="ti ti-plus" aria-hidden="true"></i> Crear equipo</button>
+          <button type="button" class="boton secundario" id="boton-unirse-equipo"><i class="ti ti-key" aria-hidden="true"></i> Unirme con código</button>
+        </div>
+        <p class="suave">¿Te ha pasado un código tu entrenador? Únete con él.</p>
       </section>
 
       <!-- ============ PESTAÑA INICIO ============ -->
@@ -901,6 +904,56 @@
         <button type="submit" class="boton">Crear equipo</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- Unirse a un equipo con su código (función unirse_equipo(), migración 017) -->
+  <dialog id="dialogo-unirse" class="dialogo">
+    <form id="form-unirse" method="dialog">
+      <div class="dialogo-cabecera">
+        <h2>Unirme con código</h2>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <label class="campo-codigo">
+        <input type="text" name="codigo" required minlength="6" maxlength="6" autocomplete="off" autocapitalize="characters"
+               placeholder="ABC123" aria-label="Código del equipo" spellcheck="false">
+      </label>
+      <label>Tu papel
+        <select name="rol">
+          <option value="entrenador">Entrenador/a</option>
+          <option value="preparador_fisico">Preparador/a físico</option>
+          <option value="fisioterapeuta">Fisioterapeuta</option>
+          <option value="otro">Otro</option>
+        </select>
+      </label>
+      <p class="mensaje" id="mensaje-unirse"></p>
+      <div class="dialogo-acciones">
+        <span class="hueco"></span>
+        <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton"><i class="ti ti-login-2" aria-hidden="true"></i> Unirme</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Código del equipo y quién lo lleva -->
+  <dialog id="dialogo-codigo" class="dialogo">
+    <div class="dialogo-contenido">
+      <div class="dialogo-cabecera">
+        <div>
+          <p class="suave" id="codigo-equipo-nombre"></p>
+          <h2>Código del equipo <button type="button" class="boton-info" data-info="info-codigo" aria-label="Para qué sirve"><i class="ti ti-info-circle" aria-hidden="true"></i></button></h2>
+        </div>
+        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <p class="info-texto" id="info-codigo" hidden>Pásaselo a tu segundo entrenador, preparador físico o fisio: se crea una cuenta, pulsa «Unirme con código» y entra en este equipo con los mismos permisos que tú. Los jugadores no lo necesitan: entran con el email de su ficha.</p>
+      <div class="codigo-grande" id="codigo-equipo"></div>
+      <div class="acciones-codigo">
+        <button type="button" class="boton" id="boton-copiar-codigo"><i class="ti ti-copy" aria-hidden="true"></i> Copiar</button>
+        <button type="button" class="boton secundario" id="boton-cambiar-codigo"><i class="ti ti-refresh" aria-hidden="true"></i> Cambiar código</button>
+      </div>
+      <h3 class="titulo-staff"><i class="ti ti-users-group" aria-hidden="true"></i> Cuerpo técnico</h3>
+      <ul class="lista-staff" id="lista-staff"></ul>
+      <p class="mensaje" id="mensaje-codigo"></p>
+    </div>
   </dialog>
 
   <!-- Alta de jugador -->
