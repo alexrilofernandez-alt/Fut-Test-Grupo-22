@@ -272,9 +272,10 @@ const quienEntra = () => document.querySelector('#quien-entra input:checked').va
 let creandoCuenta = false;
 function pintarLogin() {
   const jugador = quienEntra() === 'jugador';
-  if (!jugador) creandoCuenta = false;
-  $('ayuda-staff').hidden = jugador;
-  $('ayuda-jugador').hidden = !jugador;
+  // Registro libre (21/12/2026): el cuerpo técnico también crea su cuenta aquí
+  $('info-cuenta').textContent = jugador
+    ? 'Con el email que tu entrenador puso en tu ficha.'
+    : 'Crea tu cuenta y después crea tu equipo o únete a uno con el código que te pase tu entrenador.';
   $('repetir-password').hidden = !creandoCuenta;
   $('form-login').elements.password2.required = creandoCuenta;
   $('boton-login').textContent = creandoCuenta ? 'Crear cuenta' : 'Entrar';
@@ -298,7 +299,7 @@ $('form-login').addEventListener('submit', async (e) => {
     const { data, error } = await db.auth.signUp({ email, password });
     boton.disabled = false;
     if (error?.code === 'signup_disabled') {
-      return mensaje('mensaje-login', 'Ahora mismo no se pueden crear cuentas desde la app. Pide a tu entrenador que te cree la cuenta con el email de tu ficha; después entra aquí con ese email y la contraseña que te dé.');
+      return mensaje('mensaje-login', 'Ahora mismo no se pueden crear cuentas desde la app. Inténtalo más tarde.');
     }
     if (error) return mensaje('mensaje-login', explicarError(error));
     if (!data.session) {
@@ -392,7 +393,7 @@ $('form-perfil').addEventListener('submit', async (e) => {
 async function cargarEquipos() {
   const { data, error } = await db
     .from('dirige')
-    .select('rol, equipo (id_equipo, nombre, categoria, temporada)')
+    .select('rol, equipo (id_equipo, nombre, categoria, temporada, codigo)')
     .eq('id_usuario', estado.usuario.id);
 
   if (error) {
@@ -417,9 +418,14 @@ async function cargarEquipos() {
   nuevo.value = 'nuevo';
   nuevo.textContent = '+ Nuevo equipo';
   select.appendChild(nuevo);
+  const unirse = document.createElement('option');
+  unirse.value = 'unirse';
+  unirse.textContent = '+ Unirme con código';
+  select.appendChild(unirse);
 
   const hayEquipos = estado.equipos.length > 0;
   $('selector-equipo').hidden = !hayEquipos;
+  $('boton-codigo-equipo').hidden = !hayEquipos;
   $('pestanas').hidden = !hayEquipos;
   $('sin-equipos').hidden = hayEquipos;
 
@@ -451,9 +457,10 @@ function pintarEquipo() {
 
 $('select-equipo').addEventListener('change', async (e) => {
   // La última opción no es un equipo: abre la ventana para crear uno
-  if (e.target.value === 'nuevo') {
+  if (e.target.value === 'nuevo' || e.target.value === 'unirse') {
+    const cual = e.target.value;
     e.target.value = estado.equipoActual;
-    abrirNuevoEquipo();
+    if (cual === 'nuevo') abrirNuevoEquipo(); else abrirUnirse();
     return;
   }
   estado.equipoActual = Number(e.target.value);
@@ -468,6 +475,73 @@ function abrirNuevoEquipo() {
   $('dialogo-equipo').showModal();
 }
 $('boton-primer-equipo').addEventListener('click', abrirNuevoEquipo);
+
+// Unirse a un equipo con su código (segundo entrenador, preparador, fisio…)
+function abrirUnirse() {
+  $('form-unirse').reset();
+  mensaje('mensaje-unirse', '');
+  $('dialogo-unirse').showModal();
+}
+$('boton-unirse-equipo').addEventListener('click', abrirUnirse);
+$('form-unirse').elements.codigo.addEventListener('input', (e) => {
+  e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+});
+$('form-unirse').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const boton = e.target.querySelector('button[type=submit]');
+  const { codigo, rol } = datosFormulario(e.target);
+  boton.disabled = true;
+  // unirse_equipo() (migración 017): busca el equipo por su código y te añade a "dirige"
+  const { data: idEquipo, error } = await db.rpc('unirse_equipo', { p_codigo: codigo, p_rol: rol });
+  boton.disabled = false;
+  if (error) {
+    return mensaje('mensaje-unirse', error.code === 'P0002' ? 'No hay ningún equipo con ese código. Revísalo con tu entrenador.' : explicarError(error));
+  }
+  $('dialogo-unirse').close();
+  estado.equipoActual = idEquipo;
+  await cargarEquipos();
+});
+
+// Código del equipo: verlo, copiarlo, cambiarlo y ver quién lleva el equipo
+async function abrirCodigo() {
+  const eq = estado.equipos.find((x) => x.id_equipo === estado.equipoActual);
+  if (!eq) return;
+  $('codigo-equipo-nombre').textContent = eq.nombre;
+  $('codigo-equipo').textContent = eq.codigo ?? '······';
+  mensaje('mensaje-codigo', '');
+  const lista = $('lista-staff');
+  lista.innerHTML = '';
+  $('dialogo-codigo').showModal();
+  const { data, error } = await db.from('dirige')
+    .select('rol, id_usuario, cuerpo_tecnico (nombre_apellidos, email)').eq('id_equipo', eq.id_equipo);
+  if (error) return mensaje('mensaje-codigo', explicarError(error));
+  for (const f of data) {
+    const li = crear('li');
+    const nombre = f.cuerpo_tecnico?.nombre_apellidos ?? f.cuerpo_tecnico?.email ?? 'Sin nombre';
+    const ini = nombre.trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+    li.append(crear('span', 'avatar mini', ini), crear('span', 'staff-nombre', nombre + (f.id_usuario === estado.usuario.id ? ' (tú)' : '')),
+      crear('span', 'suave', NOMBRES_ROL[f.rol] ?? f.rol));
+    lista.appendChild(li);
+  }
+}
+$('boton-codigo-equipo').addEventListener('click', abrirCodigo);
+$('boton-copiar-codigo').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('codigo-equipo').textContent);
+    mensaje('mensaje-codigo', 'Código copiado.', 'ok');
+  } catch { mensaje('mensaje-codigo', 'No se ha podido copiar: apúntalo a mano.'); }
+});
+$('boton-cambiar-codigo').addEventListener('click', async () => {
+  const ok = await confirmar({ titulo: '¿Cambiar el código?', texto: 'El código de ahora dejará de servir. Quien ya está en el equipo sigue dentro.',
+    boton: 'Cambiar', icono: 'ti-refresh', peligro: false });
+  if (!ok) return;
+  const { data, error } = await db.rpc('nuevo_codigo_equipo', { p_id_equipo: estado.equipoActual });
+  if (error) return mensaje('mensaje-codigo', explicarError(error));
+  const eq = estado.equipos.find((x) => x.id_equipo === estado.equipoActual);
+  eq.codigo = data;
+  $('codigo-equipo').textContent = data;
+  mensaje('mensaje-codigo', 'Código nuevo listo.', 'ok');
+});
 
 // Crear equipo (y quedar unido a él con tu rol)
 $('form-equipo').addEventListener('submit', async (e) => {

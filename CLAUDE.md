@@ -216,6 +216,10 @@ La **secret key** NO se apunta aquí ni en ningún otro sitio del repositorio.
     05/12/2026.
   - 016 (`orden` y `parte` en las seis `incluye_*`; `en_casa`, `goles_favor` y `goles_contra` en
     `sesion`): aprobada por Alejandro y aplicada el 07/12/2026.
+  - 017 (`equipo.codigo` + `unirse_equipo()` y `nuevo_codigo_equipo()`; `etiquetas` y `creado_por`
+    en `tarea_*` y `test` —solo el dueño borra; los de serie no tienen dueño—; tabla
+    `preferencia_tarea` con favoritos y ocultos de cada persona): aprobada por Alejandro y
+    aplicada el 21/12/2026.
 
 ## Modelo de datos (resumen)
 
@@ -223,12 +227,12 @@ El modelo E-R está en `docs/modelo-er.json` (se abre con el Editor E-R del grup
 `modelo-er-v2.json` (en la raíz) es una copia exacta de ese archivo (actualizada el 10/12/2026;
 antes tenía una propuesta del 02/12 que no se aplicó). Si cambia el modelo, se cambian los dos.
 `docs/modelo-er.png` es el diagrama antiguo. Este resumen describe la base de datos
-tal y como está en Supabase (hasta la migración 016). Todos los nombres van en español, en
+tal y como está en Supabase (hasta la migración 017). Todos los nombres van en español, en
 minúsculas y sin tildes.
 
 | Tabla | Clave primaria | Qué guarda |
 |---|---|---|
-| `equipo` | `id_equipo` | Equipos: nombre, categoría, temporada ("2026/27") y si los jugadores ven sus test |
+| `equipo` | `id_equipo` | Equipos: nombre, categoría, temporada ("2026/27"), si los jugadores ven sus test y código para unirse (6 caracteres) |
 | `cuerpo_tecnico` | `id_usuario` | Personas del cuerpo técnico con cuenta (mismo id que en Supabase Auth): nombre y email |
 | `dirige` | `id_usuario` + `id_equipo` | Qué personas llevan cada equipo y con qué rol (entrenador, preparador_fisico, fisioterapeuta, otro) (N:M) |
 | `jugador` | `dni` | Datos del jugador: equipo, nombre, email, fecha de nacimiento, dorsal, altura, peso, posición, pierna dominante |
@@ -242,6 +246,7 @@ minúsculas y sin tildes.
 | `lesion` | `id` | Lesiones de cada jugador: fechas de lesión y alta, zona, lado, tipo, mecanismo, contexto y si es recaída |
 | `bienestar` | `dni` + `fecha` | Wellness que el jugador rellena cada mañana (sueño, fatiga, dolor muscular y estrés de 1 a 7, y horas de sueño) |
 | `tarea_readaptacion` | `nombre_tarea` | Catálogo de ejercicios de readaptación |
+| `preferencia_tarea` | `id_usuario` + `tipo` + `nombre_tarea` | Favoritos y ocultos («Ocultar para mí») de cada persona del cuerpo técnico, en cualquier catálogo (tipo = resistencia, fuerza, salto, cambio_direccion, sprint, tecnico_tactica, readaptacion o test) |
 | `se_prescribe` | `id_lesion` + `nombre_tarea` | Ejercicios de readaptación mandados para una lesión: series, repeticiones y si el jugador los ve (N:M lesión–tarea) |
 
 Relaciones:
@@ -261,10 +266,16 @@ Reglas de la app que no están en las tablas:
   Las sesiones individuales solo las ve quien aparece en `realiza`.
 - **Pretemporada de serie**: sesiones de ejemplo que la app carga y el entrenador copia y modifica.
 - **Aviso de wellness**: la app compara qué jugadores del equipo no tienen fila en `bienestar` hoy.
-- **Cuentas**: la app no tiene registro libre. Las cuentas del cuerpo técnico se crean en
-  Supabase (Authentication → Users → Add user). La primera vez que alguien entra, la app
-  le pide su nombre y crea su fila en `cuerpo_tecnico`. Quien crea un equipo queda unido
-  a él en `dirige` con el rol que elija (función `crear_equipo()`, migración 010).
+- **Cuentas** (registro libre desde el 21/12/2026): cualquiera se crea la cuenta en la pantalla
+  de entrada (cuerpo técnico o jugador). La primera vez que alguien del cuerpo técnico entra, la
+  app le pide su nombre y crea su fila en `cuerpo_tecnico`; después «Crear equipo» (función
+  `crear_equipo()`, migración 010) o «Unirme con código» (`unirse_equipo()`, migración 017: entra
+  en `dirige` con los mismos permisos que quien creó el equipo). El código se ve, copia y cambia
+  con el botón «Código» junto al selector de equipo (ahí sale también quién lleva el equipo).
+- **Catálogos y registro abierto**: todo el cuerpo técnico ve, crea y cambia ejercicios y test,
+  pero solo borra los que creó él (`creado_por`). Para quitarse uno de la vista: «Ocultar para mí»
+  (`preferencia_tarea.oculta`). Los test de una sesión se programan con el objetivo de la sesión
+  («Test: CMJ, 505…», `testsEnObjetivo()` en `test.js`), sin tabla propia.
 - **Jugadores con cuenta**: un jugador entra con una cuenta cuyo email coincide con
   `jugador.email`. Así es como Supabase sabe qué jugador es.
 - **Quién ve qué (migración 010)**: el cuerpo técnico ve y gestiona solo los equipos que

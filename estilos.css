@@ -1808,7 +1808,7 @@ label.campo-icono input { padding-left: 2.7rem; width: 100%; }
 /* Cabeceras de ventanas y tarjetas: iconos junto a las etiquetas */
 label > span .ti, .etiqueta-campo .ti, .subtitulo-dialogo .ti { color: var(--celeste); vertical-align: -2px; }
 .readap-dia-cabecera h3 .ti, h3 > .ti:first-child { color: var(--celeste); vertical-align: -2px; }
-#ayuda-staff, #ayuda-jugador { text-align: center; }
+#ayuda-cuenta { text-align: center; }
 
 @media print { .boton-info { display: none !important; } }
 
@@ -2802,3 +2802,23 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .abrir-mapa-textos { display: grid; gap: .15rem; flex: 1; }
 .abrir-mapa-textos strong { font-size: 1.05rem; color: var(--texto-fuerte); }
 .abrir-mapa-flecha { color: var(--texto-suave); font-size: 1.3rem; }
+
+/* ---------- Cuentas y código de equipo (21/12/2026) ---------- */
+.acciones-sin-equipo { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; }
+.boton-codigo { cursor: pointer; font: inherit; font-size: .8rem; font-weight: 800; color: var(--texto-fuerte); padding: .45rem .8rem; }
+.boton-codigo:hover { border-color: var(--azul-vivo); }
+.campo-codigo input {
+  text-align: center; font-size: 1.8rem; font-weight: 800; letter-spacing: .35em; text-transform: uppercase;
+  padding: .7rem .4rem .7rem .75rem;
+}
+.codigo-grande {
+  text-align: center; font-size: 2.4rem; font-weight: 800; letter-spacing: .3em; color: var(--texto-fuerte);
+  padding: 1rem .5rem 1rem .8rem; border-radius: 16px; background: var(--marino-2); border: 1px dashed var(--borde-fuerte);
+  font-variant-numeric: tabular-nums;
+}
+.acciones-codigo { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; }
+.titulo-staff { margin: .4rem 0 0; font-size: .95rem; display: flex; align-items: center; gap: .4rem; color: var(--texto-suave); }
+.lista-staff { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.lista-staff li { display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem; border-radius: 12px; background: var(--marino-2); }
+.lista-staff .staff-nombre { flex: 1; font-weight: 700; color: var(--texto-fuerte); }
+.avatar.mini { width: 2rem; height: 2rem; font-size: .75rem; flex: none; }
