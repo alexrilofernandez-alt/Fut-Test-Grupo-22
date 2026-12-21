@@ -106,13 +106,13 @@ F('resistencia', 'Carrera continua con cambios de sentido', 'I-R', ['resistencia
 # ------------------------------- FUERZA -------------------------------
 F('fuerza', 'Animales: oso, cangrejo y rana', 'P-A', ['juego', 'fuerza', 'peso corporal', 'coordinación', 'iniciación'],
   'Desplazamientos de 10 m imitando animales: oso (a cuatro patas), cangrejo (boca arriba) y rana (saltos a pies juntos). Fuerza sin darse cuenta.',
-  'Conos', 'Copenhague de aductores')
+  'Conos', None)
 F('fuerza', 'Carretilla por parejas', 'P-A', ['juego', 'fuerza', 'tren superior', 'core', 'iniciación'],
   'Uno camina con las manos mientras el compañero le sujeta por los tobillos (o las rodillas para hacerlo más fácil). 10 m y cambio.',
   'Ninguno', None)
 F('fuerza', 'Tira y afloja', 'B-I', ['juego', 'fuerza', 'competición'],
   'Dos equipos tiran de una cuerda o de un peto enrollado hasta pasar al rival de la línea. Postura baja y espalda recta.',
-  'Cuerda gruesa o petos', 'Peso muerto rumano')
+  'Cuerda gruesa o petos', None)
 F('fuerza', 'Lucha de empuje por parejas', 'B-C', ['juego', 'fuerza', 'contacto', 'equilibrio'],
   'Hombro con hombro dentro de un círculo: empujar al compañero fuera sin usar las manos. Prepara para los duelos.',
   'Conos', None)
@@ -127,7 +127,7 @@ F('fuerza', 'Zancada con pica en la espalda', 'A-C', ['técnica', 'zancada', 'un
   'Pica', 'Zancada búlgara')
 F('fuerza', 'Puente de glúteo', 'A-R', ['glúteo', 'cadera', 'prevención', 'peso corporal'],
   'Tumbado boca arriba con rodillas flexionadas, elevar la cadera y aguantar 2 s arriba. 3 × 12.',
-  'Esterilla', 'Hip thrust')
+  'Esterilla', None)
 F('fuerza', 'Plancha con toques de balón', 'B-I', ['core', 'estabilidad', 'con balón'],
   'En plancha frontal, tocar con una mano un balón que hay delante sin mover la cadera. 3 × 10 toques.',
   'Esterilla y balón', None)

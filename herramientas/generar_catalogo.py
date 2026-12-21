@@ -742,9 +742,9 @@ FUERZA = [
     ('Peso muerto a una pierna', 'Bisagra de cadera sobre una pierna con mancuerna. 3 × 8 por pierna.', 'Mancuerna', ['isquiotibiales', 'glúteo', 'unilateral', 'equilibrio'], 'Peso muerto rumano'),
     ('Buenos días', 'Barra en la espalda y bisagra de cadera con rodillas casi extendidas.', 'Barra', ['isquiotibiales', 'cadena posterior', 'espalda'], 'Peso muerto rumano'),
     ('Curl femoral tumbado', 'Máquina de curl femoral, bajada lenta en 3 s.', 'Máquina de femoral', ['isquiotibiales', 'aislado', 'máquina'], None),
-    ('Curl femoral con fitball', 'Tumbado, talones sobre el fitball: elevar la cadera y flexionar rodillas.', 'Fitball', ['isquiotibiales', 'glúteo', 'prevención'], 'Hip thrust'),
-    ('Puente de isquios a una pierna', 'Talón en un banco alto y elevar la cadera con una pierna. Prevención de isquios.', 'Banco', ['isquiotibiales', 'glúteo', 'prevención', 'unilateral'], 'Hip thrust'),
-    ('Deslizamientos de isquios', 'Talones sobre deslizadores: flexionar y extender rodillas con cadera elevada.', 'Deslizadores o toallas', ['isquiotibiales', 'excéntrico', 'prevención'], 'Hip thrust'),
+    ('Curl femoral con fitball', 'Tumbado, talones sobre el fitball: elevar la cadera y flexionar rodillas.', 'Fitball', ['isquiotibiales', 'glúteo', 'prevención'], 'Puente de glúteo'),
+    ('Puente de isquios a una pierna', 'Talón en un banco alto y elevar la cadera con una pierna. Prevención de isquios.', 'Banco', ['isquiotibiales', 'glúteo', 'prevención', 'unilateral'], 'Puente de glúteo'),
+    ('Deslizamientos de isquios', 'Talones sobre deslizadores: flexionar y extender rodillas con cadera elevada.', 'Deslizadores o toallas', ['isquiotibiales', 'excéntrico', 'prevención'], 'Puente de glúteo'),
     ('Hip thrust a una pierna', 'Hip thrust con una sola pierna apoyada. 3 × 10 por pierna.', 'Banco', ['glúteo', 'unilateral', 'cadera'], 'Hip thrust'),
     ('Patada de glúteo en polea', 'Extensión de cadera en polea baja con tobillera.', 'Polea y tobillera', ['glúteo', 'aislado'], None),
     ('Abducción con banda', 'Paseo lateral con banda en las rodillas o tobillos. 3 × 15 m.', 'Mini banda', ['glúteo medio', 'cadera', 'prevención', 'activación'], None),
@@ -950,6 +950,7 @@ def main():
             unico(n)
             if al: alias[n] = al
             por_tipo[tipo].append(f"({q(n)}, {q(e)}, {q(m)}, {arr(con_edad(et, edad_fis(n, 'C-R' if tipo == 'fuerza' else 'I-R')))}, null)")
+    alias.update({'Puenta de glúteo': 'Puente de glúteo'})   # nombre con errata creado en la app
     for tipo, filas in por_tipo.items():
         upsert(f'tarea_{tipo}', ['nombre_tarea', 'explicacion', 'material', 'etiquetas', 'creado_por'], filas)
     esquemas.update(ESQUEMAS_EXISTENTES_FISICOS)

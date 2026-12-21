@@ -3047,3 +3047,24 @@ body.con-guia { overflow: hidden; }
   background: var(--fondo-campo, rgba(255,255,255,.04)); border: 1px solid var(--borde, rgba(255,255,255,.1)); }
 .repo-edad select { background: transparent; color: inherit; border: 0; font: inherit; padding: .45rem 0; }
 .repo-edad select option { color: #0b1a2e; }
+
+/* Repositorio: «Descripción» del menú ⋯ (21/12/2026) */
+.repo-descripcion {
+  position: absolute; inset: 0; z-index: 15; overflow-y: auto; padding: .8rem .9rem; border-radius: 14px; cursor: default;
+  background: rgba(4, 11, 28, .96); border: 1px solid var(--borde-fuerte); display: grid; align-content: start; gap: .35rem;
+}
+.repo-descripcion strong { font-size: .92rem; padding-right: 2rem; color: var(--texto-fuerte); }
+.repo-descripcion p { margin: 0; font-size: .84rem; line-height: 1.4; color: var(--texto); }
+.repo-descripcion .repo-descripcion-material { font-size: .76rem; color: var(--texto-suave, var(--texto)); }
+.repo-descripcion-cerrar {
+  position: absolute; top: .4rem; right: .4rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 0; cursor: pointer;
+  display: grid; place-items: center; color: #fff; background: rgba(255, 255, 255, .08);
+}
+
+/* Material nuevo de las animaciones de fuerza (21/12/2026) */
+.anim-balon { fill: #f8fafc; stroke: #0f172a; stroke-width: .7; }
+.anim-balon-mancha { fill: #0f172a; }
+.anim-pared { fill: #334155; }
+.anim-cable { stroke: #cbd5e1; stroke-width: 1; }
+.anim-banda { stroke: #f472b6; stroke-width: 2.4; stroke-linecap: round; }
+.anim-cuerda { stroke: #d6b46a; stroke-width: 3; stroke-linecap: round; }

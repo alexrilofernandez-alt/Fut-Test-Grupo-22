@@ -150,6 +150,269 @@ const ANIMACIONES_EJERCICIOS = {
     ]
   },
 
+  // ---------- Fuerza (21/12/2026): los que no tenían dibujo ----------
+  'Plancha frontal': {
+    x: 'codoc', en: [130, 0], objetos: [['colchoneta', 62, 180]],
+    cuadros: [
+      { d: 1.2, t: 78, m: [-78, -78], r: [-78, -78], p: [-78, -78], b: [0, 0], a: [90, 90] },
+      { d: 1.2, t: 77, m: [-77, -77], r: [-77, -77], p: [-78, -78], b: [0, 0], a: [90, 90] }
+    ]
+  },
+  'Flexiones': {
+    x: 'puntac', en: [60, 0], objetos: [['colchoneta', 50, 180]],
+    cuadros: [
+      { d: 0.5, t: 62, m: [-70, -70], r: [-70, -70], p: [-70, -70], b: [0, 0], a: [0, 0] },
+      { d: 0.6, t: 62, m: [-70, -70], r: [-70, -70], p: [-70, -70], b: [0, 0], a: [0, 0] },
+      { d: 0.5, t: 77, m: [-77, -77], r: [-77, -77], p: [-77, -77], b: [-75, -75], a: [30, 30] },
+      { d: 0.3, t: 77, m: [-77, -77], r: [-77, -77], p: [-77, -77], b: [-75, -75], a: [30, 30] }
+    ]
+  },
+  'Plancha con toques de balón': {
+    x: 'puntac', en: [60, 0], objetos: [['colchoneta', 50, 180], ['balon', 182]],
+    cuadros: [
+      { d: 0.6, t: 62, m: [-70, -70], r: [-70, -70], p: [-70, -70], b: [0, 0], a: [0, 0] },
+      { d: 0.4, t: 62, m: [-70, -70], r: [-70, -70], p: [-70, -70], b: [0, 0], a: [0, 0] },
+      { d: 0.5, t: 62, m: [-70, -70], r: [-70, -70], p: [-70, -70], b: [95, 0], a: [60, 0] },
+      { d: 0.4, t: 62, m: [-70, -70], r: [-70, -70], p: [-70, -70], b: [95, 0], a: [60, 0] }
+    ]
+  },
+  'Bird dog': {
+    x: 'rodillac', en: [100, 0], objetos: [['colchoneta', 50, 180]],
+    cuadros: [
+      { d: 0.6, t: 75, m: [0, 0], r: [-90, -90], p: [-90, -90], b: [0, 0], a: [0, 0] },
+      { d: 0.6, t: 75, m: [0, -92], r: [-90, -92], p: [-90, -92], b: [0, 92], a: [0, 92] },
+      { d: 0.9, t: 75, m: [0, -92], r: [-90, -92], p: [-90, -92], b: [0, 92], a: [0, 92] }
+    ]
+  },
+  'Animales: oso, cangrejo y rana': {
+    x: 'cadera', objetos: [['texto', 'Oso · cangrejo · rana']],
+    cuadros: [
+      { d: 0.45, en: [60, 0], t: 88, m: [40, 10], r: [-60, -70], p: [90, 90], b: [10, -10], a: [0, 0] },
+      { d: 0.45, en: [90, 0], t: 88, m: [10, 40], r: [-70, -60], p: [90, 90], b: [-10, 10], a: [0, 0] },
+      { d: 0.45, en: [120, 0], t: 88, m: [40, 10], r: [-60, -70], p: [90, 90], b: [10, -10], a: [0, 0] },
+      { d: 0.45, en: [150, 0], t: 88, m: [10, 40], r: [-70, -60], p: [90, 90], b: [-10, 10], a: [0, 0] },
+      { d: 0.01, en: [150, 0], corte: true, t: 88, m: [40, 10], r: [-60, -70], p: [90, 90], b: [10, -10], a: [0, 0] }
+    ]
+  },
+  'Dead bug': {
+    x: 'cadera', en: [130, 0], objetos: [['colchoneta', 62, 180]],
+    cuadros: [
+      { d: 0.5, t: -90, c: -90, m: [180, 180], r: [90, 90], b: [180, 180], a: [180, 180] },
+      { d: 0.8, t: -90, c: -90, m: [180, 95], r: [90, 95], b: [-92, 180], a: [-92, 180] },
+      { d: 0.5, t: -90, c: -90, m: [180, 95], r: [90, 95], b: [-92, 180], a: [-92, 180] }
+    ]
+  },
+  'Puente de glúteo': {
+    x: 'tobilloc', en: [160, 0], objetos: [['colchoneta', 62, 180]],
+    cuadros: [
+      { d: 0.5, t: -90, c: -90, m: [140, 140], r: [30, 30], p: [90, 90], b: [88, 88], a: [90, 90] },
+      { d: 0.6, t: -90, c: -90, m: [140, 140], r: [30, 30], p: [90, 90], b: [88, 88], a: [90, 90] },
+      { d: 0.5, t: -112, c: -100, m: [118, 118], r: [10, 10], p: [90, 90], b: [66, 66], a: [90, 90] },
+      { d: 0.8, t: -112, c: -100, m: [118, 118], r: [10, 10], p: [90, 90], b: [66, 66], a: [90, 90] }
+    ]
+  },
+  'Rueda abdominal': {
+    x: 'rodillac', en: [70, 0], objetos: [['colchoneta', 40, 180], ['rueda', 'manoc']],
+    cuadros: [
+      { d: 0.5, t: 62, m: [8, 8], r: [-90, -90], p: [-90, -90], b: [18, 18], a: [18, 18] },
+      { d: 0.9, t: 88, m: [-75, -75], r: [-90, -90], p: [-90, -90], b: [88, 88], a: [88, 88] },
+      { d: 0.5, t: 88, m: [-75, -75], r: [-90, -90], p: [-90, -90], b: [88, 88], a: [88, 88] },
+      { d: 0.9, t: 62, m: [8, 8], r: [-90, -90], p: [-90, -90], b: [18, 18], a: [18, 18] }
+    ]
+  },
+  'Extensión de cuádriceps': {
+    x: 'cadera', y: 'cadera', en: [100, 128], objetos: [['banco', 78, 132, 50], ['tope', 'tobilloc', 0, 6]],
+    cuadros: [
+      { d: 0.5, t: -6, m: [90, 90], r: [2, 2], p: [90, 90], b: [4, 4], a: [30, 30] },
+      { d: 0.6, t: -6, m: [90, 90], r: [84, 84], p: [150, 150], b: [4, 4], a: [30, 30] },
+      { d: 0.6, t: -6, m: [90, 90], r: [84, 84], p: [150, 150], b: [4, 4], a: [30, 30] },
+      { d: 0.9, t: -6, m: [90, 90], r: [2, 2], p: [90, 90], b: [4, 4], a: [30, 30] }
+    ]
+  },
+  'Prensa de piernas': {
+    x: 'cadera', y: 'cadera', en: [92, 140], objetos: [['banco', 60, 144, 52], ['barra', 'puntac', 3, -3]],
+    cuadros: [
+      { d: 0.5, t: -58, c: -40, m: [164, 164], r: [104, 104], p: [195, 195], b: [-10, -10], a: [0, 0] },
+      { d: 0.8, t: -58, c: -40, m: [134, 134], r: [134, 134], p: [225, 225], b: [-10, -10], a: [0, 0] },
+      { d: 0.4, t: -58, c: -40, m: [134, 134], r: [134, 134], p: [225, 225], b: [-10, -10], a: [0, 0] },
+      { d: 1.0, t: -58, c: -40, m: [164, 164], r: [104, 104], p: [195, 195], b: [-10, -10], a: [0, 0] }
+    ]
+  },
+  'Curl femoral tumbado': {
+    x: 'cadera', y: 'cadera', en: [110, 126], objetos: [['banco', 58, 132, 96], ['tope', 'tobilloc', 0, -6]],
+    cuadros: [
+      { d: 0.5, t: 90, c: 95, m: [-90, -90], r: [-90, -90], p: [-180, -180], b: [60, 60], a: [0, 0] },
+      { d: 0.6, t: 90, c: 95, m: [-90, -90], r: [-178, -178], p: [-270, -270], b: [60, 60], a: [0, 0] },
+      { d: 0.5, t: 90, c: 95, m: [-90, -90], r: [-178, -178], p: [-270, -270], b: [60, 60], a: [0, 0] },
+      { d: 1.0, t: 90, c: 95, m: [-90, -90], r: [-90, -90], p: [-180, -180], b: [60, 60], a: [0, 0] }
+    ]
+  },
+  'Press de banca': {
+    x: 'cadera', y: 'cadera', en: [140, 132], objetos: [['banco', 60, 138, 100], ['barra', 'manoc']],
+    cuadros: [
+      { d: 0.5, t: -90, c: -90, m: [70, 70], r: [0, 0], p: [90, 90], b: [176, 176], a: [178, 178] },
+      { d: 0.9, t: -90, c: -90, m: [70, 70], r: [0, 0], p: [90, 90], b: [80, 80], a: [178, 178] },
+      { d: 0.3, t: -90, c: -90, m: [70, 70], r: [0, 0], p: [90, 90], b: [80, 80], a: [178, 178] },
+      { d: 0.7, t: -90, c: -90, m: [70, 70], r: [0, 0], p: [90, 90], b: [176, 176], a: [178, 178] }
+    ]
+  },
+  'Elevación de gemelos sentado': {
+    x: 'cadera', y: 'cadera', en: [100, 134], objetos: [['banco', 76, 138, 44], ['mancuerna', 'rodillac', 0, -5]],
+    cuadros: [
+      { d: 0.5, t: -4, m: [88, 88], r: [0, 0], p: [90, 90], b: [5, 5], a: [60, 60] },
+      { d: 0.6, t: -4, m: [88, 88], r: [0, 0], p: [52, 52], b: [5, 5], a: [60, 60] },
+      { d: 0.5, t: -4, m: [88, 88], r: [0, 0], p: [52, 52], b: [5, 5], a: [60, 60] },
+      { d: 0.8, t: -4, m: [88, 88], r: [0, 0], p: [90, 90], b: [5, 5], a: [60, 60] }
+    ]
+  },
+  'Elevación de gemelos de pie': {
+    x: 'puntac', y: 'puntac', en: [126, 166], objetos: [['cajon', 100, 12, 40], ['mancuerna', 'manoc']],
+    cuadros: [
+      { d: 0.5, t: 1, m: [0, 0], r: [0, 0], p: [100, 100], b: [2, -2], a: [2, -2] },
+      { d: 0.6, t: 1, m: [0, 0], r: [0, 0], p: [40, 40], b: [2, -2], a: [2, -2] },
+      { d: 0.5, t: 1, m: [0, 0], r: [0, 0], p: [40, 40], b: [2, -2], a: [2, -2] },
+      { d: 0.9, t: 1, m: [0, 0], r: [0, 0], p: [100, 100], b: [2, -2], a: [2, -2] }
+    ]
+  },
+  'Excéntrico de gemelo en escalón': {
+    x: 'puntac', y: 'puntac', en: [126, 166], objetos: [['cajon', 100, 12, 40]],
+    cuadros: [
+      { d: 0.5, t: 1, m: [0, 0], r: [0, 0], p: [100, 100], b: [10, -10], a: [40, 20] },
+      { d: 0.5, t: 1, m: [0, 0], r: [0, 0], p: [40, 40], b: [10, -10], a: [40, 20] },
+      { d: 0.3, t: 1, m: [0, 30], r: [0, -40], p: [40, 90], b: [10, -10], a: [40, 20] },
+      { d: 2.2, t: 1, m: [0, 30], r: [0, -40], p: [110, 90], b: [10, -10], a: [40, 20] },
+      { d: 0.6, t: 1, m: [0, 30], r: [0, -40], p: [110, 90], b: [10, -10], a: [40, 20] }
+    ]
+  },
+  'Tibial anterior en pared': {
+    x: 'tobilloc', y: 'tobilloc', en: [124, 175], objetos: [['pared', 66]],
+    cuadros: [
+      { d: 0.5, t: -10, c: -6, m: [22, 22], r: [22, 22], p: [96, 96], b: [-12, -12], a: [-6, -6] },
+      { d: 0.5, t: -10, c: -6, m: [22, 22], r: [22, 22], p: [140, 140], b: [-12, -12], a: [-6, -6] },
+      { d: 0.4, t: -10, c: -6, m: [22, 22], r: [22, 22], p: [140, 140], b: [-12, -12], a: [-6, -6] },
+      { d: 0.6, t: -10, c: -6, m: [22, 22], r: [22, 22], p: [96, 96], b: [-12, -12], a: [-6, -6] }
+    ]
+  },
+  'Press militar': {
+    x: 'tobilloc', en: [120, 0], objetos: [['barra', 'manoc']],
+    cuadros: [
+      { d: 0.5, t: 2, m: [2, -2], r: [0, 0], p: [90, 90], b: [30, 30], a: [172, 172] },
+      { d: 0.7, t: -3, m: [2, -2], r: [0, 0], p: [90, 90], b: [176, 176], a: [178, 178] },
+      { d: 0.4, t: -3, m: [2, -2], r: [0, 0], p: [90, 90], b: [176, 176], a: [178, 178] },
+      { d: 0.9, t: 2, m: [2, -2], r: [0, 0], p: [90, 90], b: [30, 30], a: [172, 172] }
+    ]
+  },
+  'Pallof press': {
+    x: 'tobilloc', en: [120, 0], objetos: [['polea', 30, 'manoc']],
+    cuadros: [
+      { d: 0.5, t: 6, m: [22, -14], r: [-8, -20], p: [90, 90], b: [-20, -20], a: [100, 100] },
+      { d: 0.7, t: 6, m: [22, -14], r: [-8, -20], p: [90, 90], b: [88, 88], a: [90, 90] },
+      { d: 1.0, t: 6, m: [22, -14], r: [-8, -20], p: [90, 90], b: [88, 88], a: [90, 90] },
+      { d: 0.7, t: 6, m: [22, -14], r: [-8, -20], p: [90, 90], b: [-20, -20], a: [100, 100] }
+    ]
+  },
+  'Remo con mancuerna': {
+    x: 'tobilloc', en: [130, 0], objetos: [['mancuerna', 'manoc']],
+    cuadros: [
+      { d: 0.5, t: 78, c: 70, m: [24, -14], r: [-6, -14], p: [90, 90], b: [0, 30], a: [0, 30] },
+      { d: 0.6, t: 78, c: 70, m: [24, -14], r: [-6, -14], p: [90, 90], b: [-150, 30], a: [0, 30] },
+      { d: 0.4, t: 78, c: 70, m: [24, -14], r: [-6, -14], p: [90, 90], b: [-150, 30], a: [0, 30] },
+      { d: 0.8, t: 78, c: 70, m: [24, -14], r: [-6, -14], p: [90, 90], b: [0, 30], a: [0, 30] }
+    ]
+  },
+  'Patada de glúteo en polea': {
+    x: 'tobilloc', en: [110, 0], objetos: [['polea', 30, 'tobillol']],
+    cuadros: [
+      { d: 0.5, t: 32, m: [8, 8], r: [0, 0], p: [90, 90], b: [70, 70], a: [80, 80] },
+      { d: 0.7, t: 32, m: [8, -56], r: [0, -80], p: [90, -20], b: [70, 70], a: [80, 80] },
+      { d: 0.4, t: 32, m: [8, -56], r: [0, -80], p: [90, -20], b: [70, 70], a: [80, 80] },
+      { d: 0.8, t: 32, m: [8, 8], r: [0, 0], p: [90, 90], b: [70, 70], a: [80, 80] }
+    ]
+  },
+  'Aductor en polea': {
+    x: 'tobillol', en: [120, 0], objetos: [['polea', 30, 'tobilloc']],
+    cuadros: [
+      { d: 0.5, t: 2, m: [-30, 0], r: [-30, 0], p: [60, 90], b: [30, -10], a: [60, 10] },
+      { d: 0.7, t: 2, m: [22, 0], r: [22, 0], p: [100, 90], b: [30, -10], a: [60, 10] },
+      { d: 0.4, t: 2, m: [22, 0], r: [22, 0], p: [100, 90], b: [30, -10], a: [60, 10] },
+      { d: 0.8, t: 2, m: [-30, 0], r: [-30, 0], p: [60, 90], b: [30, -10], a: [60, 10] }
+    ]
+  },
+  'Abducción con banda': {
+    x: 'cadera', objetos: [['banda', 'rodillac', 'rodillal']],
+    cuadros: [
+      { d: 0.5, en: [90, 0], t: 26, m: [62, 40], r: [-16, -22], p: [90, 90], b: [-30, -26], a: [30, 34] },
+      { d: 0.5, en: [104, 0], t: 26, m: [40, 62], r: [-22, -16], p: [90, 90], b: [-26, -30], a: [34, 30] },
+      { d: 0.5, en: [118, 0], t: 26, m: [62, 40], r: [-16, -22], p: [90, 90], b: [-30, -26], a: [30, 34] },
+      { d: 0.5, en: [132, 0], t: 26, m: [40, 62], r: [-22, -16], p: [90, 90], b: [-26, -30], a: [34, 30] },
+      { d: 0.01, en: [132, 0], corte: true, t: 26, m: [62, 40], r: [-16, -22], p: [90, 90], b: [-30, -26], a: [30, 34] }
+    ]
+  },
+  'Equilibrio a una pierna con pases': {
+    x: 'tobilloc', en: [110, 0], objetos: [['balon', 150]],
+    cuadros: [
+      { d: 0.6, t: 4, m: [0, -30], r: [0, -60], p: [90, 40], b: [30, -30], a: [60, -10] },
+      { d: 0.25, t: 4, m: [0, 40], r: [0, 30], p: [90, 100], b: [30, -30], a: [60, -10] },
+      { d: 0.6, t: 4, m: [0, 40], r: [0, 30], p: [90, 100], b: [30, -30], a: [60, -10] },
+      { d: 0.5, t: 4, m: [0, -30], r: [0, -60], p: [90, 40], b: [30, -30], a: [60, -10] }
+    ]
+  },
+  'Lucha de empuje por parejas': {
+    x: 'tobilloc', en: [110, 0], objetos: [['texto', 'Hombro con hombro']],
+    cuadros: [
+      { d: 0.6, t: 40, c: 20, m: [40, -30], r: [-30, -40], p: [90, 70], b: [70, 40], a: [110, 90] },
+      { d: 0.6, t: 44, c: 22, m: [30, -46], r: [-36, -50], p: [90, 60], b: [70, 40], a: [110, 90] },
+      { d: 0.6, t: 40, c: 20, m: [40, -30], r: [-30, -40], p: [90, 70], b: [70, 40], a: [110, 90] }
+    ]
+  },
+  'Dominadas': {
+    x: 'manoc', y: 'manoc', en: [118, 24], objetos: [['barrafija', 24]],
+    cuadros: [
+      { d: 0.5, t: -2, m: [8, 8], r: [-30, -30], p: [60, 60], b: [176, 176], a: [178, 178] },
+      { d: 0.8, t: 6, m: [30, 30], r: [-30, -30], p: [60, 60], b: [-30, -30], a: [176, 176] },
+      { d: 0.4, t: 6, m: [30, 30], r: [-30, -30], p: [60, 60], b: [-30, -30], a: [176, 176] },
+      { d: 0.9, t: -2, m: [8, 8], r: [-30, -30], p: [60, 60], b: [176, 176], a: [178, 178] }
+    ]
+  },
+  'Remo invertido': {
+    x: 'manoc', y: 'manoc', en: [70, 90], objetos: [['barrafija', 90]],
+    cuadros: [
+      { d: 0.5, t: -64, c: -56, m: [64, 64], r: [64, 64], p: [150, 150], b: [176, 176], a: [176, 176] },
+      { d: 0.7, t: -55, c: -50, m: [55, 55], r: [55, 55], p: [145, 145], b: [-110, -110], a: [160, 160] },
+      { d: 0.4, t: -55, c: -50, m: [55, 55], r: [55, 55], p: [145, 145], b: [-110, -110], a: [160, 160] },
+      { d: 0.8, t: -64, c: -56, m: [64, 64], r: [64, 64], p: [150, 150], b: [176, 176], a: [176, 176] }
+    ]
+  },
+  'Carretilla por parejas': {
+    x: 'cadera', objetos: [['texto', 'Un compañero sujeta los tobillos']],
+    cuadros: [
+      { d: 0.4, en: [100, 0], t: 82, m: [-98, -98], r: [-98, -98], p: [-98, -98], b: [10, -10], a: [10, -10] },
+      { d: 0.4, en: [115, 0], t: 82, m: [-98, -98], r: [-98, -98], p: [-98, -98], b: [-10, 10], a: [-10, 10] },
+      { d: 0.4, en: [130, 0], t: 82, m: [-98, -98], r: [-98, -98], p: [-98, -98], b: [10, -10], a: [10, -10] },
+      { d: 0.4, en: [145, 0], t: 82, m: [-98, -98], r: [-98, -98], p: [-98, -98], b: [-10, 10], a: [-10, 10] },
+      { d: 0.01, en: [145, 0], corte: true, t: 82, m: [-98, -98], r: [-98, -98], p: [-98, -98], b: [10, -10], a: [10, -10] }
+    ]
+  },
+  'Tira y afloja': {
+    x: 'tobilloc', objetos: [['cuerda', 'manoc']],
+    cuadros: [
+      { d: 0.7, en: [120, 0], t: -28, c: -12, m: [40, 8], r: [10, -40], p: [90, 90], b: [88, 88], a: [90, 90] },
+      { d: 0.7, en: [110, 0], t: -34, c: -16, m: [44, 14], r: [6, -34], p: [90, 90], b: [84, 84], a: [86, 86] },
+      { d: 0.7, en: [100, 0], t: -28, c: -12, m: [40, 8], r: [10, -40], p: [90, 90], b: [88, 88], a: [90, 90] },
+      { d: 0.01, en: [100, 0], corte: true, t: -28, c: -12, m: [40, 8], r: [10, -40], p: [90, 90], b: [88, 88], a: [90, 90] }
+    ]
+  },
+
+  'Paseo del granjero': {
+    x: 'cadera', objetos: [['mancuerna', 'manoc'], ['mancuerna', 'manol'], ['texto', '20-30 m']],
+    cuadros: [
+      { d: 0.45, en: [70, 0], t: 2, m: [22, -18], r: [0, -30], p: [90, 90], b: [2, 2], a: [0, 0] },
+      { d: 0.45, en: [92, 0], t: 2, m: [-18, 22], r: [-30, 0], p: [90, 90], b: [2, 2], a: [0, 0] },
+      { d: 0.45, en: [114, 0], t: 2, m: [22, -18], r: [0, -30], p: [90, 90], b: [2, 2], a: [0, 0] },
+      { d: 0.45, en: [136, 0], t: 2, m: [-18, 22], r: [-30, 0], p: [90, 90], b: [2, 2], a: [0, 0] },
+      { d: 0.01, en: [136, 0], corte: true, t: 2, m: [22, -18], r: [0, -30], p: [90, 90], b: [2, 2], a: [0, 0] }
+    ]
+  },
   // ---------- Resistencia ----------
   'Calentamiento FIFA 11+': { ciclo: 'rodillas', ruta: [{ x: 120 }], objetos: [['marcas', 40]] },
   'Carrera continua extensiva': { ciclo: 'trote', ruta: [{ x: 120 }], objetos: [['marcas', 30]] },
@@ -465,7 +728,7 @@ function animacionMuneco(nombre) {
       nodo('rect', { x: x - 9, y: SUELO - 1.5, width: 18, height: 2, rx: 1, class: 'anim-cono' }));
     return g;
   };
-  const sigue = [];
+  const sigue = [], lineas = [];
   let marcas = null, textoEl = null;
   for (const [tipo, ...arg] of def.objetos ?? []) {
     if (tipo === 'banco') {
@@ -498,6 +761,30 @@ function animacionMuneco(nombre) {
       for (let x = 0; x <= ANCHO_ANIM + 60; x += 30) marcas.g.appendChild(nodo('path', { d: `M${x} ${HORIZONTE} h15 l12 ${ALTO_ANIM - HORIZONTE} h-15 z`, class: 'anim-franja' }));
       for (let x = 0; x <= ANCHO_ANIM + 60; x += 60) marcas.g.appendChild(cono(x, 12));
       fondo.appendChild(marcas.g);
+    } else if (tipo === 'balon') {
+      fondo.append(nodo('circle', { cx: arg[0], cy: SUELO - 5, r: 5, class: 'anim-balon' }),
+        nodo('path', { d: `M${arg[0] - 2} ${SUELO - 7} l2 -1.4 l2 1.4 l-0.8 2.2 h-2.4 z`, class: 'anim-balon-mancha' }));
+    } else if (tipo === 'pared') {
+      fondo.append(nodo('rect', { x: arg[0] - 14, y: 0, width: 14, height: SUELO, class: 'anim-pared' }));
+    } else if (tipo === 'barrafija') {
+      const y = arg[0];
+      fondo.append(nodo('rect', { x: 34, y: y - 2, width: 4, height: SUELO - y + 2, class: 'anim-metal' }),
+        nodo('rect', { x: 202, y: y - 2, width: 4, height: SUELO - y + 2, class: 'anim-metal' }),
+        nodo('rect', { x: 34, y: y - 2, width: 172, height: 3.4, rx: 1.7, class: 'anim-eje' }));
+    } else if (tipo === 'polea') {
+      // Columna de la polea al fondo y un cable que va hasta un punto del cuerpo
+      const x = arg[0];
+      fondo.append(nodo('rect', { x: x - 6, y: 20, width: 12, height: SUELO - 20, rx: 2, class: 'anim-metal' }),
+        nodo('rect', { x: x - 9, y: SUELO - 40, width: 18, height: 26, rx: 2, class: 'anim-disco' }));
+      const cable = nodo('line', { class: 'anim-cable' });
+      svg.appendChild(cable);
+      lineas.push({ el: cable, desde: [x + 6, SUELO - 14], hasta: arg[1] });
+    } else if (tipo === 'banda') {
+      const banda = nodo('line', { class: 'anim-banda' });
+      lineas.push({ el: banda, desde: arg[0], hasta: arg[1], encima: true });
+    } else if (tipo === 'cuerda') {
+      const cuerda = nodo('line', { class: 'anim-cuerda' });
+      lineas.push({ el: cuerda, desde: arg[0], hasta: [ANCHO_ANIM + 4, null], encima: true });
     } else if (tipo === 'texto') {
       textoEl = nodo('text', { x: 10, y: 18, class: 'anim-texto' });
       textoEl.textContent = arg[0];
@@ -545,9 +832,12 @@ function animacionMuneco(nombre) {
     else if (tipo === 'mancuerna') g.append(nodo('rect', { x: -9, y: -2, width: 18, height: 4, rx: 2, class: 'anim-eje' }),
       nodo('rect', { x: -9, y: -5.5, width: 5, height: 11, rx: 1.6, class: 'anim-disco' }), nodo('rect', { x: 4, y: -5.5, width: 5, height: 11, rx: 1.6, class: 'anim-disco' }));
     else if (tipo === 'tope') g.append(nodo('rect', { x: -10, y: -12, width: 20, height: 9, rx: 4, class: 'anim-tope' }));
+    else if (tipo === 'rueda') g.append(nodo('circle', { r: 7.5, class: 'anim-disco' }), nodo('circle', { r: 2.2, class: 'anim-disco-buje' }),
+      nodo('rect', { x: -9, y: -1.2, width: 18, height: 2.4, rx: 1.2, class: 'anim-eje' }));
     svg.appendChild(g);
     return { g, punto, ox, oy };
   });
+  for (const l of lineas) if (l.encima) svg.appendChild(l.el);   // banda y cuerda, por delante del cuerpo
 
   const anim = {
     svg,
@@ -596,6 +886,12 @@ function animacionMuneco(nombre) {
       sombra.setAttribute('cx', ((p.tobilloc[0] + p.tobillol[0]) / 2).toFixed(1));
       sombra.setAttribute('rx', (26 - Math.min(10, altura / 4)).toFixed(1));
       sombra.setAttribute('opacity', (0.6 - Math.min(0.35, altura / 120)).toFixed(2));
+      const punto = (q) => (typeof q === 'string' ? p[q] : q);
+      for (const l of lineas) {
+        const [x1, y1] = punto(l.desde), h = punto(l.hasta), x2 = h[0], y2 = h[1] ?? y1;
+        l.el.setAttribute('x1', x1.toFixed(1)); l.el.setAttribute('y1', y1.toFixed(1));
+        l.el.setAttribute('x2', x2.toFixed(1)); l.el.setAttribute('y2', y2.toFixed(1));
+      }
       for (const o of objetos) o.g.setAttribute('transform', `translate(${(p[o.punto][0] + o.ox * mira).toFixed(1)} ${(p[o.punto][1] + o.oy).toFixed(1)})`);
       if (marcas) marcas.g.setAttribute('transform', `translate(${-((s * marcas.velocidad) % 60).toFixed(1)} 0)`);
       if (textoEl) textoEl.textContent = m.texto ?? textoEl.dataset.base;
@@ -610,7 +906,9 @@ function animacionMuneco(nombre) {
 function momentoMiniatura(def) {
   if (def.ciclo) return def.ruta.length > 1 ? (def.ruta[0].modo === 'salida' ? def.ruta[0].d + 0.25 : 0.3) : 0.15;
   const c = def.cuadros, base = c[0];
-  const dif = (x) => Math.abs(x.t - base.t) + Math.abs(x.m[0] - base.m[0]) + Math.abs(x.r[0] - base.r[0]) + Math.abs(x.b[0] - base.b[0]) * 0.5 + Math.abs((x.alto ?? 0) - (base.alto ?? 0)) * 2;
+  const lados = (k, x, f = 1) => [0, 1].reduce((acc, i) => acc + Math.abs((x[k]?.[i] ?? 90) - (base[k]?.[i] ?? 90)) * f, 0);
+  const dif = (x) => Math.abs(x.t - base.t) + lados('m', x) + lados('r', x) + lados('b', x, 0.5) + lados('p', x, 0.5) + Math.abs((x.alto ?? 0) - (base.alto ?? 0)) * 2
+    + Math.abs((x.en?.[1] ?? 0) - (base.en?.[1] ?? 0));
   let mejor = 0;
   c.forEach((x, i) => { if (dif(x) > dif(c[mejor])) mejor = i; });
   return c.slice(0, mejor).reduce((a, x) => a + x.d, 0) + Math.min(0.05, c[mejor].d / 2);

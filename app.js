@@ -2694,6 +2694,27 @@ function tarjetaRepo(tipo, nombre, pref) {
     b.addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = true; fn(); });
     menu.appendChild(b);
   };
+  // Descripción: la explicación del ejercicio encima del dibujo (se cierra con ✕ o tocándola)
+  const desc = crear('div', 'repo-descripcion');
+  desc.hidden = true;
+  opcion('ti-file-description', 'Descripción', () => {
+    if (!desc.childElementCount) {
+      const info = estado.infoTarea?.get(tipo + '|' + nombre) ?? {};
+      const cerrar = crear('button', 'repo-descripcion-cerrar');
+      cerrar.type = 'button';
+      cerrar.setAttribute('aria-label', 'Cerrar la descripción');
+      cerrar.appendChild(icono('ti-x'));
+      desc.append(cerrar, crear('strong', null, nombre),
+        crear('p', null, info.explicacion || 'Este ejercicio todavía no tiene explicación.'));
+      if (info.material) desc.appendChild(crear('p', 'repo-descripcion-material', 'Material: ' + info.material));
+      const edades = (info.etiquetas ?? []).filter((e) => CATEGORIAS_EDAD.includes(e));
+      if (edades.length) desc.appendChild(crear('p', 'repo-descripcion-material',
+        'Edades: ' + (edades.length > 1 ? edades[0] + ' a ' + edades[edades.length - 1] : edades[0])));
+      desc.addEventListener('click', (e) => { e.stopPropagation(); desc.hidden = true; });
+      desc.addEventListener('dblclick', (e) => e.stopPropagation());
+    }
+    desc.hidden = false;
+  });
   if (!ocultos) opcion(pref.favorita ? 'ti-star-off' : 'ti-star', pref.favorita ? 'Quitar de favoritos' : 'Añadir a favoritos',
     () => cambiarPreferencia(tipo, nombre, { favorita: !pref.favorita }));
   opcion(pref.oculta ? 'ti-eye' : 'ti-eye-off', pref.oculta ? 'Volver a mostrar' : 'Ocultar para mí',
@@ -2708,7 +2729,7 @@ function tarjetaRepo(tipo, nombre, pref) {
   // para distinguirlos, también en el móvil)
   let espera = null;
   tarjeta.addEventListener('click', (e) => {
-    if (e.target.closest('.repo-menu-boton, .repo-menu, .anim-pausa')) return;
+    if (e.target.closest('.repo-menu-boton, .repo-menu, .anim-pausa, .repo-descripcion')) return;
     if (espera) {
       clearTimeout(espera); espera = null;
       if (!yaAhora() && !ocultos) { anadirDesdeRepo(tipo, nombre); marcarAnadida(); }
@@ -2730,7 +2751,7 @@ function tarjetaRepo(tipo, nombre, pref) {
     $('repo-cuenta').textContent = `${r.anadidos} añadido${r.anadidos === 1 ? '' : 's'}`;
   }
   const yaAhora = () => ed.tareas.some((t) => t.tipo === tipo && t.nombre_tarea === nombre);
-  tarjeta.append(marco, pie, menuB, menu);
+  tarjeta.append(marco, pie, menuB, menu, desc);
   return tarjeta;
 }
 // Un toque fuera cierra los menús ⋯
