@@ -922,7 +922,9 @@ def main():
         n = e['nombre']; unico(n); esquemas[n] = traducir(e['pizarra'])
         filas.append(f"({q(n)}, {q(e['orientacion'])}, {q(e['explicacion'])}, {q(e['material'])}, {arr(con_edad(e['etiquetas'], e['edades']))}, null)")
     # Los de plantilla de la primera versión: se mantienen (pueden estar en sesiones) con su pizarra
-    viejos = [t for t in TT if t[0] not in nombres]
+    # 21/12/2026: los 70 de plantilla que no estaban en ninguna sesión se borraron; solo queda el que está en una sesión
+    VIEJOS_EN_SESIONES = {'Ataque 2 vs 1 con portero'}
+    viejos = [t for t in TT if t[0] not in nombres and t[0] in VIEJOS_EN_SESIONES]
     for (n, o, e, m, et, es) in viejos:
         unico(n); esquemas[n] = es
         filas.append(f"({q(n)}, {q(o)}, {q(e)}, {q(m)}, {arr(con_edad(et, 'I-R'))}, null)")

@@ -215,8 +215,8 @@ jugador en cada sesión.
     `herramientas/catalogo_fisico.py` (45 físicos nuevos, sobre todo juegos para fútbol base, y la edad de los que ya
     había). Cada uno tiene su pizarra en un mini-lenguaje (explicado al principio de `catalogo_tt.py`) y sus edades
     (prebenjamín … profesional) solo como referencia en esos archivos: la clasificación por edades se quitó de la app el
-    21/12/2026 (no hay filtro y no van en `etiquetas`). En la base de datos hay ≈390 ejercicios de serie; los 71 de
-    plantilla de la primera versión siguen (pueden estar en sesiones). Pizarra: en `campo: 'libre'` el generador separa
+    21/12/2026 (no hay filtro y no van en `etiquetas`). En la base de datos hay ≈320 ejercicios de serie; de los 71 de
+    plantilla de la primera versión se borraron 70 el 21/12/2026 (queda «Ataque 2 vs 1 con portero» porque está en una sesión). Pizarra: en `campo: 'libre'` el generador separa
     a los jugadores en las zonas pequeñas y `campo: 'medio'` también se acerca a lo dibujado.
   - **Repositorio por modalidades (21/12/2026)**: «Todos» va en secciones (`MODALIDADES_REPO`): Fuerza, Salto, Velocidad,
     Cambio de dirección, Resistencia, Técnica, Táctica y Juegos y partidos (técnica-táctica se separa por `orientacion`:
