@@ -576,6 +576,7 @@ async function mostrarPestana(nombre) {
   $('seccion-inicio').hidden = nombre !== 'inicio';
   $('seccion-sesion').hidden = nombre !== 'sesion';
   $('seccion-editor').hidden = true;
+  $('seccion-repositorio').hidden = true;
   $('seccion-plantilla').hidden = nombre !== 'plantilla';
   $('seccion-test').hidden = nombre !== 'test';
   $('seccion-lesiones').hidden = nombre !== 'lesiones';
@@ -2101,7 +2102,7 @@ async function cambiarPreferencia(tipo, nombre, cambio) {
 
 // Si la ventana del repositorio está abierta, se repinta con el catálogo nuevo
 function pintarSugerencias() {
-  if ($('dialogo-repositorio').open) pintarRepositorio();
+  if (!$('seccion-repositorio').hidden) pintarRepositorio();
 }
 
 // Abre la ventana de edición de un día. "elegida" = sesión a editar
@@ -2383,7 +2384,12 @@ function abrirRepositorio(parte = estado.repo?.parte ?? 'principal') {
   $('repo-buscar').value = '';
   pintarTiposRepo();
   pintarRepositorio();
-  $('dialogo-repositorio').showModal();
+  // Pantalla propia (como el editor), no una ventana encima
+  $('repo-sesion').textContent = $('titulo-dialogo-dia').textContent;
+  $('seccion-editor').hidden = true;
+  $('seccion-repositorio').hidden = false;
+  window.scrollTo({ top: 0 });
+  setTimeout(() => $('repo-buscar').focus({ preventScroll: true }), 50);
 }
 
 function pintarPartesRepo() {
@@ -2401,6 +2407,13 @@ function pintarPartesRepo() {
   }
 }
 $('boton-anadir-ejercicio').addEventListener('click', () => abrirRepositorio());
+function cerrarRepositorio() {
+  $('seccion-repositorio').hidden = true;
+  $('seccion-editor').hidden = false;
+  window.scrollTo({ top: 0 });
+}
+$('repo-volver').addEventListener('click', cerrarRepositorio);
+$('repo-hecho').addEventListener('click', cerrarRepositorio);
 
 function pintarTiposRepo() {
   const caja = $('repo-tipos');
@@ -2493,9 +2506,15 @@ function pintarRepositorio() {
     textos.appendChild(crear('span', 'repo-nombre', nombre));
     const etq = (estado.infoTarea?.get(tipo + '|' + nombre)?.etiquetas ?? []).slice(0, 4);
     if (etq.length) textos.appendChild(crear('span', 'repo-etiquetas', etq.join(' · ')));
-    b.append(esTest ? icono('ti-chart-bar', 'repo-icono-test') : crear('span', 'punto ' + tipo), textos,
-      crear('span', 'repo-tipo', esTest ? 'Test' : TIPOS_TAREA[tipo].nombre));
-    if (tipo === 'tecnico_tactica' && esquemaDe(nombre)) b.appendChild(icono('ti-chalkboard', 'con-pizarra'));
+    // Dibujo del ejercicio (pizarra o futbolista); si no tiene, el icono de su tipo
+    const dibujo = esTest ? null : miniaturaEjercicio(tipo, nombre);
+    const marco = crear('span', 'repo-dibujo ' + tipo);
+    if (dibujo) marco.appendChild(dibujo);
+    else marco.appendChild(icono(esTest ? 'ti-chart-bar' : ICONOS_TAREA[tipo]));
+    const tipoTxt = crear('span', 'repo-tipo');
+    tipoTxt.append(crear('span', 'punto ' + (esTest ? 'test' : tipo)), document.createTextNode(' ' + (esTest ? 'Test' : TIPOS_TAREA[tipo].nombre)));
+    textos.appendChild(tipoTxt);
+    b.append(marco, textos);
     b.appendChild(icono(ya ? 'ti-check' : 'ti-plus', 'repo-accion'));
     b.addEventListener('click', () => {
       if (esTest) anadirTestASesion(nombre); else anadirDesdeRepo(tipo, nombre);

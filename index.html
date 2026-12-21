@@ -329,6 +329,28 @@
         </div>
       </section>
 
+      <!-- ============ REPOSITORIO DE EJERCICIOS (pantalla propia, 21/12/2026) ============ -->
+      <section id="seccion-repositorio" class="seccion-repositorio" hidden>
+        <div class="titulo-seccion cabecera-editor">
+          <button type="button" class="icono-redondo" id="repo-volver" aria-label="Volver a la sesión" title="Volver a la sesión"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+          <div class="cabecera-editor-titulo">
+            <p class="antetitulo" id="repo-sesion"></p>
+            <h2><i class="ti ti-books" aria-hidden="true"></i> Añadir ejercicio</h2>
+          </div>
+        </div>
+        <div class="tarjeta repo-cabecera">
+          <div class="segmentado repo-partes" id="repo-partes" role="radiogroup" aria-label="Parte de la sesión"></div>
+          <label class="buscador"><i class="ti ti-search" aria-hidden="true"></i>
+            <input type="search" id="repo-buscar" placeholder="Buscar: cuádriceps, finalización, rueda de pases…" autocomplete="off"></label>
+          <div class="chips-tipos" id="repo-tipos"></div>
+        </div>
+        <div id="repo-lista" class="repo-lista repo-rejilla"></div>
+        <div class="acciones-editor repo-pie">
+          <span class="suave" id="repo-cuenta"></span>
+          <button type="button" class="boton" id="repo-hecho"><i class="ti ti-check" aria-hidden="true"></i> Hecho</button>
+        </div>
+      </section>
+
       <!-- ============ EDITOR DE SESIONES (pantalla de la pestaña Sesiones) ============ -->
       <section id="seccion-editor" class="seccion-editor" hidden>
         <form id="form-sesion" novalidate>
@@ -1107,26 +1129,7 @@
   </dialog>
 
   <!-- Añadir ejercicio: repositorio con buscador (app.js) -->
-  <dialog id="dialogo-repositorio" class="dialogo ancho">
-    <div class="dialogo-contenido">
-      <div class="dialogo-cabecera">
-        <div>
-          <h2><i class="ti ti-books" aria-hidden="true"></i> Añadir ejercicio</h2>
-        </div>
-        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
-      </div>
-      <div class="segmentado repo-partes" id="repo-partes" role="radiogroup" aria-label="Parte de la sesión"></div>
-      <label class="buscador"><i class="ti ti-search" aria-hidden="true"></i>
-        <input type="search" id="repo-buscar" placeholder="Buscar o escribir uno nuevo…" autocomplete="off"></label>
-      <div class="chips-tipos" id="repo-tipos"></div>
-      <div id="repo-lista" class="repo-lista"></div>
-      <div class="dialogo-acciones">
-        <span class="suave" id="repo-cuenta"></span>
-        <span class="hueco"></span>
-        <button type="button" class="boton" data-cerrar>Hecho</button>
-      </div>
-    </div>
-  </dialog>
+
 
   <!-- Copiar una sesión anterior en la sesión nueva (app.js) -->
   <dialog id="dialogo-copiar-sesion" class="dialogo ancho">

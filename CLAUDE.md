@@ -184,7 +184,7 @@ jugador en cada sesión.
     semana está oculta. `abrirSesionDia()` abre el Registro en ese día.
   - **Apuntar test**: se elige el **día en que se hizo**; si no hay sesión ese día, al guardar se crea («Test: …»;
     individual si solo hay un jugador, con su fila en `realiza`).
-  - **Repositorio de ejercicios** (editor → «+ Añadir ejercicio»): ≈250 ejercicios de serie + los test. Busca en nombre,
+  - **Repositorio de ejercicios** (editor → «+ Añadir ejercicio»; pantalla propia `#seccion-repositorio`, no ventana; cada ejercicio con su dibujo `miniaturaEjercicio()`): ≈250 ejercicios de serie + los test. Busca en nombre,
     etiquetas, explicación y tipo (todas las palabras: «cuádriceps», «finalización», «rueda de pases», «resistencia»…).
     Chips: Favoritos, Todos, cada tipo, Test y Ocultos. Estrella = favorito (salen primero); ojo = «Ocultar para mí»
     (`preferencia_tarea`). Un test se añade al objetivo de la sesión («Test: CMJ, 505»).

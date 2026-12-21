@@ -2906,3 +2906,32 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .repo-item.es-test { border-style: dashed; }
 .chips-tipos .chip-ocultos { opacity: .7; }
 @media (max-width: 560px) { .repo-mini, .repo-ver { width: 2.1rem; } .repo-tipo { display: none; } }
+
+/* Repositorio como pantalla propia, con el dibujo de cada ejercicio (21/12/2026) */
+.seccion-repositorio { display: grid; gap: 1rem; }
+.seccion-repositorio[hidden] { display: none; }
+.repo-cabecera { display: grid; gap: .8rem; position: sticky; top: .5rem; z-index: 5; }
+.repo-lista.repo-rejilla { max-height: none; overflow: visible; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: .6rem; }
+.repo-rejilla > .repo-crear, .repo-rejilla > .vacio-mini { grid-column: 1 / -1; }
+.repo-rejilla .repo-fila { align-content: start; }
+.repo-rejilla .repo-item { padding: .5rem; gap: .75rem; align-items: center; }
+.repo-dibujo {
+  flex: none; width: 112px; height: 70px; border-radius: 10px; overflow: hidden; display: grid; place-items: center;
+  background: rgba(7, 20, 48, .7); border: 1px solid var(--borde); color: var(--c-tipo, var(--celeste)); font-size: 1.8rem;
+}
+.repo-dibujo .mini-ejercicio { width: 100%; height: 100%; border: 0; border-radius: 0; background: none; }
+.repo-dibujo.fuerza { --c-tipo: var(--c-fuerza); } .repo-dibujo.resistencia { --c-tipo: var(--c-resistencia); }
+.repo-dibujo.salto { --c-tipo: var(--c-salto); } .repo-dibujo.sprint { --c-tipo: var(--c-sprint); }
+.repo-dibujo.cambio_direccion { --c-tipo: var(--c-cambio_direccion); } .repo-dibujo.tecnico_tactica { --c-tipo: var(--c-tecnico_tactica); }
+.repo-rejilla .repo-textos { gap: .2rem; }
+.repo-rejilla .repo-nombre { white-space: normal; line-height: 1.2; }
+.repo-rejilla .repo-tipo { display: inline-flex; align-items: center; gap: .3rem; font-size: .72rem; }
+.repo-rejilla .repo-mini, .repo-rejilla .repo-ver { width: 2.4rem; }
+.repo-pie { position: sticky; bottom: .5rem; display: flex; align-items: center; justify-content: space-between; gap: .8rem;
+  padding: .6rem .8rem; border-radius: 14px; background: var(--cristal); backdrop-filter: blur(10px); border: 1px solid var(--borde); }
+.punto.test { background: var(--celeste); }
+@media (max-width: 560px) {
+  .repo-lista.repo-rejilla { grid-template-columns: 1fr; }
+  .repo-dibujo { width: 88px; height: 56px; }
+  .repo-rejilla .repo-tipo { display: inline-flex; }
+}

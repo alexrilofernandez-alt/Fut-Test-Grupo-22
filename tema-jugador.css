@@ -1035,3 +1035,7 @@ body:is(.modo-jugador, .login-jugador) .pz-etiqueta {
 body:is(.modo-jugador, .login-jugador) .pz-texto {
   fill: #f8fcf9;
 }
+
+body:is(.modo-jugador, .login-jugador) .repo-dibujo {
+  background: rgba(10, 45, 21, .7);
+}
