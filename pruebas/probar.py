@@ -1,0 +1,156 @@
+# -*- coding: utf-8 -*-
+"""
+pruebas/probar.py · Fut-Test (Grupo 22)
+
+PRUEBAS AUTOMÁTICAS: abren la app en un navegador sin pantalla (Chromium), con un
+Supabase de mentira (pruebas/supabase-falso.js), y hacen lo que haría un entrenador.
+Si algo que antes funcionaba se rompe, la prueba falla y dice cuál.
+
+Uso:   pip install playwright && python -m playwright install chromium
+       python3 pruebas/probar.py
+Se ejecutan solas en GitHub en cada Pull Request (.github/workflows/pruebas.yml).
+"""
+import http.server, os, sys, threading, functools
+from playwright.sync_api import sync_playwright
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PUERTO = 8790
+
+def preparar_pagina():
+    html = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read()
+    cdn = '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>'
+    assert cdn in html, 'No encuentro el <script> de supabase-js en index.html'
+    html = html.replace(cdn, '<script src="pruebas/supabase-falso.js"></script>')
+    with open(os.path.join(RAIZ, 'prueba.html'), 'w', encoding='utf-8') as f:
+        f.write(html)
+
+def servir():
+    class Silencioso(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    manejador = functools.partial(Silencioso, directory=RAIZ)
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', PUERTO), manejador)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+PRUEBAS = []
+def prueba(f):
+    PRUEBAS.append(f)
+    return f
+
+def abrir(pg, guia_vista=True):
+    if guia_vista:
+        pg.add_init_script("localStorage.setItem('futtest-guia-vista-v1', '1')")
+    pg.goto(f'http://127.0.0.1:{PUERTO}/prueba.html')
+    pg.wait_for_selector('#pestanas:not([hidden])', timeout=8000)
+    pg.wait_for_timeout(600)
+
+@prueba
+def inicio_carga_la_sesion_de_hoy(pg):
+    abrir(pg)
+    assert pg.locator('.hoy-ejercicio').count() == 3, 'Inicio debería enseñar los 3 ejercicios de la sesión de hoy'
+    assert 'Calentamiento' in pg.inner_text('#proxima-sesion')
+
+@prueba
+def guia_sale_la_primera_vez(pg):
+    abrir(pg, guia_vista=False)
+    pg.wait_for_timeout(1200)
+    assert pg.is_visible('#guia'), 'La guía debería salir la primera vez'
+    pg.click('#guia-saltar')
+    assert not pg.is_visible('#guia')
+
+@prueba
+def sesiones_tiene_programar_y_registro(pg):
+    abrir(pg)
+    pg.click('#pestanas [data-pestana="sesion"]')
+    pg.wait_for_timeout(300)
+    assert pg.is_visible('#ir-programar') and pg.is_visible('#ir-registro')
+    pg.click('#ir-registro'); pg.wait_for_timeout(800)
+    assert pg.locator('#reg-rejilla .cal-dia').count() >= 28, 'El registro debería enseñar el calendario del mes'
+
+@prueba
+def anadir_ejercicio_no_toca_el_objetivo(pg):
+    abrir(pg)
+    pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 2)), [], null)"); pg.wait_for_timeout(400)
+    pg.fill('#form-sesion input[name=objetivo]', 'Mi objetivo')
+    pg.click('#boton-anadir-ejercicio'); pg.wait_for_timeout(300)
+    assert pg.is_visible('#seccion-repositorio') and not pg.is_visible('#seccion-editor'), 'El repositorio debe ser una pantalla propia'
+    pg.locator('.repo-tarjeta').nth(1).dblclick(); pg.wait_for_timeout(400)
+    tareas = pg.evaluate("estado.editor.tareas.map(t => t.nombre_tarea)")
+    assert len(tareas) == 1, f'Debería haberse añadido 1 ejercicio y hay {tareas}'
+    assert pg.input_value('#form-sesion input[name=objetivo]') == 'Mi objetivo', 'Añadir un ejercicio ha cambiado el objetivo'
+
+@prueba
+def repositorio_no_tiene_test(pg):
+    abrir(pg)
+    pg.evaluate("abrirEditor(fechaISO(new Date()), [], null)"); pg.wait_for_timeout(300)
+    pg.click('#boton-anadir-ejercicio'); pg.wait_for_timeout(300)
+    nombres = pg.eval_on_selector_all('.repo-tarjeta .repo-nombre', 'n => n.map(x => x.textContent)')
+    assert 'CMJ' not in nombres, 'Los test no deben salir en el repositorio de ejercicios'
+
+@prueba
+def buscador_filtra_por_etiqueta(pg):
+    abrir(pg)
+    pg.evaluate("abrirEditor(fechaISO(new Date()), [], null)"); pg.wait_for_timeout(300)
+    pg.click('#boton-anadir-ejercicio'); pg.wait_for_timeout(300)
+    pg.fill('#repo-buscar', 'cuádriceps'); pg.wait_for_timeout(300)
+    nombres = pg.eval_on_selector_all('.repo-tarjeta .repo-nombre', 'n => n.map(x => x.textContent)')
+    assert nombres and all('Sentadilla' in n for n in nombres), f'Con «cuádriceps» deberían salir solo sentadillas: {nombres}'
+
+@prueba
+def ejercicio_llega_con_carga_de_partida(pg):
+    abrir(pg)
+    pg.evaluate("abrirEditor(fechaISO(new Date()), [], null)"); pg.wait_for_timeout(300)
+    pg.click('#boton-anadir-ejercicio'); pg.wait_for_timeout(300)
+    pg.evaluate("anadirDesdeRepo('fuerza', 'Sentadilla')")
+    t = pg.evaluate("estado.editor.tareas[0]")
+    assert t.get('series') and t.get('repeticiones'), f'La sentadilla debería llegar con series y repeticiones: {t}'
+
+@prueba
+def para_quien_elegir_jugadores(pg):
+    abrir(pg)
+    pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 3)), [], null)"); pg.wait_for_timeout(400)
+    pg.click('#para-quien label:nth-child(2)'); pg.wait_for_timeout(200)
+    pg.locator('.chip-jugador').nth(0).click(); pg.wait_for_timeout(100)
+    pg.click('#boton-guardar-sesion'); pg.wait_for_timeout(600)
+    guardado = pg.evaluate("GUARDADO")
+    ses = [g for g in guardado if g.get('tabla') == 'sesion' and g['accion'] == 'insert']
+    assert ses and ses[0]['datos']['tipo'] == 'individual', 'Una sesión para algunos jugadores se guarda como individual'
+    assert any(g.get('tabla') == 'realiza' for g in guardado), 'Los jugadores elegidos se apuntan en realiza'
+
+@prueba
+def editar_ejercicio_desde_sesiones(pg):
+    abrir(pg)
+    pg.evaluate("abrirSesionDia(fechaISO(new Date()))"); pg.wait_for_timeout(1000)
+    ej = pg.locator('details.ejercicio-sesion').first
+    ej.locator('summary').click(); pg.wait_for_timeout(200)
+    ej.locator('.boton-editar-ej').click(); pg.wait_for_timeout(200)
+    assert ej.locator('.editar-ejercicio input').count() >= 2, 'Editar ejercicio debe enseñar todos sus datos'
+
+def main():
+    preparar_pagina()
+    srv = servir()
+    fallos = 0
+    with sync_playwright() as p:
+        opciones = {}
+        if os.environ.get('CHROME'): opciones['executable_path'] = os.environ['CHROME']
+        nav = p.chromium.launch(**opciones)
+        for f in PRUEBAS:
+            pg = nav.new_page(viewport={'width': 1200, 'height': 900})
+            errores = []
+            pg.on('pageerror', lambda e, errores=errores: errores.append(str(e)))
+            try:
+                f(pg)
+                assert not errores, f'Error de JavaScript en la página: {errores[0]}'
+                print(f'  ✓ {f.__name__.replace("_", " ")}')
+            except Exception as e:
+                fallos += 1
+                print(f'  ✗ {f.__name__.replace("_", " ")}: {e}')
+            pg.close()
+        nav.close()
+    srv.shutdown()
+    os.remove(os.path.join(RAIZ, 'prueba.html'))
+    print(f'\n{len(PRUEBAS) - fallos} de {len(PRUEBAS)} pruebas bien')
+    sys.exit(1 if fallos else 0)
+
+if __name__ == '__main__':
+    main()

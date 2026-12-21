@@ -3022,3 +3022,20 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
   .repo-lista.repo-rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
   .repo-tarjeta .repo-nombre { font-size: .82rem; }
 }
+
+/* ---------- Primera vez guiada (guia.js, 21/12/2026) ---------- */
+.guia { position: fixed; inset: 0; z-index: 1000; }
+.guia-foco {
+  position: fixed; border-radius: 14px; pointer-events: none; transition: all .3s ease;
+  box-shadow: 0 0 0 9999px rgba(2, 6, 18, .78), 0 0 0 3px var(--celeste), 0 0 24px 4px rgba(56, 189, 248, .5);
+}
+.guia-globo {
+  position: fixed; display: grid; gap: .45rem; padding: 1rem 1.1rem; border-radius: 16px; transition: top .3s, left .3s;
+  background: var(--marino-2); border: 1px solid var(--borde-fuerte); box-shadow: 0 20px 45px -15px rgba(0, 0, 0, .9);
+}
+.guia-globo h3 { margin: 0; font-size: 1.15rem; color: var(--texto-fuerte); }
+.guia-globo p { margin: 0; font-size: .9rem; line-height: 1.45; }
+.guia-paso { color: var(--celeste) !important; font-weight: 800; font-size: .75rem !important; letter-spacing: .04em; text-transform: uppercase; }
+.guia-acciones { display: flex; align-items: center; gap: .5rem; margin-top: .4rem; }
+.boton-guia { width: 36px; height: 36px; font-size: 1.15rem; }
+body.con-guia { overflow: hidden; }
