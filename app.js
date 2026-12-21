@@ -2494,12 +2494,6 @@ function filaTareaEditor(t) {
 // La parte (calentamiento, principal o vuelta a la calma) se elige dentro de la ventana
 function abrirRepositorio(parte = estado.repo?.parte ?? 'principal') {
   estado.repo = { parte, tipo: estado.repo?.tipo === 'ocultos' ? 'todos' : estado.repo?.tipo ?? 'todos', anadidos: 0 };
-  // Edad: la que se eligió antes o, la primera vez, la de la categoría del equipo
-  const selEdad = $('repo-edad');
-  if (selEdad.dataset.equipo !== String(estado.equipoActual)) {
-    selEdad.value = edadDelEquipo();
-    selEdad.dataset.equipo = String(estado.equipoActual);
-  }
   pintarPartesRepo();
   $('repo-buscar').value = '';
   pintarTiposRepo();
@@ -2562,23 +2556,6 @@ const PALABRAS_TIPO = {
 // Repositorio (21/12/2026): busca en nombre, etiquetas, explicación y tipo (todas las palabras);
 // los favoritos van primero; «Ocultar para mí» lo quita solo para quien lo oculta; los test
 // también están y se añaden al objetivo de la sesión («Test: CMJ, 505»).
-// Categorías de edad del catálogo de serie (van en las etiquetas de cada ejercicio, 21/12/2026)
-const CATEGORIAS_EDAD = ['prebenjamín', 'benjamín', 'alevín', 'infantil', 'cadete', 'juvenil', 'senior', 'profesional'];
-
-// Edad que corresponde a la categoría del equipo («Juvenil A», «Sub-12»…); '' si no se sabe
-function edadDelEquipo() {
-  const eq = (estado.equipos ?? []).find((e) => e.id_equipo === estado.equipoActual);
-  const c = normalizar(eq?.categoria ?? '');
-  if (!c) return '';
-  const nombre = CATEGORIAS_EDAD.find((x) => c.includes(normalizar(x)));
-  if (nombre) return nombre;
-  if (/primera|segunda|tercera|regional|preferente|aficionad|amateur|veteran/.test(c)) return 'senior';
-  const sub = c.match(/sub[\s-]?(\d+)|u(\d+)/);
-  const n = sub ? Number(sub[1] ?? sub[2]) : 0;
-  if (!n) return '';
-  return n <= 8 ? 'prebenjamín' : n <= 10 ? 'benjamín' : n <= 12 ? 'alevín' : n <= 14 ? 'infantil' : n <= 16 ? 'cadete' : n <= 19 ? 'juvenil' : 'senior';
-}
-
 function pintarRepositorio() {
   const r = estado.repo;
   const ed = estado.editor;
@@ -2589,7 +2566,6 @@ function pintarRepositorio() {
   const palabras = q.split(/\s+/).filter(Boolean);
   // Solo ejercicios: los test no son ejercicios (se apuntan en la pestaña Test) y nunca tocan el objetivo
   const tipos = TIPOS_TAREA[r.tipo] ? [r.tipo] : Object.keys(TIPOS_TAREA);
-  const edad = $('repo-edad').value;
   const resultados = [];
   for (const tipo of tipos) {
     const nombres = tipo === 'test' ? (estado.catalogoTest ?? []).map((t) => t.nombre_test) : [...(estado.catalogo[tipo] ?? [])];
@@ -2598,8 +2574,6 @@ function pintarRepositorio() {
       if (r.tipo === 'ocultos' ? !pref.oculta : pref.oculta) continue;
       if (r.tipo === 'favoritos' && !pref.favorita) continue;
       const info = estado.infoTarea?.get(tipo + '|' + nombre) ?? {};
-      // Edad: los ejercicios sin edad (los creados por el cuerpo técnico) salen siempre
-      if (edad && (info.etiquetas ?? []).some((e) => CATEGORIAS_EDAD.includes(e)) && !info.etiquetas.includes(edad)) continue;
       if (palabras.length) {
         const pajar = normalizar([nombre, ...(info.etiquetas ?? []), info.explicacion ?? '', TIPOS_TAREA[tipo]?.nombre ?? '', PALABRAS_TIPO[tipo] ?? ''].join(' '));
         if (!palabras.every((p) => pajar.includes(p))) continue;
@@ -2707,9 +2681,6 @@ function tarjetaRepo(tipo, nombre, pref) {
       desc.append(cerrar, crear('strong', null, nombre),
         crear('p', null, info.explicacion || 'Este ejercicio todavía no tiene explicación.'));
       if (info.material) desc.appendChild(crear('p', 'repo-descripcion-material', 'Material: ' + info.material));
-      const edades = (info.etiquetas ?? []).filter((e) => CATEGORIAS_EDAD.includes(e));
-      if (edades.length) desc.appendChild(crear('p', 'repo-descripcion-material',
-        'Edades: ' + (edades.length > 1 ? edades[0] + ' a ' + edades[edades.length - 1] : edades[0])));
       desc.addEventListener('click', (e) => { e.stopPropagation(); desc.hidden = true; });
       desc.addEventListener('dblclick', (e) => e.stopPropagation());
     }
@@ -2765,7 +2736,6 @@ function testsEnObjetivoEditor() {
 }
 
 $('repo-buscar').addEventListener('input', pintarRepositorio);
-$('repo-edad').addEventListener('change', pintarRepositorio);
 $('repo-buscar').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') e.preventDefault();
 });

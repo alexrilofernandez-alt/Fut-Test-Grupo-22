@@ -213,21 +213,19 @@ jugador en cada sesión.
     técnica, táctica y juegos: iniciación, conducción y regate, pase, finalización, juego aéreo y porteros, rondos,
     posesión, juegos reducidos, táctica ofensiva y defensiva, transiciones, balón parado y calentamientos) y
     `herramientas/catalogo_fisico.py` (45 físicos nuevos, sobre todo juegos para fútbol base, y la edad de los que ya
-    había). Cada uno tiene su pizarra en un mini-lenguaje (explicado al principio de `catalogo_tt.py`) y sus **edades**
-    (prebenjamín … profesional), que van en `etiquetas`. En la base de datos hay ≈390 ejercicios de serie; los 71 de
+    había). Cada uno tiene su pizarra en un mini-lenguaje (explicado al principio de `catalogo_tt.py`) y sus edades
+    (prebenjamín … profesional) solo como referencia en esos archivos: la clasificación por edades se quitó de la app el
+    21/12/2026 (no hay filtro y no van en `etiquetas`). En la base de datos hay ≈390 ejercicios de serie; los 71 de
     plantilla de la primera versión siguen (pueden estar en sesiones). Pizarra: en `campo: 'libre'` el generador separa
     a los jugadores en las zonas pequeñas y `campo: 'medio'` también se acerca a lo dibujado.
-  - **Repositorio, menú ⋯**: «Añadir a favoritos», «Ocultar para mí» y **«Descripción»** (la explicación, el material y
-    las edades del ejercicio encima del dibujo; se cierra tocándola o con ✕).
+  - **Repositorio, menú ⋯**: «Añadir a favoritos», «Ocultar para mí» y **«Descripción»** (la explicación y el material
+    del ejercicio encima del dibujo; se cierra tocándola o con ✕).
   - **Dibujos de fuerza (21/12/2026)**: todos los ejercicios de fuerza y salto tienen dibujo. 29 animaciones nuevas en
     `ANIMACIONES_EJERCICIOS` (flexiones, planchas, bird dog, dead bug, puente de glúteo, rueda abdominal, máquinas de
     cuádriceps, femoral y prensa, press de banca y militar, gemelos, tibial, Pallof, remos, polea, banda, dominadas,
     carretilla, tira y afloja, paseo del granjero…). Material nuevo de las animaciones: `balon`, `pared`, `barrafija`,
     `polea` (columna + cable hasta un punto del cuerpo), `rueda`, `banda` y `cuerda`. La miniatura quieta mira los dos
     lados del cuerpo para elegir la postura más representativa.
-  - **Repositorio por edad**: selector «Todas las edades / Prebenjamín … Profesional» junto al buscador (`#repo-edad`);
-    la primera vez se pone solo según la categoría del equipo (`edadDelEquipo()`: «Juvenil A», «Sub-12»…). Los ejercicios
-    sin edad (los que crea el cuerpo técnico) salen siempre.
   - **Pizarra nueva** (`pizarra.js`): césped con franjas y viñeta, campo con áreas y medias lunas (`esquema.campo`:
     'completo', 'medio' o 'libre' —se acerca la cámara a lo dibujado—), jugadores con sombra, material nuevo (pica,
     valla, escalera, maniquí, aro, miniportería `minip`, trineo, texto con distancias) y flecha de **tiro** (roja).
