@@ -39,7 +39,7 @@ def prueba(f):
 
 def abrir(pg, guia_vista=True):
     if guia_vista:
-        pg.add_init_script("localStorage.setItem('futtest-guia-vista-v1', '1')")
+        pg.add_init_script("localStorage.setItem('futtest-guia-vista-v1:u1', '1')")
     pg.goto(f'http://127.0.0.1:{PUERTO}/prueba.html')
     pg.wait_for_selector('#pestanas:not([hidden])', timeout=8000)
     pg.wait_for_timeout(600)
@@ -162,6 +162,25 @@ def test_de_la_sesion_en_su_tabla(pg):
     assert ses and ses[0]['datos']['objetivo'] == 'Velocidad', 'Programar un test no debe tocar el objetivo'
     filas = [f for g in guardado if g.get('tabla') == 'incluye_test' for f in (g['datos'] if isinstance(g['datos'], list) else [g['datos']])]
     assert any(f.get('nombre_test') == 'CMJ' for f in filas), f'El test se debe guardar en incluye_test: {guardado}'
+
+@prueba
+def cuenta_nueva_ve_bienvenida(pg):
+    pg.add_init_script("localStorage.setItem('falso-sin-equipos', '1')")
+    pg.goto(f'http://127.0.0.1:{PUERTO}/prueba.html'); pg.wait_for_timeout(1200)
+    assert pg.is_visible('#sin-equipos'), 'Una cuenta sin equipo debe ver la bienvenida'
+    assert pg.is_visible('#boton-primer-equipo') and pg.is_visible('#boton-unirse-equipo'), 'Faltan «Crear mi equipo» o «Unirme con un código»'
+    assert not pg.is_visible('.indicadores-hoy'), 'Sin equipo no deben salir los indicadores de Inicio'
+    assert not pg.is_visible('#guia-caja') if pg.locator('#guia-caja').count() else True
+
+@prueba
+def imprimir_sesion(pg):
+    abrir(pg)
+    pg.evaluate("window.print = () => { window.IMPRESO = true }")
+    pg.evaluate("abrirSesionDia(fechaISO(new Date()))"); pg.wait_for_timeout(1000)
+    pg.locator('.botones-sesion button', has_text='Imprimir').first.click(); pg.wait_for_timeout(300)
+    assert pg.evaluate("window.IMPRESO === true"), '«Imprimir» debería abrir la ventana de imprimir'
+    n = pg.locator('#informe-imprimir .sesion-imprimir-ejercicio').count()
+    assert n >= 1, 'La hoja de la sesión debería llevar sus ejercicios'
 
 @prueba
 def editar_ejercicio_desde_sesiones(pg):

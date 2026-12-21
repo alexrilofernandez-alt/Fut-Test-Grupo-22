@@ -29,6 +29,8 @@
       incluye_sprint: [{ nombre_tarea: 'Sprint 20 m', parte: 'calentamiento', orden: 1, repeticiones: 4, distancia_m: 20 }],
       incluye_tecnico_tactica: [{ nombre_tarea: 'Rondo 5 vs 2', parte: 'calentamiento', orden: 0, tiempo_min: 10 }] }]
   };
+  // Para probar una cuenta recién creada: sin equipos
+  if (localStorage.getItem('falso-sin-equipos')) TABLAS.dirige = [];
   window.GUARDADO = [];
   function consulta(tabla) {
     let accion = 'select';

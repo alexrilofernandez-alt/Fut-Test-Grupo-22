@@ -7,7 +7,9 @@
 // Usa funciones de app.js ($, estado, mostrarPestana).
 // =====================================================================
 
+// Se recuerda por cuenta (no por navegador): cada cuenta nueva la ve la primera vez que entra
 const CLAVE_GUIA = 'futtest-guia-vista-v1';
+const claveGuia = () => CLAVE_GUIA + ':' + (estado.usuario?.id ?? 'sin-cuenta');
 
 // Cada paso: qué se señala (selector CSS), título y texto. «pestana» la abre antes.
 const PASOS_GUIA = [
@@ -32,7 +34,7 @@ function abrirGuia() {
 function cerrarGuia() {
   $('guia').hidden = true;
   document.body.classList.remove('con-guia');
-  try { localStorage.setItem(CLAVE_GUIA, '1'); } catch { /* sin almacenamiento: no pasa nada */ }
+  try { localStorage.setItem(claveGuia(), '1'); } catch { /* sin almacenamiento: no pasa nada */ }
 }
 
 function pintarPasoGuia() {
@@ -82,6 +84,6 @@ window.addEventListener('resize', () => { if (!$('guia').hidden) pintarPasoGuia(
 // La primera vez que se ven las pestañas del cuerpo técnico, la guía sale sola
 function quizaGuiaPrimeraVez() {
   let vista = false;
-  try { vista = localStorage.getItem(CLAVE_GUIA) === '1'; } catch { vista = true; }
+  try { vista = localStorage.getItem(claveGuia()) === '1'; } catch { vista = true; }
   if (!vista && !$('pestanas').hidden && $('guia').hidden) abrirGuia();
 }
