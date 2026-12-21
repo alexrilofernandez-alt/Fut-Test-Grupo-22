@@ -2980,3 +2980,45 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .chip-jugador .ti { color: var(--texto-suave); }
 .chip-jugador.marcado { background: rgba(56, 189, 248, .18); border-color: var(--celeste); color: var(--texto-fuerte); }
 .chip-jugador.marcado .ti { color: var(--celeste); }
+
+/* Repositorio en tarjetas (21/12/2026): dibujo grande + nombre; ⋯ para favoritos y ocultar */
+.repo-lista.repo-rejilla { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .7rem; }
+.pista-repo { margin: 0; font-size: .78rem; color: var(--texto-suave); display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; }
+.repo-tarjeta {
+  position: relative; display: grid; grid-template-rows: auto 1fr; border-radius: 14px; overflow: visible; cursor: pointer;
+  background: rgba(7, 20, 48, .75); border: 1px solid var(--borde); transition: border-color .15s, transform .15s;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+.repo-tarjeta:hover { border-color: var(--celeste); transform: translateY(-2px); }
+.repo-tarjeta:focus-visible { outline: 2px solid var(--celeste); outline-offset: 2px; }
+.repo-tarjeta.ya { border-color: rgba(52, 211, 153, .6); }
+.repo-tarjeta .repo-dibujo {
+  position: relative; width: 100%; height: auto; aspect-ratio: 16 / 10; border: 0; border-radius: 14px 14px 0 0;
+  border-bottom: 3px solid var(--c-tipo, var(--celeste)); display: grid; place-items: center; overflow: hidden;
+}
+.repo-tarjeta .repo-dibujo .mini-ejercicio, .repo-tarjeta .repo-dibujo .anim-caja { width: 100%; height: 100%; max-width: none; border: 0; border-radius: 0; }
+.repo-tarjeta .repo-dibujo .anim-caja svg { width: 100%; height: 100%; }
+.repo-play { position: absolute; right: .45rem; bottom: .4rem; font-size: 1.2rem; color: #fff; opacity: .85;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .7)); pointer-events: none; }
+.repo-pie-tarjeta { display: flex; align-items: flex-start; gap: .4rem; padding: .55rem .65rem .65rem; }
+.repo-tarjeta .repo-textos { gap: .15rem; }
+.repo-tarjeta .repo-nombre { white-space: normal; font-size: .9rem; line-height: 1.25; }
+.repo-tarjeta .repo-tipo { display: inline-flex; align-items: center; gap: .3rem; font-size: .7rem; }
+.repo-estrella { color: #facc15; font-size: 1rem; }
+.repo-ya { color: #34d399; font-size: 1.15rem; }
+.repo-menu-boton {
+  position: absolute; top: .4rem; right: .4rem; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center;
+  border: 0; cursor: pointer; color: #fff; background: rgba(4, 11, 28, .65); font-size: 1.05rem; backdrop-filter: blur(4px);
+}
+.repo-menu-boton:hover { background: rgba(4, 11, 28, .9); }
+.repo-menu {
+  position: absolute; top: 2.7rem; right: .4rem; z-index: 20; display: grid; min-width: 190px; padding: .3rem; border-radius: 12px;
+  background: var(--marino-2); border: 1px solid var(--borde-fuerte); box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .8);
+}
+.repo-menu button { display: flex; align-items: center; gap: .45rem; padding: .55rem .65rem; border: 0; border-radius: 8px; background: none;
+  color: var(--texto-fuerte); font: inherit; font-size: .88rem; text-align: left; cursor: pointer; }
+.repo-menu button:hover { background: var(--marino-3); }
+@media (max-width: 560px) {
+  .repo-lista.repo-rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .repo-tarjeta .repo-nombre { font-size: .82rem; }
+}

@@ -2607,72 +2607,107 @@ function pintarRepositorio() {
     caja.appendChild(crear('p', 'vacio-mini', r.tipo === 'favoritos' ? 'Aún no tienes favoritos: toca la estrella de un ejercicio.'
       : r.tipo === 'ocultos' ? 'No has ocultado ningún ejercicio.' : texto ? 'Nada con esas palabras.' : 'No hay ejercicios de este tipo todavía: escribe uno arriba.'));
   }
-  const testsSesion = testsEnObjetivoEditor();
   const LIMITE = 150;
-  for (const { tipo, nombre, pref } of resultados.slice(0, LIMITE)) {
-    const esTest = tipo === 'test';
-    const ya = esTest ? testsSesion.includes(nombre) : ed.tareas.some((t) => t.tipo === tipo && t.nombre_tarea === nombre);
-    const b = crear('button', 'repo-item' + (ya ? ' ya' : '') + (esTest ? ' es-test' : ''));
-    b.type = 'button';
-    b.disabled = ya || r.tipo === 'ocultos';
-    const textos = crear('span', 'repo-textos');
-    textos.appendChild(crear('span', 'repo-nombre', nombre));
-    const etq = (estado.infoTarea?.get(tipo + '|' + nombre)?.etiquetas ?? []).slice(0, 4);
-    if (etq.length) textos.appendChild(crear('span', 'repo-etiquetas', etq.join(' · ')));
-    // Dibujo del ejercicio (pizarra o futbolista); si no tiene, el icono de su tipo
-    const dibujo = esTest ? null : miniaturaEjercicio(tipo, nombre);
-    const marco = crear('span', 'repo-dibujo ' + tipo);
-    if (dibujo) marco.appendChild(dibujo);
-    else marco.appendChild(icono(esTest ? 'ti-chart-bar' : ICONOS_TAREA[tipo]));
-    const tipoTxt = crear('span', 'repo-tipo');
-    tipoTxt.append(crear('span', 'punto ' + (esTest ? 'test' : tipo)), document.createTextNode(' ' + (esTest ? 'Test' : TIPOS_TAREA[tipo].nombre)));
-    textos.appendChild(tipoTxt);
-    b.append(marco, textos);
-    b.appendChild(icono(ya ? 'ti-check' : 'ti-plus', 'repo-accion'));
-    b.addEventListener('click', () => {
-      if (!esTest) anadirDesdeRepo(tipo, nombre);
-      pintarRepositorio();
-    });
-    const fila = crear('div', 'repo-fila');
-    fila.appendChild(b);
-    // Favorito y ocultar
-    const fav = crear('button', 'repo-mini' + (pref.favorita ? ' activo' : ''));
-    fav.type = 'button';
-    fav.title = pref.favorita ? 'Quitar de favoritos' : 'Añadir a favoritos';
-    fav.setAttribute('aria-label', fav.title + ': ' + nombre);
-    fav.setAttribute('aria-pressed', String(pref.favorita));
-    fav.appendChild(icono(pref.favorita ? 'ti-star-filled' : 'ti-star'));
-    fav.addEventListener('click', () => cambiarPreferencia(tipo, nombre, { favorita: !pref.favorita }));
-    const ocultar = crear('button', 'repo-mini');
-    ocultar.type = 'button';
-    ocultar.title = pref.oculta ? 'Volver a mostrar' : 'Ocultar para mí';
-    ocultar.setAttribute('aria-label', ocultar.title + ': ' + nombre);
-    ocultar.appendChild(icono(pref.oculta ? 'ti-eye' : 'ti-eye-off'));
-    ocultar.addEventListener('click', () => cambiarPreferencia(tipo, nombre, { oculta: !pref.oculta }));
-    if (r.tipo !== 'ocultos') fila.appendChild(fav);
-    fila.appendChild(ocultar);
-    if (!esTest && tieneAnimacion(tipo, nombre)) {
-      const ver = crear('button', 'repo-ver');
-      ver.type = 'button';
-      ver.title = 'Ver cómo se hace';
-      ver.setAttribute('aria-label', `Ver cómo se hace: ${nombre}`);
-      ver.setAttribute('aria-expanded', 'false');
-      ver.appendChild(icono('ti-player-play'));
-      ver.addEventListener('click', () => {
-        const abierta = fila.querySelector('.anim-caja');
-        if (abierta) abierta.remove();
-        else { const anim = animacionEjercicio(tipo, nombre); if (anim) fila.appendChild(anim); }
-        ver.setAttribute('aria-expanded', String(!abierta));
-        ver.innerHTML = '';
-        ver.appendChild(icono(abierta ? 'ti-player-play' : 'ti-x'));
-      });
-      fila.appendChild(ver);
-    }
-    caja.appendChild(fila);
-  }
+  for (const { tipo, nombre, pref } of resultados.slice(0, LIMITE)) caja.appendChild(tarjetaRepo(tipo, nombre, pref));
   if (resultados.length > LIMITE) caja.appendChild(crear('p', 'vacio-mini', `Y ${resultados.length - LIMITE} más: escribe para buscar.`));
   $('repo-cuenta').textContent = (r.anadidos ? `${r.anadidos} añadido${r.anadidos === 1 ? '' : 's'} · ` : '') + `${resultados.length} ejercicios`;
 }
+
+// Tarjeta de un ejercicio del repositorio (21/12/2026): el dibujo grande y el nombre debajo.
+//  · Un toque en el dibujo: se ve cómo se hace (animación); otro toque, vuelve el dibujo.
+//  · Doble toque en la tarjeta: se añade a la sesión (sale una marca ✓).
+//  · ⋯ en la esquina: añadir a favoritos y ocultar para mí.
+function tarjetaRepo(tipo, nombre, pref) {
+  const ed = estado.editor;
+  const ocultos = estado.repo.tipo === 'ocultos';
+  const ya = ed.tareas.some((t) => t.tipo === tipo && t.nombre_tarea === nombre);
+  const tarjeta = crear('div', 'repo-tarjeta ' + tipo + (ya ? ' ya' : ''));
+  tarjeta.tabIndex = 0;
+  tarjeta.setAttribute('role', 'button');
+  tarjeta.setAttribute('aria-label', `${nombre}. Doble toque para añadir a la sesión`);
+
+  const marco = crear('div', 'repo-dibujo ' + tipo);
+  const pintarQuieto = () => {
+    marco.innerHTML = '';
+    const mini = miniaturaEjercicio(tipo, nombre);
+    if (mini) marco.appendChild(mini); else marco.appendChild(icono(ICONOS_TAREA[tipo]));
+    if (tieneAnimacion(tipo, nombre)) marco.appendChild(icono('ti-player-play-filled', 'repo-play'));
+  };
+  pintarQuieto();
+  const verOcultar = () => {
+    if (!tieneAnimacion(tipo, nombre)) return;
+    if (marco.classList.toggle('animando')) {
+      marco.innerHTML = '';
+      const anim = animacionEjercicio(tipo, nombre);
+      if (anim) marco.appendChild(anim); else pintarQuieto();
+    } else pintarQuieto();
+  };
+
+  const pie = crear('div', 'repo-pie-tarjeta');
+  const textos = crear('div', 'repo-textos');
+  textos.append(crear('span', 'repo-nombre', nombre));
+  const tipoTxt = crear('span', 'repo-tipo');
+  tipoTxt.append(crear('span', 'punto ' + tipo), document.createTextNode(' ' + TIPOS_TAREA[tipo].nombre));
+  textos.appendChild(tipoTxt);
+  pie.appendChild(textos);
+  if (pref.favorita) { const est = icono('ti-star-filled', 'repo-estrella'); est.title = 'Favorito'; pie.appendChild(est); }
+  if (ya) { const ok = icono('ti-circle-check-filled', 'repo-ya'); ok.title = 'Ya está en la sesión'; pie.appendChild(ok); }
+
+  // ⋯ : favoritos y ocultar
+  const menuB = crear('button', 'repo-menu-boton');
+  menuB.type = 'button';
+  menuB.setAttribute('aria-label', 'Más opciones: ' + nombre);
+  menuB.appendChild(icono('ti-dots'));
+  const menu = crear('div', 'repo-menu');
+  menu.hidden = true;
+  const opcion = (ic, txt, fn) => {
+    const b = crear('button', null, ' ' + txt);
+    b.type = 'button';
+    b.prepend(icono(ic));
+    b.addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = true; fn(); });
+    menu.appendChild(b);
+  };
+  if (!ocultos) opcion(pref.favorita ? 'ti-star-off' : 'ti-star', pref.favorita ? 'Quitar de favoritos' : 'Añadir a favoritos',
+    () => cambiarPreferencia(tipo, nombre, { favorita: !pref.favorita }));
+  opcion(pref.oculta ? 'ti-eye' : 'ti-eye-off', pref.oculta ? 'Volver a mostrar' : 'Ocultar para mí',
+    () => cambiarPreferencia(tipo, nombre, { oculta: !pref.oculta }));
+  menuB.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.querySelectorAll('.repo-menu').forEach((m) => { if (m !== menu) m.hidden = true; });
+    menu.hidden = !menu.hidden;
+  });
+
+  // Un toque en el dibujo = verlo; doble toque en la tarjeta = añadir (con un pequeño margen
+  // para distinguirlos, también en el móvil)
+  let espera = null;
+  tarjeta.addEventListener('click', (e) => {
+    if (e.target.closest('.repo-menu-boton, .repo-menu, .anim-pausa')) return;
+    if (espera) {
+      clearTimeout(espera); espera = null;
+      if (!yaAhora() && !ocultos) { anadirDesdeRepo(tipo, nombre); marcarAnadida(); }
+      return;
+    }
+    const enDibujo = !!e.target.closest('.repo-dibujo');
+    espera = setTimeout(() => { espera = null; if (enDibujo) verOcultar(); }, 280);
+  });
+  tarjeta.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !yaAhora() && !ocultos) { anadirDesdeRepo(tipo, nombre); marcarAnadida(); }
+    if (e.key === ' ') { e.preventDefault(); verOcultar(); }
+  });
+
+  // Tras añadirlo se marca en su sitio (sin repintar la lista: no se pierde por dónde ibas)
+  function marcarAnadida() {
+    tarjeta.classList.add('ya');
+    if (!pie.querySelector('.repo-ya')) { const ok = icono('ti-circle-check-filled', 'repo-ya'); ok.title = 'Ya está en la sesión'; pie.appendChild(ok); }
+    const r = estado.repo;
+    $('repo-cuenta').textContent = `${r.anadidos} añadido${r.anadidos === 1 ? '' : 's'}`;
+  }
+  const yaAhora = () => ed.tareas.some((t) => t.tipo === tipo && t.nombre_tarea === nombre);
+  tarjeta.append(marco, pie, menuB, menu);
+  return tarjeta;
+}
+// Un toque fuera cierra los menús ⋯
+document.addEventListener('click', (e) => { if (!e.target.closest('.repo-menu, .repo-menu-boton')) document.querySelectorAll('.repo-menu').forEach((m) => { m.hidden = true; }); });
 
 // Test programados en la sesión que se edita (están en el objetivo: «Test: CMJ, 505»)
 function testsEnObjetivoEditor() {
@@ -2683,7 +2718,7 @@ function testsEnObjetivoEditor() {
 
 $('repo-buscar').addEventListener('input', pintarRepositorio);
 $('repo-buscar').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') { e.preventDefault(); $('repo-lista').querySelector('button:not([disabled])')?.click(); }
+  if (e.key === 'Enter') e.preventDefault();
 });
 
 // Carga de partida de cada ejercicio al añadirlo (21/12/2026). Orientativa: el entrenador la cambia.
