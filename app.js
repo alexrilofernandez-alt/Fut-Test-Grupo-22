@@ -584,7 +584,7 @@ async function mostrarPestana(nombre) {
   moverIndicador();
 
   if (nombre === 'inicio') await cargarInicio();
-  else if (nombre === 'sesion') await cargarDia();
+  else if (nombre === 'sesion') await cargarSesiones();
   else if (nombre === 'test') await cargarTest();      // está en test.js
   else if (nombre === 'lesiones') await cargarLesiones();   // está en lesiones.js
   else await cargarPlantilla();
@@ -592,13 +592,17 @@ async function mostrarPestana(nombre) {
 
 // Vuelve a cargar lo que se está viendo (después de guardar o borrar)
 async function refrescar() {
-  if (estado.pestana === 'sesion') await cargarDia();
+  if (estado.pestana === 'sesion') await cargarSesiones();
   else if (estado.pestana === 'lesiones') await cargarLesiones();
   else await cargarInicio();
 }
 
 for (const boton of document.querySelectorAll('#pestanas button[data-pestana]')) {
-  boton.addEventListener('click', () => mostrarPestana(boton.dataset.pestana));
+  boton.addEventListener('click', () => {
+    // Al tocar la pestaña Sesiones se vuelve a su portada (Programar / Registro)
+    if (boton.dataset.pestana === 'sesion') estado.modoSesiones = null;
+    mostrarPestana(boton.dataset.pestana);
+  });
 }
 
 // ---------------------------------------------------------------------
@@ -1399,8 +1403,190 @@ $('form-duplicar').addEventListener('submit', async (e) => {
 
 function abrirSesionDia(dia) {
   estado.diaSesion = dia;
+  estado.modoSesiones = 'registro';   // un día concreto se ve en el Registro
+  const mes = aFecha(dia);
+  estado.mesRegistro = new Date(mes.getFullYear(), mes.getMonth(), 1);
   return mostrarPestana('sesion');
 }
+
+// ---------------------------------------------------------------------
+// SESIONES (21/12/2026): portada con dos caminos
+//   · Programar: elegir día (hoy, mañana u otro) y abrir el editor;
+//     debajo, lo que ya hay programado las próximas 3 semanas.
+//   · Registro: calendario del mes (sesión, test, partido o nada) y, al
+//     tocar un día, lo que se hizo: ejercicios en orden, partido y RPE del grupo.
+// ---------------------------------------------------------------------
+async function cargarSesiones() {
+  const modo = estado.modoSesiones ?? null;
+  $('sesiones-portada').hidden = modo !== null;
+  $('sesiones-programar').hidden = modo !== 'programar';
+  $('sesiones-registro').hidden = modo !== 'registro';
+  if (modo === 'programar') return cargarProgramar();
+  if (modo === 'registro') {
+    if (!estado.mesRegistro) { const h = aFecha(estado.diaSesion); estado.mesRegistro = new Date(h.getFullYear(), h.getMonth(), 1); }
+    cargarRegistroMes();
+    return cargarDia();
+  }
+}
+$('ir-programar').addEventListener('click', () => { estado.modoSesiones = 'programar'; cargarSesiones(); window.scrollTo({ top: 0 }); });
+$('ir-registro').addEventListener('click', () => {
+  estado.modoSesiones = 'registro';
+  estado.diaSesion = fechaISO(new Date());
+  const h = new Date();
+  estado.mesRegistro = new Date(h.getFullYear(), h.getMonth(), 1);
+  cargarSesiones();
+  window.scrollTo({ top: 0 });
+});
+for (const b of document.querySelectorAll('[data-volver-sesiones]')) {
+  b.addEventListener('click', () => { estado.modoSesiones = null; cargarSesiones(); window.scrollTo({ top: 0 }); });
+}
+
+// ---- PROGRAMAR ----
+function diaProgramar() {
+  const cuando = document.querySelector('#programar-cuando input:checked').value;
+  const hoy = new Date();
+  if (cuando === 'hoy') return fechaISO(hoy);
+  if (cuando === 'manana') return fechaISO(sumarDias(hoy, 1));
+  return $('programar-fecha').value || fechaISO(sumarDias(hoy, 2));
+}
+for (const i of document.querySelectorAll('#programar-cuando input')) {
+  i.addEventListener('change', () => {
+    const otro = i.value === 'otro';
+    $('programar-fecha').hidden = !otro;
+    if (otro && !$('programar-fecha').value) $('programar-fecha').value = fechaISO(sumarDias(new Date(), 2));
+    pintarDiaProgramar();
+  });
+}
+$('programar-fecha').addEventListener('change', pintarDiaProgramar);
+
+async function cargarProgramar() {
+  const idEquipo = estado.equipoActual;
+  const hoy = fechaISO(new Date());
+  const hasta = fechaISO(sumarDias(new Date(), 21));
+  $('programar-fecha').min = hoy;
+  const { data, error } = await db.from('sesion').select('id_sesion, fecha, tipo, objetivo, duracion_min, hora')
+    .eq('id_equipo', idEquipo).gte('fecha', hoy).lte('fecha', hasta).order('fecha').order('id_sesion');
+  if (estado.equipoActual !== idEquipo || estado.modoSesiones !== 'programar') return;
+  estado.proximasProgramar = error ? [] : data;
+  pintarDiaProgramar();
+  pintarProximasProgramar();
+}
+
+// Lo que ya hay el día elegido (para no programar dos veces sin querer)
+function pintarDiaProgramar() {
+  const dia = diaProgramar();
+  const f = aFecha(dia);
+  $('programar-elegido').textContent = f.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+    .replace(/^./, (l) => l.toUpperCase());
+  const caja = $('programar-ya-hay');
+  caja.innerHTML = '';
+  const ya = (estado.proximasProgramar ?? []).filter((s) => s.fecha === dia);
+  for (const s of ya) caja.appendChild(filaProgramada(s, false));
+  $('boton-programar').lastChild.textContent = ya.length ? ' Programar otra sesión este día' : ' Programar';
+}
+$('boton-programar').addEventListener('click', async () => {
+  const dia = diaProgramar();
+  if (dia < fechaISO(new Date())) return mensaje('mensaje-dia', 'Elige hoy o un día que viene.');
+  estado.diaSesion = dia;
+  const { data } = await db.from('sesion').select(CONSULTA_SESION).eq('id_equipo', estado.equipoActual).eq('fecha', dia).order('id_sesion');
+  await abrirEditor(dia, data ?? [], null);
+});
+
+// Una sesión programada: día, tipo, título y «Editar»
+function filaProgramada(s, conFecha = true) {
+  const fila = crear('div', 'fila-programada ' + s.tipo);
+  const f = aFecha(s.fecha);
+  if (conFecha) {
+    const fecha = crear('span', 'fp-fecha');
+    fecha.append(crear('strong', null, f.getDate()), crear('span', null, f.toLocaleDateString('es-ES', { weekday: 'short' })));
+    fila.appendChild(fecha);
+  }
+  const textos = crear('span', 'fp-textos');
+  const tipoTxt = esSesionDeTest(s) ? 'Test' : NOMBRES_TIPO_SESION[s.tipo] ?? s.tipo;
+  textos.append(crear('strong', null, s.objetivo || tipoTxt),
+    crear('span', 'suave', [tipoTxt, s.hora ? s.hora.slice(0, 5) : null, s.duracion_min ? s.duracion_min + '′' : null].filter(Boolean).join(' · ')));
+  const ic = icono(s.tipo === 'partido' ? 'ti-ball-football' : esSesionDeTest(s) ? 'ti-chart-bar' : 'ti-run', 'fp-icono');
+  const editar = crear('button', 'boton secundario', ' Editar');
+  editar.prepend(icono('ti-pencil'));
+  editar.type = 'button';
+  editar.addEventListener('click', async () => {
+    estado.diaSesion = s.fecha;
+    const { data } = await db.from('sesion').select(CONSULTA_SESION).eq('id_equipo', estado.equipoActual).eq('fecha', s.fecha).order('id_sesion');
+    const lista = data ?? [];
+    await abrirEditor(s.fecha, lista, lista.find((x) => x.id_sesion === s.id_sesion) ?? null);
+  });
+  fila.append(ic, textos, editar);
+  return fila;
+}
+
+function pintarProximasProgramar() {
+  const caja = $('programar-proximas');
+  caja.innerHTML = '';
+  const lista = estado.proximasProgramar ?? [];
+  if (!lista.length) {
+    caja.appendChild(crear('p', 'vacio-mini', 'Nada programado todavía'));
+    return;
+  }
+  for (const s of lista) caja.appendChild(filaProgramada(s));
+}
+
+// ---- REGISTRO ----
+async function cargarRegistroMes() {
+  const idEquipo = estado.equipoActual;
+  const mes = estado.mesRegistro;
+  const desde = fechaISO(mes);
+  const hasta = fechaISO(new Date(mes.getFullYear(), mes.getMonth() + 1, 0));
+  $('reg-titulo').textContent = mes.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).replace(/^./, (l) => l.toUpperCase());
+  const [ses, res] = await Promise.all([
+    db.from('sesion').select('id_sesion, fecha, tipo, objetivo').eq('id_equipo', idEquipo).gte('fecha', desde).lte('fecha', hasta),
+    db.from('resultado').select('id_sesion, nombre_test, dni, sesion!inner(id_equipo, fecha)')
+      .eq('sesion.id_equipo', idEquipo).gte('sesion.fecha', desde).lte('sesion.fecha', hasta)
+  ]);
+  if (estado.mesRegistro !== mes || estado.equipoActual !== idEquipo || estado.modoSesiones !== 'registro') return;
+  if (!res.error) guardarTestsPorSesion(res.data);
+  estado.sesionesMesRegistro = ses.data ?? [];
+  pintarRegistroMes();
+}
+
+function pintarRegistroMes() {
+  const mes = estado.mesRegistro;
+  const sesiones = estado.sesionesMesRegistro ?? [];
+  const rejilla = $('reg-rejilla');
+  rejilla.innerHTML = '';
+  const hoyISO = fechaISO(new Date());
+  const diasMes = new Date(mes.getFullYear(), mes.getMonth() + 1, 0).getDate();
+  const hueco = (mes.getDay() + 6) % 7;
+  for (let i = 0; i < hueco; i++) rejilla.appendChild(crear('span', 'cal-vacio'));
+  for (let d = 1; d <= diasMes; d++) {
+    const dia = fechaISO(new Date(mes.getFullYear(), mes.getMonth(), d));
+    const delDia = sesiones.filter((s) => s.fecha === dia);
+    const tipo = tipoDeDia(delDia);
+    const b = crear('button', 'cal-dia ' + (tipo === 'descanso' ? 'nada' : tipo), d);
+    b.type = 'button';
+    if (dia === hoyISO) b.classList.add('hoy');
+    if (dia > hoyISO) b.classList.add('futuro');
+    if (dia === estado.diaSesion) b.classList.add('elegido');
+    const detalle = delDia.map((s) => s.objetivo || NOMBRES_TIPO_SESION[s.tipo]).join(' · ');
+    b.title = (tipo === 'descanso' ? 'Nada' : NOMBRES_DIA[tipo]) + (detalle ? ': ' + detalle : '');
+    b.setAttribute('aria-label', `${d}, ${b.title}`);
+    b.addEventListener('click', () => {
+      estado.diaSesion = dia;
+      pintarRegistroMes();
+      cargarDia().then(() => $('detalle-dia').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    });
+    rejilla.appendChild(b);
+  }
+}
+$('reg-anterior').addEventListener('click', () => {
+  const m = estado.mesRegistro;
+  estado.mesRegistro = new Date(m.getFullYear(), m.getMonth() - 1, 1);
+  cargarRegistroMes();
+});
+$('reg-siguiente').addEventListener('click', () => {
+  const m = estado.mesRegistro;
+  estado.mesRegistro = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+  cargarRegistroMes();
+});
 
 async function cargarDia() {
   const idEquipo = estado.equipoActual;
@@ -1783,6 +1969,22 @@ function bloqueRpeSesion(s) {
   resumen.appendChild(bInfo);
   caja.append(resumen, tInfo);
 
+  // RPE del grupo (21/12/2026): media, el más bajo y el más alto, y la carga media
+  if (conRpe.length) {
+    const valores = conRpe.map((f) => f.rpe);
+    const conCarga = conRpe.filter((f) => f.minutos);
+    const carga = conCarga.length ? Math.round(conCarga.reduce((a, f) => a + f.rpe * f.minutos, 0) / conCarga.length) : null;
+    const grupo = crear('div', 'rpe-grupo');
+    const dato = (num, txt, clase = '') => { const d = crear('div', 'rpe-grupo-dato ' + clase); d.append(crear('strong', null, num), crear('span', null, txt)); return d; };
+    grupo.append(
+      dato(media.toFixed(1).replace('.', ','), 'RPE medio', media >= 8 ? 'alto' : media >= 6 ? 'medio' : 'bien'),
+      dato(`${Math.min(...valores)}–${Math.max(...valores)}`, 'Más bajo – más alto'),
+      dato(carga != null ? carga : '—', 'Carga media (UA)'),
+      dato(`${conRpe.length}/${lista.length}`, 'Han respondido'));
+    caja.appendChild(grupo);
+    if (estado.modoSesiones === 'registro') caja.open = true;
+  }
+
   const rejilla = crear('div', 'rpe-jugadores');
   for (const j of lista) {
     const f = deSesion.find((x) => x.dni === j.dni);
@@ -1912,6 +2114,7 @@ async function abrirEditor(dia, sesiones, elegida = null) {
 function cerrarEditor() {
   $('seccion-editor').hidden = true;
   $('seccion-sesion').hidden = estado.pestana !== 'sesion';
+  if (estado.pestana === 'sesion' && estado.modoSesiones === 'programar') cargarProgramar();
   window.scrollTo({ top: 0 });
 }
 $('editor-volver').addEventListener('click', cerrarEditor);

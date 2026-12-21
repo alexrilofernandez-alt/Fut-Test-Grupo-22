@@ -425,24 +425,36 @@ async function abrirApuntar(nombreTest = estado.test?.elegido ?? 'CMJ', idSesion
   const nombres = [...new Set([...BATERIA.map((t) => t.nombre), ...estado.test.catalogo.map((t) => t.nombre_test)])];
   for (const n of nombres) selTest.appendChild(new Option(n, n, false, n === nombreTest));
 
-  // Sesión: por defecto, la de hoy (si no hay, se crea una nueva de test)
-  const selSesion = $('apuntar-sesion');
-  selSesion.innerHTML = '';
-  const hoy = fechaISO(new Date());
-  selSesion.appendChild(new Option('➕ Nueva sesión de test hoy', 'nueva'));
-  for (const s of estado.test.sesiones) {
-    const texto = aFecha(s.fecha).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }) +
-      ' · ' + (s.objetivo || NOMBRES_TIPO_SESION[s.tipo]);
-    selSesion.appendChild(new Option(texto, s.id_sesion));
-  }
-  const deHoy = estado.test.sesiones.find((s) => s.fecha === hoy);
-  selSesion.value = deHoy ? String(deHoy.id_sesion) : 'nueva';
-  if (idSesion && estado.test.sesiones.some((s) => s.id_sesion === idSesion)) selSesion.value = String(idSesion);
-
+  // Día en que se hizo (21/12/2026): hoy por defecto, o el de la sesión desde la que se abre.
+  // Si ese día no hay sesión, al guardar se crea una (aunque sea para un solo jugador).
+  const desde = idSesion && estado.test.sesiones.find((s) => s.id_sesion === idSesion);
+  $('apuntar-fecha').value = desde ? desde.fecha : fechaISO(new Date());
+  $('apuntar-fecha').max = fechaISO(new Date());
+  await pintarSesionesApuntar(desde ? desde.id_sesion : null);
   pintarTablaApuntar();
   $('dialogo-apuntar').showModal();
 }
 $('apuntar-test').addEventListener('change', pintarTablaApuntar);
+$('apuntar-fecha').addEventListener('change', async () => { await pintarSesionesApuntar(); pintarTablaApuntar(); });
+
+// Sesiones del día elegido. Si no hay ninguna, «nueva» (se crea al guardar)
+async function pintarSesionesApuntar(elegida = null) {
+  const fecha = $('apuntar-fecha').value || fechaISO(new Date());
+  const sel = $('apuntar-sesion');
+  sel.innerHTML = '';
+  let delDia = estado.test.sesiones.filter((s) => s.fecha === fecha);
+  if (!delDia.length) {
+    // Puede ser un día antiguo que no está cargado: se pregunta a Supabase
+    const { data } = await db.from('sesion').select('id_sesion, fecha, tipo, objetivo')
+      .eq('id_equipo', estado.equipoActual).eq('fecha', fecha).order('id_sesion');
+    delDia = data ?? [];
+    for (const s of delDia) if (!estado.test.sesiones.some((x) => x.id_sesion === s.id_sesion)) estado.test.sesiones.push(s);
+  }
+  for (const s of delDia) sel.appendChild(new Option(s.objetivo || NOMBRES_TIPO_SESION[s.tipo], s.id_sesion));
+  sel.appendChild(new Option(delDia.length ? '➕ Otra sesión nueva este día' : '➕ Sesión nueva este día', 'nueva'));
+  sel.value = elegida ? String(elegida) : delDia.length ? String(delDia[0].id_sesion) : 'nueva';
+  $('apuntar-pista-sesion').hidden = delDia.length > 0;
+}
 $('apuntar-sesion').addEventListener('change', pintarTablaApuntar);
 
 // Tabla: una fila por jugador, una casilla por parámetro y lado
@@ -533,15 +545,23 @@ $('form-apuntar').addEventListener('submit', async (e) => {
   const boton = e.target.querySelector('button[type=submit]');
   boton.disabled = true;
   try {
-    // Sesión: la elegida o una nueva de test hoy
+    // Sesión: la elegida o una nueva ese día (si solo hay un jugador, individual para él)
     let idSesion = $('apuntar-sesion').value;
     if (idSesion === 'nueva') {
+      const conValor = new Set([...$('apuntar-tabla').querySelectorAll('input')].filter((i) => i.value !== '').map((i) => i.dataset.dni));
+      if (!conValor.size) throw new Error('No has escrito ningún resultado.');
+      const individual = conValor.size === 1;
       const { data, error } = await db.from('sesion').insert({
-        id_equipo: estado.equipoActual, fecha: fechaISO(new Date()), tipo: 'entrenamiento',
+        id_equipo: estado.equipoActual, fecha: $('apuntar-fecha').value || fechaISO(new Date()),
+        tipo: individual ? 'individual' : 'entrenamiento',
         objetivo: 'Test: ' + def.nombre, visible_jugadores: false
       }).select('id_sesion, fecha, tipo, objetivo').single();
       if (error) throw error;
       idSesion = data.id_sesion;
+      estado.test.sesiones.push(data);
+      // Quién la hizo (así la sesión individual es de ese jugador)
+      const { error: errR } = await db.from('realiza').insert([...conValor].map((dni) => ({ id_sesion: data.id_sesion, dni })));
+      if (errR) throw errR;
     }
 
     const guardar = [];

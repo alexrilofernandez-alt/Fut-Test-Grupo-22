@@ -2836,3 +2836,43 @@ textarea { font: inherit; resize: vertical; min-height: 4.5rem; }
 .wd-dia.elegido { color: var(--texto-fuerte); }
 .wd-dia-fecha { font-size: .65rem; font-weight: 700; }
 .wd-dia:hover .wd-dia-barra { opacity: .9; }
+
+/* ---------- Sesiones: portada, Programar y Registro (21/12/2026) ---------- */
+.sesiones-portada { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+.camino-sesiones {
+  display: grid; justify-items: start; gap: .35rem; padding: 1.6rem; text-align: left; cursor: pointer; font: inherit;
+  color: var(--texto); border: 1px solid var(--borde-fuerte); transition: transform .15s, border-color .15s;
+}
+.camino-sesiones:hover { transform: translateY(-2px); border-color: var(--azul-vivo); }
+.camino-sesiones strong { font-size: 1.25rem; color: var(--texto-fuerte); font-family: var(--display); }
+.camino-icono { width: 3.4rem; height: 3.4rem; border-radius: 16px; display: grid; place-items: center; font-size: 1.9rem;
+  background: var(--degradado); color: #fff; margin-bottom: .4rem; }
+.programar-dia { display: grid; gap: .8rem; }
+.programar-elegido { margin: 0; font-family: var(--display); font-size: 1.3rem; font-weight: 800; color: var(--texto-fuerte); }
+.programar-ya-hay, .programar-proximas { display: grid; gap: .5rem; }
+.subtitulo-lista { display: flex; align-items: center; gap: .4rem; font-size: 1rem; color: var(--texto-suave); margin: 1.4rem 0 .6rem; }
+.fila-programada { display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem; border-radius: 14px;
+  background: var(--marino); border: 1px solid var(--borde); border-left: 4px solid #2563eb; }
+.fila-programada.partido { border-left-color: #3b5bdb; }
+.fp-fecha { display: grid; justify-items: center; min-width: 2.6rem; line-height: 1.1; }
+.fp-fecha strong { font-size: 1.3rem; color: var(--texto-fuerte); }
+.fp-fecha span { font-size: .72rem; color: var(--texto-suave); text-transform: uppercase; }
+.fp-icono { font-size: 1.3rem; color: var(--celeste); }
+.fp-textos { flex: 1; display: grid; min-width: 0; }
+.fp-textos strong { color: var(--texto-fuerte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-textos .suave { font-size: .8rem; }
+.registro-calendario { max-width: 520px; margin-bottom: 1rem; }
+.registro-calendario .cal-dia.nada, .cal-color.nada { background: transparent; color: var(--texto-suave); border: 1px dashed var(--borde-fuerte); }
+.registro-calendario .cal-dia.futuro { opacity: .55; }
+.registro-calendario .cal-dia.elegido { outline: 3px solid var(--texto-fuerte); outline-offset: 2px; opacity: 1; }
+.rpe-grupo { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .5rem; margin: .7rem 0; }
+.rpe-grupo-dato { display: grid; gap: .1rem; padding: .6rem .7rem; border-radius: 12px; background: var(--marino-2); }
+.rpe-grupo-dato strong { font-size: 1.4rem; color: var(--texto-fuerte); font-variant-numeric: tabular-nums; }
+.rpe-grupo-dato span { font-size: .72rem; color: var(--texto-suave); }
+.rpe-grupo-dato.bien strong { color: var(--bien); }
+.rpe-grupo-dato.medio strong { color: var(--medio); }
+.rpe-grupo-dato.alto strong { color: var(--alto); }
+.apuntar-cabecera { align-items: end; }
+.pista-apuntar { margin: .2rem 0 0; font-size: .82rem; color: var(--celeste); display: flex; gap: .35rem; align-items: center; }
+.rejilla-3.apuntar-cabecera { grid-template-columns: 1.2fr 10rem 1.3fr; }
+@media (max-width: 640px) { .rejilla-3.apuntar-cabecera { grid-template-columns: 1fr 1fr; } .rejilla-3.apuntar-cabecera > label:first-child { grid-column: 1 / -1; } }

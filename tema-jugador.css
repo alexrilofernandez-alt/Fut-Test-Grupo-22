@@ -1011,3 +1011,11 @@ body:is(.modo-jugador, .login-jugador) .confirmar-icono {
 body:is(.modo-jugador, .login-jugador) .abrir-mapa-icono {
   background: rgba(50, 171, 42, .12);
 }
+
+body:is(.modo-jugador, .login-jugador) .fila-programada {
+  border-left: 4px solid #2c934d;
+}
+
+body:is(.modo-jugador, .login-jugador) .fila-programada.partido {
+  border-left-color: #368d5b;
+}
