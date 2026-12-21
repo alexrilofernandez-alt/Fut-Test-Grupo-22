@@ -188,6 +188,9 @@ jugador en cada sesión.
     etiquetas, explicación y tipo (todas las palabras: «cuádriceps», «finalización», «rueda de pases», «resistencia»…).
     Chips: Favoritos, Todos, cada tipo y Ocultos (solo ejercicios: los test NO están aquí y añadir un ejercicio nunca toca el objetivo). Estrella = favorito (salen primero); ojo = «Ocultar para mí»
     (`preferencia_tarea`).
+  - Al añadir un ejercicio llega con una carga de partida (`valoresPorDefecto()` en `app.js`: series y repeticiones en
+    fuerza y salto, repeticiones y distancia en sprint, minutos e intensidad en resistencia, minutos y jugadores en
+    técnica-táctica, según el nombre, las etiquetas y la parte); al tocarlo en el editor se cambia.
   - Inicio: la sesión de hoy con tarjetas grandes por parte (nombre y dibujo grandes); la pantalla crece en vez de cortar.
   - **Catálogo de serie**: `herramientas/generar_catalogo.py` genera `catalogo-serie.js` (`ESQUEMAS_GENERADOS`: pizarra de
     cada ejercicio de técnica, táctica, velocidad, cambio de dirección y resistencia; `ALIAS_ANIMACION`: fuerza y salto

@@ -2064,7 +2064,7 @@ $('elegir-otro-dia').closest('label').addEventListener('click', (e) => {
 async function cargarCatalogo() {
   const tipos = Object.keys(TIPOS_TAREA);
   // Etiquetas y explicación para el buscador (migración 017); si fallan, solo el nombre
-  const pedir = (t) => db.from('tarea_' + t).select('nombre_tarea, explicacion, etiquetas, creado_por').order('nombre_tarea')
+  const pedir = (t) => db.from('tarea_' + t).select('nombre_tarea, explicacion, material, etiquetas, creado_por').order('nombre_tarea')
     .then((r) => (r.error ? db.from('tarea_' + t).select('nombre_tarea').order('nombre_tarea') : r));
   const [respuestas, tests, prefs] = await Promise.all([
     Promise.all(tipos.map(pedir)),
@@ -2573,6 +2573,52 @@ $('repo-buscar').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); $('repo-lista').querySelector('button:not([disabled])')?.click(); }
 });
 
+// Carga de partida de cada ejercicio al añadirlo (21/12/2026). Orientativa: el entrenador la cambia.
+function valoresPorDefecto(tipo, nombre, parte) {
+  const n = normalizar(nombre);
+  const et = (estado.infoTarea?.get(tipo + '|' + nombre)?.etiquetas ?? []).map(normalizar);
+  const tiene = (...p) => p.some((x) => n.includes(x) || et.some((e) => e.includes(x)));
+  const calentar = parte === 'calentamiento', calma = parte === 'vuelta_calma';
+  const metros = Number((nombre.match(/(\d+)\s*m\b/) ?? [])[1]) || null;
+  if (tipo === 'fuerza') {
+    if (tiene('plancha', 'isometr', 'pallof', 'dead bug', 'bird dog')) return { series: 3, prescripcion_intensidad: '3 × 30-45 s' };
+    if (tiene('nordico', 'excentric', 'copenhague')) return { series: 3, repeticiones: 6, prescripcion_intensidad: 'Bajada lenta (3-4 s)' };
+    if (tiene('potencia', 'cargada', 'swing', 'lanzamiento', 'salto')) return { series: 4, repeticiones: 5, prescripcion_intensidad: '30-50 % 1RM, explosivo' };
+    if (tiene('fuerza maxima')) return { series: 4, repeticiones: 5, prescripcion_intensidad: '80-85 % 1RM (RIR 2)' };
+    if (tiene('activacion', 'gemelo', 'tibial', 'aductor', 'abduccion')) return { series: 3, repeticiones: 12, prescripcion_intensidad: 'Controlado' };
+    if (tiene('unilateral', 'zancada')) return { series: 3, repeticiones: 8, prescripcion_intensidad: '8 por pierna (RIR 2)' };
+    return { series: 3, repeticiones: 8, prescripcion_intensidad: '70 % 1RM (RIR 2)' };
+  }
+  if (tipo === 'salto') {
+    if (tiene('pogo', 'tobillo')) return { series: 3, repeticiones: 20 };
+    if (tiene('drop', 'reactiv')) return { series: 3, repeticiones: 5 };
+    return { series: calentar ? 2 : 3, repeticiones: 6 };
+  }
+  if (tipo === 'sprint') {
+    const d = metros ?? 20;
+    return { repeticiones: calentar ? 3 : d <= 15 ? 6 : 5, distancia_m: d, descanso_seg: Math.max(60, d * 6) };
+  }
+  if (tipo === 'cambio_direccion') return { repeticiones: calentar ? 4 : 6, descanso_seg: 60 };
+  if (tipo === 'resistencia') {
+    if (tiene('15-15', '30-30', '10-20', '20-20', 'intermitente')) return { tiempo_min: 12, prescripcion_intensidad: '2 × 6′ al 95 % VIFT' };
+    if (tiene('4 × 4', '4x4', '4×4')) return { tiempo_min: 28, prescripcion_intensidad: '4 × 4′ al 90-95 % FCmáx' };
+    if (tiene('rsa', 'sprint repetido')) return { tiempo_min: 8, prescripcion_intensidad: '6 × 30 m, 20 s pausa' };
+    if (tiene('box to box', 'shuttle')) return { tiempo_min: 10, prescripcion_intensidad: '6-8 repeticiones' };
+    if (tiene('regenerativ', 'recuperacion') || calma) return { tiempo_min: 15, prescripcion_intensidad: '60-70 % FCmáx' };
+    if (calentar || tiene('calentamiento')) return { tiempo_min: 12, prescripcion_intensidad: 'Progresivo' };
+    return { tiempo_min: 25, prescripcion_intensidad: '70-80 % FCmáx' };
+  }
+  if (tipo === 'tecnico_tactica') {
+    const jugadores = (nombre.match(/\d+\s*vs\s*\d+(\s*\+\s*\d+)?/) ?? [])[0] ?? null;
+    const espacio = (estado.infoTarea?.get(tipo + '|' + nombre)?.material ?? '').match(/\d+\s*×\s*\d+\s*m/)?.[0] ?? null;
+    if (tiene('rondo') || calentar) return { tiempo_min: 10, series: 2, jugadores, espacio };
+    if (tiene('juego reducido', 'partido')) return { tiempo_min: 16, series: 4, repeticiones: null, jugadores, espacio, observaciones: '4 × 4′, 2′ de pausa' };
+    if (tiene('finalizacion', 'tiro', 'remate', 'penalti')) return { tiempo_min: 15, repeticiones: 8, jugadores, espacio };
+    return { tiempo_min: 15, series: 2, jugadores, espacio };
+  }
+  return {};
+}
+
 function anadirDesdeRepo(tipo, nombre) {
   const ed = estado.editor;
   if (ed.tareas.some((t) => t.tipo === tipo && t.nombre_tarea === nombre)) return;
@@ -2582,7 +2628,8 @@ function anadirDesdeRepo(tipo, nombre) {
   const rango = (p) => PARTES_SESION.findIndex(([c]) => c === p);
   let donde = ultimo >= 0 ? ultimo + 1 : ed.tareas.findIndex((t) => rango(parteDe(t)) > rango(parte));
   if (donde < 0) donde = ed.tareas.length;
-  ed.tareas.splice(donde, 0, { tipo, nombre_tarea: nombre, parte });
+  // Llega ya con unas series, repeticiones o minutos de partida (se cambian al abrirlo)
+  ed.tareas.splice(donde, 0, { tipo, nombre_tarea: nombre, parte, ...valoresPorDefecto(tipo, nombre, parte) });
   estado.repo.anadidos++;
   pintarTareasEditor();
   const nombreParte = PARTES_SESION.find(([c]) => c === parte)?.[1] ?? '';
