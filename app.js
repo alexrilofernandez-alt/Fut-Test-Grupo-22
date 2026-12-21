@@ -454,9 +454,11 @@ async function cargarEquipos() {
   $('pestanas').hidden = !hayEquipos;
   $('sin-equipos').hidden = hayEquipos;
 
+  // Sin equipo (cuenta nueva): solo la bienvenida; nada de indicadores ni pestañas
+  document.querySelector('.portada-acciones').hidden = !hayEquipos;
   if (!hayEquipos) {
-    $('nombre-equipo').textContent = 'Sin equipo';
-    $('datos-equipo').textContent = 'Crea tu primer equipo para empezar.';
+    $('nombre-equipo').textContent = 'Empecemos';
+    $('datos-equipo').textContent = '';
     $('seccion-inicio').hidden = true;
     $('seccion-plantilla').hidden = true;
     $('seccion-sesion').hidden = true;
@@ -752,6 +754,54 @@ function tareasDeSesion(sesion) {
     }
   }
   return ordenarTareas(lista);
+}
+
+// Imprimir una sesión (o guardarla en PDF desde la ventana de imprimir) para llevarla al campo:
+// cabecera, test del día y, por partes, cada ejercicio con su dibujo, su carga, su explicación y el material.
+function imprimirSesion(s) {
+  const eq = estado.equipos.find((e) => e.id_equipo === estado.equipoActual);
+  const tareas = tareasDeSesion(s);
+  const fecha = aFecha(s.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const cab = crear('header', 'informe-cabecera');
+  cab.append(crear('p', 'informe-equipo', `${eq?.nombre ?? ''} · Fut-Test · Sesión`),
+    crear('h1', null, s.objetivo || 'Sesión'),
+    crear('p', 'informe-datos', [fecha, s.hora ? s.hora.slice(0, 5) : null, s.duracion_min ? s.duracion_min + ' min' : null,
+      tareas.length ? `${tareas.length} ejercicios` : null].filter(Boolean).join(' · ')));
+  const nodos = [cab];
+  const tests = testsDeSesion(s).map((t) => t.nombre);
+  if (tests.length) nodos.push(crear('p', 'sesion-imprimir-test', 'Test: ' + tests.join(', ')));
+  let n = 0;
+  for (const [clave, nombre] of PARTES_SESION) {
+    const deParte = tareas.filter((t) => parteDe(t) === clave);
+    if (!deParte.length) continue;
+    const min = minutosDe(deParte);
+    nodos.push(crear('h2', 'sesion-imprimir-parte', nombre + (min ? ` · ${min}′` : '')));
+    const rejilla = crear('div', 'sesion-imprimir-rejilla');
+    for (const t of deParte) {
+      n++;
+      const info = estado.infoTarea?.get(t.tipo + '|' + t.nombre_tarea) ?? {};
+      const ej = crear('article', 'sesion-imprimir-ejercicio');
+      const dibujo = crear('div', 'sesion-imprimir-dibujo');
+      const mini = typeof miniaturaEjercicio === 'function' ? miniaturaEjercicio(t.tipo, t.nombre_tarea) : null;
+      if (mini) dibujo.appendChild(mini);
+      const textos = crear('div', 'sesion-imprimir-textos');
+      textos.append(crear('h3', null, `${n}. ${t.nombre_tarea}`));
+      const dato = datoCorto(t);
+      const extra = [dato, t.prescripcion_intensidad, t.jugadores ? t.jugadores + ' jugadores' : null, t.espacio].filter(Boolean).join(' · ');
+      if (extra) textos.appendChild(crear('p', 'sesion-imprimir-dato', extra));
+      if (info.explicacion) textos.appendChild(crear('p', null, info.explicacion));
+      if (info.material) textos.appendChild(crear('p', 'sesion-imprimir-material', 'Material: ' + info.material));
+      if (t.observaciones) textos.appendChild(crear('p', 'sesion-imprimir-material', 'Notas: ' + t.observaciones));
+      ej.append(dibujo, textos);
+      rejilla.appendChild(ej);
+    }
+    nodos.push(rejilla);
+  }
+  if (!tareas.length && s.tipo !== 'partido') nodos.push(crear('p', null, 'Esta sesión no tiene ejercicios.'));
+  const notas = crear('div', 'sesion-imprimir-notas');
+  notas.append(crear('strong', null, 'Notas del entrenamiento'), crear('div', 'lineas'));
+  nodos.push(notas);
+  imprimirHoja(nodos, 'hoja-sesion');   // informes.js
 }
 
 // Partes de una sesión (migración 016: columna «parte» de cada incluye_*; vacía = principal)
@@ -1751,8 +1801,13 @@ function pintarDia() {
     duplicar.setAttribute('aria-label', 'Duplicar en otro día');
     duplicar.type = 'button';
     duplicar.addEventListener('click', () => abrirDuplicar(s));
+    const imprimir = crear('button', 'boton fantasma', ' Imprimir');
+    imprimir.prepend(icono('ti-printer'));
+    imprimir.title = 'Imprimir la sesión o guardarla en PDF';
+    imprimir.type = 'button';
+    imprimir.addEventListener('click', () => imprimirSesion(s));
     const botones = crear('div', 'botones-sesion');
-    botones.append(editar, duplicar);
+    botones.append(editar, duplicar, imprimir);
     cabecera.append(titulos, botones);
     tarjeta.appendChild(cabecera);
     const bloqueTest = bloqueTestsSesion(s);

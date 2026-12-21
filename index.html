@@ -206,14 +206,22 @@
 
     <main>
       <!-- Sin equipos todavía -->
-      <section id="sin-equipos" class="tarjeta vacio" hidden>
-        <i class="ti ti-shirt-sport dibujo-vacio" aria-hidden="true"></i>
-        <h2>Sin equipos</h2>
-        <div class="acciones-sin-equipo">
-          <button type="button" class="boton" id="boton-primer-equipo"><i class="ti ti-plus" aria-hidden="true"></i> Crear equipo</button>
-          <button type="button" class="boton secundario" id="boton-unirse-equipo"><i class="ti ti-key" aria-hidden="true"></i> Unirme con código</button>
+      <!-- Primera vez (cuenta nueva, sin equipo): bienvenida con las dos formas de empezar -->
+      <section id="sin-equipos" class="bienvenida" hidden>
+        <h2>¡Bienvenido a Fut-Test!</h2>
+        <p class="suave">Para empezar, crea tu equipo o únete al de otro entrenador.</p>
+        <div class="opciones-bienvenida">
+          <button type="button" class="opcion-bienvenida principal" id="boton-primer-equipo">
+            <i class="ti ti-shirt-sport" aria-hidden="true"></i>
+            <strong>Crear mi equipo</strong>
+            <span>Pon el nombre y la categoría. Después añades a tus jugadores.</span>
+          </button>
+          <button type="button" class="opcion-bienvenida" id="boton-unirse-equipo">
+            <i class="ti ti-key" aria-hidden="true"></i>
+            <strong>Unirme con un código</strong>
+            <span>Si otro entrenador ya creó el equipo, pídele el código de 6 letras.</span>
+          </button>
         </div>
-        <p class="suave">¿Te ha pasado un código tu entrenador? Únete con él.</p>
       </section>
 
       <!-- ============ PESTAÑA INICIO ============ -->

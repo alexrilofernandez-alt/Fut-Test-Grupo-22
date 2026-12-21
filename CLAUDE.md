@@ -196,8 +196,14 @@ jugador en cada sesión.
   - Editor: **¿Para quién?** «Toda la plantilla» (entrenamiento) o «Elegir jugadores» (se guarda como `tipo = 'individual'`
     con esos jugadores en `realiza`; solo la ven ellos; al desmarcar se borra su fila solo si no tiene RPE ni minutos).
     No cambia tablas. En Sesiones la tarjeta dice «Para Pablo, Martín…».
-  - **Primera vez guiada** (`guia.js`): 7 pasos que señalan equipo, pestañas y ayuda la primera vez que entra alguien
-    del cuerpo técnico (se recuerda en el navegador, `localStorage`); se vuelve a ver con el botón «?» de la cabecera.
+  - **Primera vez guiada** (`guia.js`): 7 pasos que señalan equipo, pestañas y ayuda la primera vez que entra cada
+    cuenta del cuerpo técnico (en cuanto tiene equipo). Se recuerda por cuenta (`localStorage`, clave
+    `futtest-guia-vista-v1:<id de usuario>`); se vuelve a ver con el botón «?» de la cabecera.
+  - **Cuenta nueva sin equipo**: bienvenida (`#sin-equipos`) con dos tarjetas grandes, «Crear mi equipo» y «Unirme con un
+    código»; sin indicadores ni pestañas hasta tener equipo.
+  - **Imprimir sesión** (botón «Imprimir» en cada sesión de Sesiones, `imprimirSesion()` en `app.js`): hoja A4 con la
+    cabecera, los test del día y, por partes, cada ejercicio con su dibujo, carga, explicación y material, y líneas para
+    notas. Usa `imprimirHoja()` de `informes.js`; desde la ventana de imprimir se puede guardar en PDF.
   - **Pruebas automáticas** (`pruebas/probar.py` + `pruebas/supabase-falso.js`): abren la app en Chromium con un Supabase
     de mentira y comprueban lo importante (Inicio, Sesiones, repositorio sin test, añadir sin tocar el objetivo, buscador,
     carga de partida, ¿para quién?, editar ejercicio, guía). Se ejecutan solas en cada Pull Request

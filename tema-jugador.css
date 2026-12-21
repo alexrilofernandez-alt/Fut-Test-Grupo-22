@@ -1092,3 +1092,34 @@ body:is(.modo-jugador, .login-jugador) .anim-cable {
 body:is(.modo-jugador, .login-jugador) .chips-tipos .chip-boton.chip-modalidad.en-vista {
   background: rgba(50, 171, 42, .16);
 }
+
+body:is(.modo-jugador, .login-jugador) .opcion-bienvenida {
+  background: rgba(15, 64, 31, .7);
+}
+
+body:is(.modo-jugador, .login-jugador) .opcion-bienvenida.principal {
+  background: linear-gradient(160deg, rgba(44, 147, 77, .35), rgba(15, 64, 31, .8));
+  border-color: rgba(50, 171, 42, .55);
+}
+
+@media print {
+body:is(.modo-jugador, .login-jugador) .hoja-sesion .sesion-imprimir-parte {
+  border-bottom: 2px solid #2b804b;
+}
+
+body:is(.modo-jugador, .login-jugador) .hoja-sesion .sesion-imprimir-ejercicio {
+  border: 1px solid #d8f3df;
+}
+
+body:is(.modo-jugador, .login-jugador) .hoja-sesion .sesion-imprimir-dato {
+  color: #2b804b !important;
+}
+
+body:is(.modo-jugador, .login-jugador) .hoja-sesion .sesion-imprimir-material {
+  color: #354f3d !important;
+}
+
+body:is(.modo-jugador, .login-jugador) .hoja-sesion .sesion-imprimir-notas .lineas {
+  background: repeating-linear-gradient(to bottom, transparent 0 7mm, #caf2d6 7mm 7.3mm);
+}
+}
