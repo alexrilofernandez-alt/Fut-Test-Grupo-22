@@ -1172,3 +1172,25 @@ body:is(.modo-jugador, .login-jugador) .semana-acceso {
   border: 1px solid rgba(50, 171, 42, .45);
   background: rgba(50, 171, 42, .08);
 }
+
+body:is(.modo-jugador, .login-jugador) .planificador-explicacion {
+  border: 1px solid rgba(50, 171, 42, .45);
+  background: rgba(18, 57, 30, .5);
+}
+
+body:is(.modo-jugador, .login-jugador) .planificador-fila {
+  background: rgba(18, 57, 30, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) .pastilla-estado {
+  background: rgba(43, 170, 76, .18);
+}
+
+body:is(.modo-jugador, .login-jugador) .chip-test-plan {
+  background: rgba(43, 170, 76, .12);
+}
+
+body:is(.modo-jugador, .login-jugador) .tabla-posicion th,
+body:is(.modo-jugador, .login-jugador) .tabla-posicion td {
+  border-bottom: 1px solid rgba(68, 212, 91, .12);
+}

@@ -73,6 +73,65 @@ const ESQUEMA = {
   required: ['explicacion']
 };
 
+// ---------------------------------------------------------------------
+// Otras tareas de la IA (22/12/2026). En todas: datos sin nombres (J + dorsal),
+// español de España, frases claras y sin jerga. La app comprueba lo que vuelve.
+// ---------------------------------------------------------------------
+const S = (type: string, extra: Record<string, unknown> = {}) => ({ type, ...extra });
+const TEXTO = S('STRING');
+const ACCIONES: Record<string, { instrucciones: string; esquema: unknown; temperatura?: number }> = {
+  revisar_sesion: { instrucciones: INSTRUCCIONES, esquema: ESQUEMA },
+  explicar_test: {
+    instrucciones: `Eres preparador físico de fútbol. La app ha calculado qué test toca hacer y qué día (según cuándo se hicieron por última vez, el calendario de partidos y la carga).
+Explica en 2-4 frases claras por qué conviene hacerlos esos días y cómo organizarlos (orden de los test dentro de la sesión, calentamiento, descansos, de menos a más fatiga). En "notas", una frase práctica por grupo. No cambies las fechas. Español de España.`,
+    esquema: S('OBJECT', { properties: { explicacion: TEXTO, notas: S('ARRAY', { items: S('OBJECT', { properties: { grupo: TEXTO, texto: TEXTO }, required: ['grupo', 'texto'] }) }) }, required: ['explicacion'] })
+  },
+  readaptacion: {
+    instrucciones: `Eres readaptador de lesiones en fútbol. Con los datos de la lesión (zona, lado, tipo, mecanismo, días desde la lesión, si es recaída) propone una readaptación por fases (de 3 a 5 fases, de lo más suave a la vuelta al equipo), con el objetivo de cada fase, el criterio para pasar a la siguiente y 2-4 ejercicios por fase.
+Los ejercicios se eligen SIEMPRE de "catalogo" (nombre exacto). Pon series y repeticiones prudentes. Marca en "fase_actual" la fase que encaja con los días que lleva. Añade en "aviso" que el plan debe revisarlo el fisioterapeuta o el médico. Español de España, sin jerga.`,
+    esquema: S('OBJECT', { properties: {
+      explicacion: TEXTO, aviso: TEXTO, fase_actual: S('INTEGER'),
+      fases: S('ARRAY', { items: S('OBJECT', { properties: { fase: TEXTO, objetivo: TEXTO, criterio_paso: TEXTO,
+        ejercicios: S('ARRAY', { items: S('OBJECT', { properties: { nombre: TEXTO, series: S('INTEGER'), repeticiones: S('INTEGER'), nota: TEXTO }, required: ['nombre'] }) }) },
+        required: ['fase', 'ejercicios'] }) })
+    }, required: ['fases'] })
+  },
+  resumen_jugador: {
+    instrucciones: `Eres preparador físico de fútbol. Con los datos de los test de un jugador (comparados con su equipo y con su edad), su evolución, su plan y su carga, escribe:
+- "resumen": 3-4 frases para el cuerpo técnico (puntos fuertes, lo que más le falta, si mejora de verdad y qué hacer).
+- "para_el_jugador": 2-3 frases en positivo y motivadoras para el propio jugador, sin hablar de riesgo de lesión ni de otros jugadores.
+No inventes datos. Español de España.`,
+    esquema: S('OBJECT', { properties: { resumen: TEXTO, para_el_jugador: TEXTO }, required: ['resumen'] })
+  },
+  crear_ejercicio: {
+    instrucciones: `Eres entrenador de fútbol. Convierte la descripción del entrenador en un ejercicio para su repositorio: "tipo" (uno de: tecnico_tactica, fuerza, salto, sprint, cambio_direccion, resistencia), "nombre" corto (máx. 60 caracteres), "orientacion" (tecnica, tactica o mixta; solo técnica-táctica), "explicacion" (2-4 frases: organización, desarrollo y reglas), "material", 3-5 "etiquetas" en minúscula y, si es de técnica-táctica, "pizarra".
+La pizarra va en un campo de 100 × 64 (x de 0 a 100, y de 0 a 64). "campo": "libre" (se acerca a lo dibujado), "medio" o "completo". "elementos": cada uno con "t" y sus datos:
+- zona: x, y, w, h (rectángulo del espacio de juego)
+- jugador: x, y, eq ("a" azul, "b" naranja, "c" comodín, "p" portero), n (número 1-11)
+- balon, cono: x, y
+- porteria: x, y, rot (0 = mirando a la derecha, 180 = a la izquierda)
+- minip (miniportería): x, y, rot
+- pase, carrera, conduccion, tiro: x1, y1, x2, y2 (flechas, en el orden en que pasan)
+Coloca a los jugadores separados (al menos 6 unidades) y dentro de la zona; usa entre 6 y 30 elementos. Español de España.`,
+    esquema: S('OBJECT', { properties: {
+      tipo: TEXTO, nombre: TEXTO, orientacion: TEXTO, explicacion: TEXTO, material: TEXTO, etiquetas: S('ARRAY', { items: TEXTO }),
+      pizarra: S('OBJECT', { properties: { campo: TEXTO, elementos: S('ARRAY', { items: S('OBJECT', { properties: {
+        t: TEXTO, x: S('NUMBER'), y: S('NUMBER'), w: S('NUMBER'), h: S('NUMBER'), x1: S('NUMBER'), y1: S('NUMBER'), x2: S('NUMBER'), y2: S('NUMBER'),
+        eq: TEXTO, n: S('INTEGER'), rot: S('NUMBER') }, required: ['t'] }) }) } })
+    }, required: ['tipo', 'nombre', 'explicacion'] }), temperatura: 0.7
+  },
+  informe: {
+    instrucciones: `Eres preparador físico de fútbol y redactas el informe mensual del equipo para el cuerpo técnico, con los datos del mes (test, cargas, wellness, lesiones, sesiones y partidos). Jugadores como J + dorsal.
+Devuelve "resumen" (4-6 frases), "puntos_fuertes" y "a_mejorar" (3-5 frases cortas cada uno) y "recomendaciones" (3-5 acciones concretas para el mes que viene). No inventes datos. Español de España.`,
+    esquema: S('OBJECT', { properties: { resumen: TEXTO, puntos_fuertes: S('ARRAY', { items: TEXTO }), a_mejorar: S('ARRAY', { items: TEXTO }), recomendaciones: S('ARRAY', { items: TEXTO }) }, required: ['resumen'] })
+  },
+  pregunta: {
+    instrucciones: `Eres el asistente de datos de un equipo de fútbol. Responde a la pregunta del entrenador SOLO con los datos que te pasa la app (test, cargas, wellness, lesiones, sesiones). Jugadores como J + dorsal: úsalos tal cual.
+Si los datos no bastan, dilo. "respuesta": 1-4 frases claras. Si ayuda, añade una "tabla" pequeña (columnas y filas, máx. 10 filas). Español de España.`,
+    esquema: S('OBJECT', { properties: { respuesta: TEXTO, tabla: S('OBJECT', { properties: { columnas: S('ARRAY', { items: TEXTO }), filas: S('ARRAY', { items: S('ARRAY', { items: TEXTO }) }) } }) }, required: ['respuesta'] })
+  }
+};
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return responder({ error: 'metodo' }, 405);
@@ -84,14 +143,15 @@ Deno.serve(async (req) => {
   // «estado»: solo dice si la llave está puesta (no gasta usos de Gemini)
   if (cuerpo.accion === 'estado') return responder({ clave: !!llave });
   if (!llave) return responder({ error: 'sin_clave' }, 200);   // la app enseña la propuesta del motor sin IA
-  if (cuerpo.accion !== 'revisar_sesion') return responder({ error: 'accion' }, 400);
+  const accion = ACCIONES[cuerpo.accion ?? ''];
+  if (!accion) return responder({ error: 'accion' }, 400);
   const datos = JSON.stringify(cuerpo.datos ?? {});
-  if (datos.length > 30000) return responder({ error: 'demasiado_grande' }, 413);
+  if (datos.length > 40000) return responder({ error: 'demasiado_grande' }, 413);
 
   const base = {
-    systemInstruction: { parts: [{ text: INSTRUCCIONES }] },
-    contents: [{ role: 'user', parts: [{ text: 'Datos de la sesión (JSON):\n' + datos }] }],
-    generationConfig: { responseMimeType: 'application/json', responseSchema: ESQUEMA, temperature: 0.4, maxOutputTokens: 8192 }
+    systemInstruction: { parts: [{ text: accion.instrucciones }] },
+    contents: [{ role: 'user', parts: [{ text: 'Datos (JSON):\n' + datos }] }],
+    generationConfig: { responseMimeType: 'application/json', responseSchema: accion.esquema, temperature: accion.temperatura ?? 0.4, maxOutputTokens: 8192 }
   };
   // Pensar poco: así responde en pocos segundos. Si el modelo no admite esta opción, se quita.
   const conPocoPensar = { ...base, generationConfig: { ...base.generationConfig, thinkingConfig: { thinkingLevel: 'low' } } };

@@ -173,6 +173,8 @@ async function pintarVistaEquipo(caja) {
     caja.append(cab, tarjetaMapaCalor());
     return;
   }
+  // Cuándo hacer los test (ia.js): arriba del todo
+  if (typeof tarjetaPlanificador === 'function') caja.appendChild(tarjetaPlanificador());
   caja.appendChild(tarjetaSemaforo());
   const abrir = crear('button', 'tarjeta boton-abrir-mapa');
   abrir.type = 'button';
@@ -181,6 +183,8 @@ async function pintarVistaEquipo(caja) {
   abrir.append(icono('ti-table', 'abrir-mapa-icono'), textos, icono('ti-chevron-right', 'abrir-mapa-flecha'));
   abrir.addEventListener('click', () => { estado.test.mapaAbierto = true; pintarVistaTest(); window.scrollTo({ top: 0 }); });
   caja.appendChild(abrir);
+  const porPosicion = typeof tarjetaPorPosicion === 'function' ? tarjetaPorPosicion() : null;
+  if (porPosicion) caja.appendChild(porPosicion);
   const raros = tarjetaDatosRaros();
   if (raros) caja.appendChild(raros);
   caja.appendChild(tarjetaFuentes());

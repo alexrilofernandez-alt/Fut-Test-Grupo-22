@@ -588,23 +588,31 @@ function datosParaIA(ctx, prop, peticion) {
 }
 
 // Pide a la función «ia» que revise la propuesta. Devuelve { ok, motivo }
-async function revisarConIA(ctx, prop, peticion) {
+// Llamada genérica a la función «ia» de Supabase. Devuelve { ok, datos } o { ok: false, motivo }
+async function pedirIA(accion, datos, { sinIA = 'esta es la propuesta del motor' } = {}) {
   if (!db.functions?.invoke) return { ok: false, motivo: 'La IA no está disponible.' };
   if (usosIAHoy() >= LIMITE_IA_DIA) return { ok: false, motivo: `Has usado la IA ${LIMITE_IA_DIA} veces hoy (límite diario).` };
   let r;
   try {
-    // Como mucho 60 s esperando: si no, se queda la propuesta del motor
+    // Como mucho 60 s esperando
     const espera = new Promise((ok) => setTimeout(() => ok({ data: { error: 'lento' } }), 60000));
-    r = await Promise.race([db.functions.invoke('ia', { body: { accion: 'revisar_sesion', datos: datosParaIA(ctx, prop, peticion) } }), espera]);
+    r = await Promise.race([db.functions.invoke('ia', { body: { accion, datos } }), espera]);
   } catch { return { ok: false, motivo: 'La IA no responde.' }; }
   const d = r?.data;
   if (r?.error || !d) return { ok: false, motivo: 'La IA no responde.' };
   if (d.error === 'sin_clave') return { ok: false, motivo: 'Falta configurar la IA (la llave de Gemini en Supabase).' };
-  if (d.error === 'lento') return { ok: false, motivo: 'La IA ha tardado demasiado: esta es la propuesta del motor.' };
+  if (d.error === 'lento') return { ok: false, motivo: `La IA ha tardado demasiado: ${sinIA}.` };
   if (d.error === 'limite') return { ok: false, motivo: 'Gemini ha llegado a su límite gratuito; prueba más tarde.' };
-  if (d.error === 'gemini') return { ok: false, motivo: 'Gemini está saturado ahora mismo (le pasa a veces a Google): esta es la propuesta del motor. Prueba en un rato.' };
+  if (d.error === 'gemini') return { ok: false, motivo: `Gemini está saturado ahora mismo (le pasa a veces a Google): ${sinIA}. Prueba en un rato.` };
   if (d.error) return { ok: false, motivo: 'La IA no ha podido responder.' };
   contarUsoIA();
+  return { ok: true, datos: d };
+}
+
+async function revisarConIA(ctx, prop, peticion) {
+  const r = await pedirIA('revisar_sesion', datosParaIA(ctx, prop, peticion));
+  if (!r.ok) return r;
+  const d = r.datos;
 
   // De J7 a nombre
   const nombrePorCodigo = new Map([...ctx.codigo].map(([dni, c]) => [c, (ctx.jugadores.find((j) => j.dni === dni)?.nombre_apellidos ?? c).split(' ')[0]]));

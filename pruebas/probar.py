@@ -285,6 +285,15 @@ def proponer_la_semana(pg):
     creadas = len(pg.evaluate("window.GUARDADO.filter(g => g.tabla === 'sesion' && g.accion === 'insert')")) - antes
     assert creadas == pg.evaluate("sem.plan.filter(d => d.prop).length"), f'Debe crear una sesión por día ({creadas})'
 
+@prueba
+def planificador_de_test(pg):
+    abrir(pg)
+    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_selector('.planificador-fila', timeout=6000)
+    assert pg.locator('.planificador-fila').count() >= 1, 'Debe salir al menos un grupo de test'
+    boton = pg.locator('.planificador-fila button:has-text("Programar")').first
+    boton.click(); pg.wait_for_timeout(800)
+    assert pg.evaluate("window.GUARDADO.some(g => g.tabla === 'incluye_test')"), 'Programar debe guardar los test en incluye_test'
+
 def main():
     preparar_pagina()
     srv = servir()

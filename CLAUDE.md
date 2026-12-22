@@ -292,6 +292,16 @@ jugador en cada sesión.
     (`abrirDiaEnEditor()`) y «Guardar la semana» (crea las sesiones y sus `incluye_*`). Ojo: los nombres globales de
     `propuesta.js` no pueden repetir los de `app.js` (p. ej. `pintarSemana` ya existe: aquí es `pintarSemanaPropuesta`).
 
+- **`ia.js` (22/12/2026)**: funciones nuevas con IA (llaman a `pedirIA(accion, datos)` de `propuesta.js`; la función `ia`
+  de Supabase tiene `ACCIONES`: revisar_sesion, explicar_test, readaptacion, resumen_jugador, crear_ejercicio, informe y
+  pregunta). Todas funcionan sin IA (la app calcula; la IA explica o redacta) y sin nombres.
+  - **Cuándo hacer los test** (Test → Equipo, arriba): `GRUPOS_TEST` (saltos/velocidad/nórdico cada 28 días en MD-4/5;
+    resistencia cada 42 en MD-3/4; 1RM cada 56). `planDeTests()`: última vez de cada test, cuándo vence, si ya está
+    programado (`incluye_test` futuro) y el día recomendado (día de entreno o habitual, nunca MD-1 ni MD+1, cada grupo otro
+    día). «Programar» / «Otro día» (`programarTests()`: los añade a la sesión de ese día o crea «Test: …»). «¿Por qué esos
+    días?» = explicación de la IA (o automática).
+  - **Por posición** (Test → Equipo): media del último resultado por posición y del equipo; la mejor, en azul.
+
 ### Conexión a Supabase
 
 Proyecto de Supabase: **fut-test** (región París, `eu-west-3`, plan gratuito).
