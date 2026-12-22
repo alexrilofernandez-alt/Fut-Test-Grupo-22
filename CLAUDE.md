@@ -301,6 +301,12 @@ jugador en cada sesión.
     día). «Programar» / «Otro día» (`programarTests()`: los añade a la sesión de ese día o crea «Test: …»). «¿Por qué esos
     días?» = explicación de la IA (o automática).
   - **Por posición** (Test → Equipo): media del último resultado por posición y del equipo; la mejor, en azul.
+  - **Readaptación por fases** (Lesiones → tarjeta del lesionado → «Crear con IA», `#dialogo-readap-ia`): la app arma 4 fases
+    (`FASES_READAP`: proteger/activar → fuerza progresiva → fuerza alta y carrera → vuelta al equipo) con ejercicios del
+    catálogo de readaptación de esa zona (`zonasDeEjercicio()`), con criterio para pasar de fase, y marca la que toca por
+    los días de baja y el tipo (`DIAS_FASE`). La IA la ajusta a la lesión (solo ejercicios del catálogo; zona, tipo,
+    mecanismo y días, sin nombre). Siempre avisa de que la revise el fisio o el médico. «Mandar esta fase» sustituye lo
+    mandado en `se_prescribe` (lo ve el jugador).
 
 ### Conexión a Supabase
 

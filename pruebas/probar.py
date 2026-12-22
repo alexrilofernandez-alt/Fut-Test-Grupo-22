@@ -294,6 +294,16 @@ def planificador_de_test(pg):
     boton.click(); pg.wait_for_timeout(800)
     assert pg.evaluate("window.GUARDADO.some(g => g.tabla === 'incluye_test')"), 'Programar debe guardar los test en incluye_test'
 
+@prueba
+def readaptacion_por_fases(pg):
+    abrir(pg)
+    pg.click('#pestanas [data-pestana="lesiones"]'); pg.wait_for_timeout(1200)
+    if pg.locator('.acciones-lesion button:has-text("Crear con IA")').count() == 0:
+        assert False, "Debe haber un lesionado con el botón «Crear con IA»"
+    pg.locator('.acciones-lesion button:has-text("Crear con IA")').first.click(); pg.wait_for_selector('.readap-fase', timeout=6000)
+    assert pg.locator('.readap-fase').count() == 4, 'La readaptación debe tener 4 fases'
+    assert 'fisioterapeuta' in pg.inner_text('#readap-ia-contenido'), 'Debe avisar de que la revise el fisio o el médico'
+
 def main():
     preparar_pagina()
     srv = servir()

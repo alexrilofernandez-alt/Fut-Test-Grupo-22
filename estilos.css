@@ -3201,3 +3201,14 @@ body.con-guia { overflow: hidden; }
 .tabla-posicion th, .tabla-posicion td { padding: .35rem .5rem; text-align: right; border-bottom: 1px solid rgba(147, 197, 253, .12); white-space: nowrap; }
 .tabla-posicion th:first-child, .tabla-posicion td:first-child { text-align: left; }
 .tabla-posicion td.destacada { color: var(--celeste); font-weight: 700; }
+/* Readaptación por fases (ia.js) */
+#readap-ia-contenido { display: grid; gap: .7rem; }
+.readap-fase { padding: .7rem .8rem; border-radius: 12px; background: rgba(15, 30, 60, .45); border: 1px solid transparent; }
+.readap-fase.actual { border-color: rgba(74, 222, 128, .5); }
+.readap-fase-cabecera { display: flex; align-items: center; gap: .5rem; }
+.readap-fase p { margin: .25rem 0; }
+.readap-fase-ejercicios { margin: .4rem 0; padding-left: 1.1rem; }
+.readap-fase-ejercicios li { margin: .15rem 0; }
+.readap-criterio { font-size: .84rem; color: var(--texto-fuerte); display: flex; gap: .3rem; align-items: center; }
+.acciones-lesion { flex-wrap: wrap; }
+#dialogo-readap-ia { padding: 1.5rem; }
