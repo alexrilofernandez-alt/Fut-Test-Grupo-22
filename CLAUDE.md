@@ -259,10 +259,10 @@ jugador en cada sesión.
     activación corta (60 %), partido en 2 días (85 %), partido ayer → recuperación (70 %), A:C medio > 1,3 / > 1,5, wellness
     mal en ≥ 30 %; los lesionados no entran. Cada ejercicio dice «Para Pablo, Iago: …».
   - **Gemini (opcional)**: función de Supabase `ia` (`supabase/functions/ia/index.ts`, desplegada el 22/12/2026, exige
-    sesión iniciada). Lee el secreto `GEMINI_API_KEY` (Edge Functions → Secrets; opcional `GEMINI_MODEL`, por defecto
+    sesión iniciada). Lee el secreto `GEMINI_API_KEY` (Edge Functions → Secrets; también vale otro nombre con «gemini», como el actual «Api Gemini», o cualquier valor que empiece por «AIza»; opcional `GEMINI_MODEL`, por defecto
     `gemini-flash-latest`). Recibe la propuesta y datos **sin nombres** (J + dorsal), explica y puede cambiar hasta 3
     ejercicios **solo por candidatos del repositorio**; la app vuelve a poner la carga y las reglas. Sin llave o si falla:
-    «Explicación automática». Límite de 20 usos al día por navegador (`localStorage`). `accion: 'estado'` dice si hay llave.
+    «Explicación automática». La propuesta del motor sale al instante y la revisión de la IA llega después (Gemini piensa poco, `thinkingLevel: low`; como mucho 40 s en la función y 45 s en la app; si no, «La IA ha tardado demasiado»). Límite de 20 usos al día por navegador (`localStorage`). `accion: 'estado'` dice si hay llave.
   - No guarda nada: «Usar esta sesión» pasa los ejercicios al editor y se guarda con «Guardar». No cambia las tablas.
 
 ### Conexión a Supabase

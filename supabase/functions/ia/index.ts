@@ -26,6 +26,17 @@ const responder = (cuerpo: unknown, estado = 200) =>
 // Google lo retira, se prueba el de reserva. Se puede fijar con el secreto GEMINI_MODEL.
 const MODELOS = [Deno.env.get('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-3.5-flash', 'gemini-2.5-flash'].filter(Boolean) as string[];
 
+// La llave de Gemini: el secreto GEMINI_API_KEY o, si se guardó con otro nombre
+// (p. ej. «Api Gemini»), cualquier secreto cuyo valor sea una llave de Google (empieza por «AIza»).
+function buscarLlave(): string | undefined {
+  const directa = Deno.env.get('GEMINI_API_KEY');
+  if (directa) return directa.trim();
+  for (const [nombre, valor] of Object.entries(Deno.env.toObject())) {
+    if (/gemini/i.test(nombre) && valor) return valor.trim();
+  }
+  return Object.values(Deno.env.toObject()).find((v) => v?.trim().startsWith('AIza'))?.trim();
+}
+
 const INSTRUCCIONES = `Eres preparador físico de fútbol y ayudas a un entrenador a revisar la sesión que propone su app (Fut-Test).
 La app ya ha elegido los ejercicios con reglas a partir de los test, la carga (A:C), el wellness, las lesiones y el calendario.
 Tu trabajo:
@@ -67,7 +78,7 @@ Deno.serve(async (req) => {
   let cuerpo: { accion?: string; datos?: unknown };
   try { cuerpo = await req.json(); } catch { return responder({ error: 'json' }, 400); }
 
-  const llave = Deno.env.get('GEMINI_API_KEY');
+  const llave = buscarLlave();
   // «estado»: solo dice si la llave está puesta (no gasta usos de Gemini)
   if (cuerpo.accion === 'estado') return responder({ clave: !!llave });
   if (!llave) return responder({ error: 'sin_clave' }, 200);   // la app enseña la propuesta del motor sin IA
@@ -75,25 +86,55 @@ Deno.serve(async (req) => {
   const datos = JSON.stringify(cuerpo.datos ?? {});
   if (datos.length > 30000) return responder({ error: 'demasiado_grande' }, 413);
 
-  const peticion = {
+  const base = {
     systemInstruction: { parts: [{ text: INSTRUCCIONES }] },
     contents: [{ role: 'user', parts: [{ text: 'Datos de la sesión (JSON):\n' + datos }] }],
     generationConfig: { responseMimeType: 'application/json', responseSchema: ESQUEMA, temperature: 0.4, maxOutputTokens: 8192 }
   };
+  // Pensar poco: así responde en pocos segundos. Si el modelo no admite esta opción, se quita.
+  const conPocoPensar = { ...base, generationConfig: { ...base.generationConfig, thinkingConfig: { thinkingLevel: 'low' } } };
 
-  for (const modelo of MODELOS) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': llave },
-      body: JSON.stringify(peticion)
-    });
-    if (r.status === 404) continue;   // modelo retirado: se prueba el siguiente
-    if (r.status === 429) return responder({ error: 'limite' }, 200);
-    if (!r.ok) return responder({ error: 'gemini', estado: r.status }, 200);
-    const j = await r.json();
-    const texto = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('') ?? '';
-    try { return responder({ modelo, ...JSON.parse(texto) }); }
-    catch { return responder({ error: 'respuesta' }, 200); }
+  // Como mucho 40 s en total: si Google tarda más, la app enseña la propuesta del motor
+  const limite = Date.now() + 40000;
+  const llamar = async (modelo: string, cuerpoPeticion: unknown) => {
+    const resta = limite - Date.now();
+    if (resta < 3000) throw new Error('lento');
+    const control = new AbortController();
+    const reloj = setTimeout(() => control.abort(), resta);
+    const inicio = Date.now();
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
+        method: 'POST', signal: control.signal,
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': llave },
+        body: JSON.stringify(cuerpoPeticion)
+      });
+      console.log(`Gemini ${modelo}: ${r.status} en ${Date.now() - inicio} ms`);
+      return r;
+    } finally { clearTimeout(reloj); }
+  };
+
+  try {
+    for (const modelo of MODELOS) {
+      let r = await llamar(modelo, conPocoPensar);
+      if (r.status === 400) {
+        console.log('Gemini 400:', (await r.text()).slice(0, 300));
+        r = await llamar(modelo, base);
+      }
+      if (r.status === 404) continue;   // modelo retirado: se prueba el siguiente
+      if (r.status === 429) return responder({ error: 'limite' });
+      if (!r.ok) {
+        console.log('Gemini error:', r.status, (await r.text()).slice(0, 300));
+        return responder({ error: 'gemini', estado: r.status });
+      }
+      const j = await r.json();
+      const texto = j?.candidates?.[0]?.content?.parts?.filter((p: { thought?: boolean }) => !p.thought)
+        .map((p: { text?: string }) => p.text ?? '').join('') ?? '';
+      try { return responder({ modelo, ...JSON.parse(texto) }); }
+      catch { console.log('Respuesta no JSON:', texto.slice(0, 200)); return responder({ error: 'respuesta' }); }
+    }
+    return responder({ error: 'sin_modelo' });
+  } catch (e) {
+    console.log('Gemini sin respuesta a tiempo:', String(e));
+    return responder({ error: 'lento' });
   }
-  return responder({ error: 'sin_modelo' }, 200);
 });
