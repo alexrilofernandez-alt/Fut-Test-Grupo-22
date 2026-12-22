@@ -506,7 +506,7 @@ function datosParaIA(ctx, prop, peticion) {
   for (const tipo of Object.keys(TIPOS_TAREA)) {
     const nombres = [...(estado.catalogo[tipo] ?? [])].filter((n) => !prefDe(tipo, n).oculta);
     nombres.sort((a, b) => (ctx.necesidad.get(b)?.puntos ?? 0) - (ctx.necesidad.get(a)?.puntos ?? 0));
-    candidatos.push(...nombres.slice(0, tipo === 'tecnico_tactica' ? 40 : 15).map((n) => ({ tipo, nombre: n })));
+    candidatos.push(...nombres.slice(0, tipo === 'tecnico_tactica' ? 25 : 10).map((n) => ({ tipo, nombre: n })));
   }
   return {
     peticion_del_entrenador: peticion || null,
@@ -534,8 +534,8 @@ async function revisarConIA(ctx, prop, peticion) {
   if (usosIAHoy() >= LIMITE_IA_DIA) return { ok: false, motivo: `Has usado la IA ${LIMITE_IA_DIA} veces hoy (límite diario).` };
   let r;
   try {
-    // Como mucho 45 s esperando: si no, se queda la propuesta del motor
-    const espera = new Promise((ok) => setTimeout(() => ok({ data: { error: 'lento' } }), 45000));
+    // Como mucho 60 s esperando: si no, se queda la propuesta del motor
+    const espera = new Promise((ok) => setTimeout(() => ok({ data: { error: 'lento' } }), 60000));
     r = await Promise.race([db.functions.invoke('ia', { body: { accion: 'revisar_sesion', datos: datosParaIA(ctx, prop, peticion) } }), espera]);
   } catch { return { ok: false, motivo: 'La IA no responde.' }; }
   const d = r?.data;
@@ -543,6 +543,7 @@ async function revisarConIA(ctx, prop, peticion) {
   if (d.error === 'sin_clave') return { ok: false, motivo: 'Falta configurar la IA (la llave de Gemini en Supabase).' };
   if (d.error === 'lento') return { ok: false, motivo: 'La IA ha tardado demasiado: esta es la propuesta del motor.' };
   if (d.error === 'limite') return { ok: false, motivo: 'Gemini ha llegado a su límite gratuito; prueba más tarde.' };
+  if (d.error === 'gemini') return { ok: false, motivo: 'Gemini está saturado ahora mismo (le pasa a veces a Google): esta es la propuesta del motor. Prueba en un rato.' };
   if (d.error) return { ok: false, motivo: 'La IA no ha podido responder.' };
   contarUsoIA();
 
