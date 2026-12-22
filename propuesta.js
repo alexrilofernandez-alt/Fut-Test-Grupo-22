@@ -451,7 +451,7 @@ async function revisarConIA(ctx, prop, peticion) {
 }
 
 // ---------------------------------------------------------------------
-// 4. VENTANA «PROPONER SESIÓN»
+// 4. PANTALLA «PROPONER SESIÓN» (propia, como el repositorio; no una ventana encima)
 // ---------------------------------------------------------------------
 const pr = { objetivo: 'auto', duracion: 75, semilla: 0, ctx: null, prop: null };
 
@@ -468,7 +468,16 @@ function abrirPropuesta() {
   $('propuesta-proponer').hidden = false;
   mensaje('mensaje-propuesta', '');
   pintarOpcionesPropuesta();
-  $('dialogo-propuesta').showModal();
+  $('propuesta-sesion').textContent = $('titulo-dialogo-dia').textContent;
+  $('seccion-editor').hidden = true;
+  $('seccion-propuesta').hidden = false;
+  window.scrollTo({ top: 0 });
+}
+
+function cerrarPropuesta() {
+  $('seccion-propuesta').hidden = true;
+  $('seccion-editor').hidden = false;
+  window.scrollTo({ top: 0 });
 }
 
 function pintarOpcionesPropuesta() {
@@ -574,8 +583,10 @@ function pintarPropuesta() {
     h.append(icono(ic), document.createTextNode(' ' + nombreParte), crear('span', 'suave', ` · ${Math.round(tareas.reduce((a, t) => a + minutosEstimados(t), 0))}′`));
     bloque.appendChild(h);
     for (const t of tareas) {
-      const fila = crear('div', 'propuesta-ejercicio');
+      const fila = crear('div', 'propuesta-ejercicio ' + t.tipo);
       fila.dataset.ejercicio = t.nombre_tarea;
+      fila.appendChild(dibujoPropuesta(t.tipo, t.nombre_tarea));
+      const textos = crear('div', 'propuesta-textos');
       const linea = crear('div', 'propuesta-linea');
       linea.append(crear('span', 'punto ' + t.tipo), crear('strong', null, t.nombre_tarea), crear('span', 'suave', ' ' + datoCorto(t)));
       if (t._ia) linea.appendChild(crear('span', 'etiqueta-ia', 'IA'));
@@ -584,12 +595,37 @@ function pintarPropuesta() {
         const quien = [...t._para[1]].map(nombreCorto);
         porque = `Para ${quien.slice(0, 3).join(', ')}${quien.length > 3 ? ` y ${quien.length - 3} más` : ''}: ${minusculaInicial(t._para[0])}`;
       }
-      fila.append(linea, crear('p', 'propuesta-porque', porque));
+      textos.append(linea, crear('p', 'propuesta-porque', porque));
+      fila.appendChild(textos);
       bloque.appendChild(fila);
     }
     caja.appendChild(bloque);
   }
   if (!p.tareas.length) caja.appendChild(crear('p', 'vacio-mini', 'No hay ejercicios suficientes en el repositorio para esta propuesta.'));
+}
+
+// Dibujo del ejercicio (el mismo del repositorio): un toque, se ve la animación
+function dibujoPropuesta(tipo, nombre) {
+  const marco = crear('div', 'repo-dibujo propuesta-dibujo ' + tipo);
+  const quieto = () => {
+    marco.innerHTML = '';
+    const mini = miniaturaEjercicio(tipo, nombre);
+    marco.appendChild(mini ?? icono(ICONOS_TAREA[tipo]));
+    if (tieneAnimacion(tipo, nombre)) marco.appendChild(icono('ti-player-play-filled', 'repo-play'));
+  };
+  quieto();
+  if (tieneAnimacion(tipo, nombre)) {
+    marco.setAttribute('role', 'button');
+    marco.setAttribute('aria-label', 'Ver cómo se hace: ' + nombre);
+    marco.addEventListener('click', () => {
+      if (marco.classList.toggle('animando')) {
+        marco.innerHTML = '';
+        const anim = animacionEjercicio(tipo, nombre);
+        if (anim) marco.appendChild(anim); else quieto();
+      } else quieto();
+    });
+  }
+  return marco;
 }
 
 // «Sprint 10 m…» → «sprint 10 m…», pero «CMJ…» se queda igual
@@ -604,11 +640,12 @@ function usarPropuesta() {
   form.elements.duracion_min.value = p.duracion;
   ed.abierta = null;
   pintarTareasEditor();
-  $('dialogo-propuesta').close();
+  cerrarPropuesta();
   avisoFlotante(`Propuesta pasada al editor: revísala y pulsa «Guardar»`);
 }
 
 $('boton-proponer-sesion').addEventListener('click', abrirPropuesta);
+$('propuesta-volver').addEventListener('click', cerrarPropuesta);
 $('propuesta-proponer').addEventListener('click', calcularPropuesta);
 $('propuesta-otra').addEventListener('click', () => { pr.semilla++; calcularPropuesta(); });
 $('propuesta-usar').addEventListener('click', usarPropuesta);

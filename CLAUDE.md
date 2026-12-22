@@ -249,7 +249,7 @@ jugador en cada sesión.
     carreras que siguen a otra van después. Velocidad, cambio de dirección y resistencia usan la pizarra (ya no el
     muñeco corriendo); fuerza y salto siguen con el futbolista animado.
 
-- **Proponer sesión (22/12/2026, `propuesta.js`)**: botón «Proponer sesión» en el editor de una sesión nueva (junto a
+- **Proponer sesión (22/12/2026, `propuesta.js`)**: pantalla propia `#seccion-propuesta` (como el repositorio; cada ejercicio con su dibujo y, al tocarlo, la animación). Se abre con el botón «Proponer sesión» en el editor de una sesión nueva (junto a
   «Una sesión anterior»). Se elige objetivo (Según los test, Fuerza, Velocidad, Cambio de dirección, Resistencia, Técnica y
   táctica, Recuperación), duración (60/75/90) y, opcional, una petición en texto. Dos capas:
   - **Motor propio** (siempre funciona): suma puntos a los ejercicios de `recomendaciones(j)` de cada jugador disponible,

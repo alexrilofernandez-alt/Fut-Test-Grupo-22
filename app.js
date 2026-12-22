@@ -606,6 +606,7 @@ async function mostrarPestana(nombre) {
   $('seccion-sesion').hidden = nombre !== 'sesion';
   $('seccion-editor').hidden = true;
   $('seccion-repositorio').hidden = true;
+  $('seccion-propuesta').hidden = true;
   $('seccion-plantilla').hidden = nombre !== 'plantilla';
   $('seccion-test').hidden = nombre !== 'test';
   $('seccion-lesiones').hidden = nombre !== 'lesiones';
