@@ -264,6 +264,18 @@ jugador en cada sesión.
     ejercicios **solo por candidatos del repositorio**; la app vuelve a poner la carga y las reglas. Sin llave o si falla:
     «Explicación automática». La propuesta del motor sale al instante y la revisión de la IA llega después (Gemini piensa poco, `thinkingLevel: low`; como mucho 40 s en la función y 45 s en la app; si no, «La IA ha tardado demasiado»). Límite de 20 usos al día por navegador (`localStorage`). `accion: 'estado'` dice si hay llave.
   - No guarda nada: «Usar esta sesión» pasa los ejercicios al editor y se guarda con «Guardar». No cambia las tablas.
+  - **Sesiones de calidad (22/12/2026)**: `PLANTILLAS` en `propuesta.js`, una por día de la semana (periodización
+    táctica): fuerza/tensión (MD-4: activación, fuerza bilateral, unilateral, preventivo nórdico/Copenhague, salto y
+    juego reducido 4 × 3′ en espacio pequeño), resistencia (MD-3: FIFA 11+, posesión 3 × 5′ en espacio medio,
+    intermitente al 95 % VIFT y partido 2 × 9′ en espacio grande), velocidad (MD-2: aceleración, velocidad máxima con
+    descanso completo, cambio de dirección, finalización rápida y duelos cortos), cambio de dirección, técnico-táctica
+    (un tema de analítico → situación → partido), activación (MD-1, máx. 60′) y recuperación (MD+1, máx. 60′). Cada
+    bloque tiene `quiere`/`evita` (palabras del nombre o etiquetas; ¡cuidado con trozos de palabra, «lateral» está en
+    «unilateral»!), minutos y carga con consigna (`observaciones` en técnica-táctica). Tema táctico del día
+    (`TEMAS_TACTICOS`) o el que se pida. «Según los test» elige el día por el calendario (`objetivoDelDia()`). Lo que
+    necesitan los jugadores solo cuenta en la parte principal. Cada ejercicio tiene «Cambiar» y «Quitar»; lo quitado se
+    recuerda (`localStorage` `futtest-rechazos:<usuario>`) y se propone menos; también suman los favoritos y lo que el
+    equipo usa a menudo. Petición sin IA: «sin fuerza», «más balón»…
 
 ### Conexión a Supabase
 

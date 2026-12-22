@@ -228,6 +228,18 @@ def proponer_sesion_con_ia_solo_usa_el_repositorio(pg):
     cuerpo = pg.evaluate("JSON.stringify(window.GUARDADO.find(g => g.funcion === 'ia').cuerpo)")
     assert 'Pablo' not in cuerpo and 'Gómez' not in cuerpo, 'A la IA no le pueden llegar los nombres'
 
+@prueba
+def propuesta_cambiar_y_quitar_ejercicio(pg):
+    abrir(pg)
+    pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 3)), [], null)"); pg.wait_for_timeout(400)
+    pg.click('#boton-proponer-sesion')
+    pg.click('#propuesta-proponer'); pg.wait_for_selector('#propuesta-resultado:not([hidden])', timeout=6000)
+    antes = pg.locator('.propuesta-ejercicio').count()
+    nombre = pg.locator('.propuesta-ejercicio').first.get_attribute('data-ejercicio')
+    pg.locator('.propuesta-ejercicio').first.locator('button:has-text("Quitar")').click(); pg.wait_for_timeout(200)
+    assert pg.locator('.propuesta-ejercicio').count() == antes - 1, 'Quitar debe sacar el ejercicio de la propuesta'
+    assert pg.evaluate("(n) => (rechazos()[n] ?? 0) >= 1", nombre), 'La app debe recordar lo que se quita'
+
 def main():
     preparar_pagina()
     srv = servir()
