@@ -109,8 +109,7 @@ La pizarra va en un campo de 100 × 64 (x de 0 a 100, y de 0 a 64). "campo": "li
 - zona: x, y, w, h (rectángulo del espacio de juego)
 - jugador: x, y, eq ("a" azul, "b" naranja, "c" comodín, "p" portero), n (número 1-11)
 - balon, cono: x, y
-- porteria: x, y, rot (0 = mirando a la derecha, 180 = a la izquierda)
-- minip (miniportería): x, y, rot
+- porteria y minip (miniportería): x, y, rot (90 = portería en un lado izquierdo o derecho, con x cerca de 0 o de 100; 0 = arriba o abajo, con y cerca de 0 o de 64)
 - pase, carrera, conduccion, tiro: x1, y1, x2, y2 (flechas, en el orden en que pasan)
 Coloca a los jugadores separados (al menos 6 unidades) y dentro de la zona; usa entre 6 y 30 elementos. Español de España.`,
     esquema: S('OBJECT', { properties: {

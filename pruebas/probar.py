@@ -313,6 +313,22 @@ def resumen_del_jugador(pg):
         assert len(pg.inner_text('.resumen-jugador .resumen-texto')) > 20
     assert pg.evaluate("typeof resumenAutomatico === 'function'")
 
+@prueba
+def crear_ejercicio_con_ia(pg):
+    abrir(pg)
+    pg.evaluate("""window.RESPUESTA_IA = { tipo: 'tecnico_tactica', nombre: 'Rondo 5 vs 2 con salida a miniporterías', orientacion: 'tactica',
+      explicacion: 'Rondo en 15 × 15 m.', material: 'Conos, 2 miniporterías', etiquetas: ['rondo', 'transicion'],
+      pizarra: { campo: 'libre', elementos: [{ t: 'zona', x: 40, y: 20, w: 20, h: 20 }, { t: 'jugador', x: 42, y: 22, eq: 'a', n: 1 }, { t: 'jugador', x: 500, y: 30, eq: 'zz' }, { t: 'malo', x: 1, y: 1 }] } }""")
+    pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 3)), [], null)"); pg.wait_for_timeout(400)
+    pg.click('#boton-anadir-ejercicio'); pg.wait_for_timeout(500)
+    pg.click('#boton-crear-ia'); pg.fill('#crear-ia-frase', 'rondo 5 contra 2 que al robar salen a miniporterías')
+    pg.click('#crear-ia-generar'); pg.wait_for_selector('#crear-ia-guardar:not([hidden])', timeout=6000)
+    assert pg.locator('.crear-ia-pizarra svg').count() == 1, 'Debe dibujar la pizarra'
+    els = pg.evaluate("C.propuesta.esquema.elementos")
+    assert all(e['t'] != 'malo' for e in els) and all(0 <= e.get('x', 0) <= 100 for e in els), 'La pizarra se limpia (tipos válidos y dentro del campo)'
+    pg.click('#crear-ia-guardar'); pg.wait_for_timeout(500)
+    assert pg.evaluate("window.GUARDADO.some(g => g.tabla === 'tarea_tecnico_tactica' && g.accion === 'insert')"), 'Debe guardarse en el repositorio'
+
 def main():
     preparar_pagina()
     srv = servir()

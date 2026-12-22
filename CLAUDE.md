@@ -310,6 +310,10 @@ jugador en cada sesión.
   - **Resumen del jugador** (ficha → Resumen, arriba; `bloqueResumenJugador()`): párrafo automático (fuertes, débiles,
     mejoras reales y riesgo alto) o «Redactar con IA» (datos sin nombre); lo de la IA se guarda en el navegador
     (`futtest-resumen:<dni>:<última toma>`) y caduca con test nuevos. El PDF «Para él» añade la frase de ánimo para el jugador.
+  - **Crear ejercicio con IA** (Repositorio → «Crear con IA», `#dialogo-crear-ia`): se describe con palabras y la IA
+    devuelve tipo, nombre, explicación, material, etiquetas y, en técnica-táctica, la pizarra (`limpiarPizarra()`: solo
+    tipos conocidos, coordenadas dentro del campo, máx. 40 elementos). Se revisa y se guarda en `tarea_<tipo>` con
+    `creado_por`. Sin IA no se puede (queda «Crear» a mano).
 
 ### Conexión a Supabase
 
