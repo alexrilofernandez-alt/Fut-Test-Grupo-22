@@ -196,16 +196,18 @@ def proponer_sesion_sin_ia(pg):
     abrir(pg)
     pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 3)), [], null)"); pg.wait_for_timeout(400)
     pg.click('#boton-proponer-sesion'); pg.wait_for_timeout(200)
-    assert pg.is_visible('#dialogo-propuesta')
+    assert pg.is_visible('#seccion-propuesta') and not pg.is_visible('#seccion-editor'), 'Proponer debe ser una pantalla propia'
     pg.click('#propuesta-objetivos [data-objetivo="tecnico_tactica"]')
     pg.click('#propuesta-proponer'); pg.wait_for_selector('#propuesta-resultado:not([hidden])', timeout=6000)
     texto = pg.inner_text('#propuesta-resultado')
     assert 'explicación automática' in texto.lower() and 'Falta configurar la IA' in texto, 'Sin llave debe usar el motor propio y decirlo'
     assert pg.locator('.propuesta-ejercicio').count() >= 3, 'La propuesta debería tener varios ejercicios'
+    assert pg.locator('.propuesta-ejercicio .propuesta-dibujo').count() == pg.locator('.propuesta-ejercicio').count(), 'Cada ejercicio debe llevar su dibujo'
     assert pg.locator('.parte-calentamiento .propuesta-ejercicio').count() >= 1 and pg.locator('.parte-vuelta_calma .propuesta-ejercicio').count() == 1
     antes = len(pg.evaluate("window.GUARDADO.filter(g => g.tabla)"))
     pg.click('#propuesta-usar'); pg.wait_for_timeout(300)
     n = pg.evaluate("estado.editor.tareas.length")
+    assert pg.is_visible('#seccion-editor') and not pg.is_visible('#seccion-propuesta'), 'Al usarla se vuelve al editor'
     assert n >= 3 and not pg.evaluate("estado.editor.tareas.some(t => Object.keys(t).some(k => k.startsWith('_')))"), 'Las tareas deben pasar al editor sin datos internos'
     assert len(pg.evaluate("window.GUARDADO.filter(g => g.tabla)")) == antes, 'Proponer no debe guardar nada en la base de datos'
 

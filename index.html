@@ -339,6 +339,36 @@
         </div>
       </section>
 
+      <!-- ============ PROPONER SESIÓN (pantalla propia, propuesta.js) ============ -->
+      <section id="seccion-propuesta" class="seccion-propuesta" hidden>
+        <div class="titulo-seccion cabecera-editor">
+          <button type="button" class="icono-redondo" id="propuesta-volver" aria-label="Volver a la sesión" title="Volver a la sesión"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+          <div class="cabecera-editor-titulo">
+            <p class="antetitulo" id="propuesta-sesion"></p>
+            <h2><i class="ti ti-sparkles" aria-hidden="true"></i> Proponer sesión</h2>
+          </div>
+        </div>
+        <div id="propuesta-opciones" class="tarjeta propuesta-opciones">
+          <p class="suave propuesta-nota">Según los test, la carga, el wellness y el calendario.</p>
+          <h3 class="subtitulo-editor">Objetivo</h3>
+          <div class="propuesta-chips" id="propuesta-objetivos"></div>
+          <h3 class="subtitulo-editor">Duración</h3>
+          <div class="propuesta-chips" id="propuesta-duracion"></div>
+          <label><span><i class="ti ti-message" aria-hidden="true"></i> Pídele algo (opcional)</span>
+            <input type="text" id="propuesta-peticion" maxlength="300" placeholder="Ej.: vienen cansados, que sea con balón">
+          </label>
+          <p class="suave propuesta-nota">La petición la entiende la IA (Gemini). Los jugadores le llegan sin nombre. Nada se guarda hasta que pulses «Guardar» en el editor.</p>
+        </div>
+        <p class="suave propuesta-pensando" id="propuesta-pensando" hidden><i class="ti ti-loader-2 girar" aria-hidden="true"></i> Pensando la sesión…</p>
+        <div id="propuesta-resultado" class="propuesta-resultado" hidden></div>
+        <p class="mensaje" id="mensaje-propuesta"></p>
+        <div class="propuesta-acciones">
+          <button type="button" class="boton secundario" id="propuesta-otra" hidden><i class="ti ti-refresh" aria-hidden="true"></i> Otra propuesta</button>
+          <button type="button" class="boton" id="propuesta-proponer"><i class="ti ti-sparkles" aria-hidden="true"></i> Proponer</button>
+          <button type="button" class="boton" id="propuesta-usar" hidden><i class="ti ti-check" aria-hidden="true"></i> Usar esta sesión</button>
+        </div>
+      </section>
+
       <!-- ============ REPOSITORIO DE EJERCICIOS (pantalla propia, 21/12/2026) ============ -->
       <section id="seccion-repositorio" class="seccion-repositorio" hidden>
         <div class="titulo-seccion cabecera-editor">
@@ -786,37 +816,6 @@
         <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
       </div>
       <div id="jdia-contenido" class="detalle-dia"></div>
-    </div>
-  </dialog>
-
-  <!-- Proponer sesión (propuesta.js): motor propio + Gemini si está configurado -->
-  <dialog id="dialogo-propuesta" class="dialogo ancho">
-    <div class="dialogo-cabecera">
-      <div>
-        <p class="suave">Según los test, la carga, el wellness y el calendario</p>
-        <h2><i class="ti ti-sparkles" aria-hidden="true"></i> Proponer sesión</h2>
-      </div>
-      <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
-    </div>
-    <div id="propuesta-opciones" class="propuesta-opciones">
-      <h3 class="subtitulo-editor">Objetivo</h3>
-      <div class="propuesta-chips" id="propuesta-objetivos"></div>
-      <h3 class="subtitulo-editor">Duración</h3>
-      <div class="propuesta-chips" id="propuesta-duracion"></div>
-      <label><span><i class="ti ti-message" aria-hidden="true"></i> Pídele algo (opcional)</span>
-        <input type="text" id="propuesta-peticion" maxlength="300" placeholder="Ej.: vienen cansados, que sea con balón">
-      </label>
-      <p class="suave propuesta-nota">La petición la entiende la IA (Gemini). Los jugadores le llegan sin nombre. Nada se guarda hasta que pulses «Guardar» en el editor.</p>
-    </div>
-    <p class="suave propuesta-pensando" id="propuesta-pensando" hidden><i class="ti ti-loader-2 girar" aria-hidden="true"></i> Pensando la sesión…</p>
-    <div id="propuesta-resultado" class="propuesta-resultado" hidden></div>
-    <p class="mensaje" id="mensaje-propuesta"></p>
-    <div class="dialogo-acciones">
-      <span class="hueco"></span>
-      <button type="button" class="boton secundario" data-cerrar>Cerrar</button>
-      <button type="button" class="boton secundario" id="propuesta-otra" hidden><i class="ti ti-refresh" aria-hidden="true"></i> Otra propuesta</button>
-      <button type="button" class="boton" id="propuesta-proponer"><i class="ti ti-sparkles" aria-hidden="true"></i> Proponer</button>
-      <button type="button" class="boton" id="propuesta-usar" hidden><i class="ti ti-check" aria-hidden="true"></i> Usar esta sesión</button>
     </div>
   </dialog>
 

@@ -3148,7 +3148,15 @@ body.con-guia { overflow: hidden; }
 .propuesta-parte.parte-calentamiento h4 { color: #fdba74; }
 .propuesta-parte.parte-principal h4 { color: #93c5fd; }
 .propuesta-parte.parte-vuelta_calma h4 { color: #86efac; }
-.propuesta-ejercicio { padding: .45rem .6rem; border-radius: 10px; background: rgba(15, 30, 60, .45); margin-bottom: .35rem; }
+.propuesta-ejercicio { display: grid; grid-template-columns: 150px 1fr; gap: .75rem; align-items: center; padding: .5rem; border-radius: 12px; background: rgba(15, 30, 60, .45); margin-bottom: .45rem; }
+.propuesta-dibujo { position: relative; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; cursor: pointer; }
+.propuesta-dibujo svg { width: 100%; height: 100%; display: block; }
+.propuesta-textos { min-width: 0; }
 .propuesta-linea { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
-.propuesta-porque { margin: .2rem 0 0 1.1rem; font-size: .84rem; color: var(--texto-suave, #9fb3d1); }
+.propuesta-porque { margin: .25rem 0 0; font-size: .86rem; color: var(--texto-suave, #9fb3d1); }
+.propuesta-acciones { display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; margin: 1rem 0 2rem; }
+.seccion-propuesta { max-width: 900px; margin: 0 auto; }
+@media (max-width: 600px) { .propuesta-ejercicio { grid-template-columns: 110px 1fr; } }
 .etiqueta-ia { font-size: .68rem; font-weight: 700; padding: .05rem .35rem; border-radius: 6px; background: rgba(56, 189, 248, .2); color: var(--celeste); }
+.propuesta-dibujo.repo-dibujo { width: 100%; height: auto; }
+.propuesta-dibujo .mini-ejercicio, .propuesta-dibujo .anim-caja { width: 100%; height: 100%; max-width: none; border: 0; border-radius: 0; }
