@@ -3213,3 +3213,10 @@ body.con-guia { overflow: hidden; }
 .acciones-lesion { flex-wrap: wrap; }
 #dialogo-readap-ia { padding: 1.5rem; }
 .resumen-texto { margin: .3rem 0 .4rem; line-height: 1.5; }
+#dialogo-crear-ia { padding: 1.5rem; }
+#dialogo-crear-ia label { display: grid; gap: .3rem; margin-top: .6rem; }
+.crear-ia-resultado { display: grid; gap: .3rem; }
+.crear-ia-pizarra { border-radius: 12px; overflow: hidden; max-width: 520px; margin: .6rem auto 0; }
+.crear-ia-pizarra svg { width: 100%; display: block; }
+.repo-busqueda { display: flex; gap: .5rem; align-items: center; }
+.repo-busqueda .buscador { flex: 1; }
