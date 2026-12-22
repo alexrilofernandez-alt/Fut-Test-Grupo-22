@@ -411,11 +411,14 @@ async function revisarConIA(ctx, prop, peticion) {
   if (usosIAHoy() >= LIMITE_IA_DIA) return { ok: false, motivo: `Has usado la IA ${LIMITE_IA_DIA} veces hoy (límite diario).` };
   let r;
   try {
-    r = await db.functions.invoke('ia', { body: { accion: 'revisar_sesion', datos: datosParaIA(ctx, prop, peticion) } });
+    // Como mucho 45 s esperando: si no, se queda la propuesta del motor
+    const espera = new Promise((ok) => setTimeout(() => ok({ data: { error: 'lento' } }), 45000));
+    r = await Promise.race([db.functions.invoke('ia', { body: { accion: 'revisar_sesion', datos: datosParaIA(ctx, prop, peticion) } }), espera]);
   } catch { return { ok: false, motivo: 'La IA no responde.' }; }
   const d = r?.data;
   if (r?.error || !d) return { ok: false, motivo: 'La IA no responde.' };
   if (d.error === 'sin_clave') return { ok: false, motivo: 'Falta configurar la IA (la llave de Gemini en Supabase).' };
+  if (d.error === 'lento') return { ok: false, motivo: 'La IA ha tardado demasiado: esta es la propuesta del motor.' };
   if (d.error === 'limite') return { ok: false, motivo: 'Gemini ha llegado a su límite gratuito; prueba más tarde.' };
   if (d.error) return { ok: false, motivo: 'La IA no ha podido responder.' };
   contarUsoIA();
@@ -512,11 +515,17 @@ async function calcularPropuesta() {
   $('propuesta-pensando').hidden = false;
   try {
     pr.ctx = await contextoPropuesta(ed.fecha, ed.paraQuien === 'elegir' ? ed.elegidos : null);
-    pr.prop = proponerSesion(pr.ctx, { objetivo: pr.objetivo, duracion: pr.duracion, semilla: pr.semilla });
-    const peticion = $('propuesta-peticion').value.trim();
-    const ia = await revisarConIA(pr.ctx, pr.prop, peticion);
-    pr.prop.motivoSinIA = ia.ok ? null : ia.motivo;
+    const prop = proponerSesion(pr.ctx, { objetivo: pr.objetivo, duracion: pr.duracion, semilla: pr.semilla });
+    pr.prop = prop;
+    // Primero sale la propuesta del motor (al instante) y luego la revisión de la IA
+    prop.iaPensando = true;
+    $('propuesta-pensando').hidden = true;
     pintarPropuesta();
+    const peticion = $('propuesta-peticion').value.trim();
+    const ia = await revisarConIA(pr.ctx, prop, peticion);
+    prop.iaPensando = false;
+    prop.motivoSinIA = ia.ok ? null : ia.motivo;
+    if (pr.prop === prop) pintarPropuesta();
   } catch (error) {
     mensaje('mensaje-propuesta', explicarError(error));
   } finally {
@@ -562,6 +571,11 @@ function pintarPropuesta() {
   const sello = crear('span', 'propuesta-sello');
   sello.append(icono(p.conIA ? 'ti-sparkles' : 'ti-settings-automation'), document.createTextNode(p.conIA ? ' Explicado por IA' : ' Explicación automática'));
   exp.append(sello, crear('p', null, p.explicacion));
+  if (p.iaPensando) {
+    const nota = crear('p', 'suave propuesta-sin-ia');
+    nota.append(icono('ti-loader-2 girar'), document.createTextNode(' La IA está revisando la propuesta (unos segundos)…'));
+    exp.appendChild(nota);
+  }
   if (p.motivoSinIA) exp.appendChild(crear('p', 'suave propuesta-sin-ia', p.motivoSinIA));
   if (p.conIA && p.cambiosIA) exp.appendChild(crear('p', 'suave', `La IA ha cambiado ${p.cambiosIA} ${p.cambiosIA === 1 ? 'ejercicio' : 'ejercicios'} por tu petición.`));
   caja.appendChild(exp);
