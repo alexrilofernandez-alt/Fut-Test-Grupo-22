@@ -270,7 +270,12 @@ function pintarLesionados() {
     bAlta.prepend(icono('ti-circle-check'));
     bAlta.type = 'button';
     bAlta.addEventListener('click', () => darAlta(l));
-    acciones.append(bReadap, bAlta);
+    // Readaptación por fases creada por la app / IA (ia.js)
+    const bIA = crear('button', 'boton secundario', ' Crear con IA');
+    bIA.prepend(icono('ti-sparkles'));
+    bIA.type = 'button';
+    bIA.addEventListener('click', () => abrirReadaptacionIA(l));
+    acciones.append(bReadap, bIA, bAlta);
 
     t.append(cuerpo, info, baja, readap, acciones);
     caja.appendChild(t);

@@ -249,3 +249,140 @@ function tarjetaPorPosicion() {
   t.appendChild(envoltorio);
   return t;
 }
+
+// ---------------------------------------------------------------------
+// 3. READAPTACIÓN POR FASES (Lesiones → «Crear con IA»)
+// ---------------------------------------------------------------------
+// La app arma 4 fases con los ejercicios de readaptación de esa zona (de menos a más
+// carga) y marca la fase que toca por los días de baja; si hay IA, Gemini la ajusta
+// a la lesión concreta, pero solo con ejercicios del catálogo. Siempre con el aviso
+// de que la revise el fisioterapeuta o el médico. «Mandar esta fase» la guarda en se_prescribe.
+const FASES_READAP = [
+  { fase: 'Fase 1 · Proteger y activar', objetivo: 'Calmar el dolor y mantener la zona activa sin cargarla.', criterio_paso: 'Sin dolor al caminar y en los isométricos.',
+    busca: /isometric|alfabeto|movilidad|bicicleta|puente de gluteo|plancha|dead bug|bird/, series: 3, repeticiones: 8 },
+  { fase: 'Fase 2 · Fuerza progresiva', objetivo: 'Recuperar la fuerza de la zona con ejercicios controlados.', criterio_paso: 'Fuerza parecida a la otra pierna y sin dolor al día siguiente.',
+    busca: /puente|excentric|elevacion|goma|copenhagen|abduccion|isometric|sentado/, series: 3, repeticiones: 10 },
+  { fase: 'Fase 3 · Fuerza alta y carrera', objetivo: 'Cargar como en el fútbol y volver a correr.', criterio_paso: 'Correr al 90 % y cambiar de dirección sin molestias.',
+    busca: /rumano|bulgara|step|carrera|desplazamientos|equilibrio|elevacion de talones a una|copenhagen/, series: 3, repeticiones: 8 },
+  { fase: 'Fase 4 · Vuelta al equipo', objetivo: 'Gestos del fútbol a máxima intensidad y vuelta progresiva al grupo.', criterio_paso: 'Entrenar completo con el grupo 2-3 sesiones sin molestias (alta).',
+    busca: /nordico|comba|rondos|carrera|desplazamientos|equilibrio/, series: 3, repeticiones: 6 }
+];
+// Días orientativos en los que se pasa a cada fase, por tipo de lesión
+const DIAS_FASE = { muscular: [0, 4, 11, 19], tendinosa: [0, 7, 18, 30], ligamentosa: [0, 6, 16, 28], articular: [0, 6, 16, 28], osea: [0, 21, 42, 60], contusion: [0, 2, 5, 9], otra: [0, 5, 12, 20] };
+const R = { l: null, plan: null };
+
+function planReadaptacionApp(l, catalogo) {
+  const zona = normalizarZona(l.zona_corporal);
+  const deLaZona = (nombre) => (zonasDeEjercicio(nombre) ?? []).some((z) => normalizarZona(z) === zona);
+  const sirve = (nombre) => {
+    const zonas = zonasDeEjercicio(nombre);
+    return zonas == null || zonas.length === 0 || deLaZona(nombre);
+  };
+  const usados = new Set();
+  const fases = FASES_READAP.map((f, i) => {
+    const candidatos = catalogo.filter((c) => f.busca.test(normalizar(c.nombre_tarea)) && sirve(c.nombre_tarea) && !usados.has(c.nombre_tarea));
+    // Primero los específicos de la zona, después los generales
+    candidatos.sort((a, b) => (deLaZona(b.nombre_tarea) ? 1 : 0) - (deLaZona(a.nombre_tarea) ? 1 : 0));
+    const elegidos = candidatos.slice(0, i === 0 ? 3 : 4);
+    elegidos.forEach((c) => usados.add(c.nombre_tarea));
+    return { fase: f.fase, objetivo: f.objetivo, criterio_paso: f.criterio_paso,
+      ejercicios: elegidos.map((c) => ({ nombre: c.nombre_tarea, series: f.series, repeticiones: f.repeticiones })) };
+  });
+  const dias = diasDesde(l.fecha_lesion);
+  const limites = DIAS_FASE[l.tipo] ?? DIAS_FASE.otra;
+  let actual = 1;
+  limites.forEach((d, i) => { if (dias >= d) actual = i + 1; });
+  return { fases, fase_actual: actual, explicacion: `Plan en 4 fases para ${l.zona_corporal.toLowerCase()}: se pasa de una a otra cuando se cumple el criterio, no solo por los días. Lleva ${dias} ${dias === 1 ? 'día' : 'días'} de baja, así que lo normal es estar en la fase ${actual}.` };
+}
+
+async function abrirReadaptacionIA(l) {
+  R.l = l; R.plan = null;
+  $('readap-ia-jugador').textContent = `${l.jugador.nombre_apellidos} · ${l.zona_corporal}${l.lado && l.lado !== 'bilateral' ? ' ' + l.lado : ''} · ${diasDesde(l.fecha_lesion)} días`;
+  mensaje('mensaje-readap-ia', '');
+  const caja = $('readap-ia-contenido');
+  caja.innerHTML = '';
+  caja.append(icono('ti-loader-2 girar'), document.createTextNode(' Preparando la readaptación…'));
+  $('dialogo-readap-ia').showModal();
+  await prepararCatalogoReadaptacion();
+  const { data: catalogo, error } = await db.from('tarea_readaptacion').select('nombre_tarea, explicacion, material').order('nombre_tarea');
+  if (error) { caja.innerHTML = ''; return mensaje('mensaje-readap-ia', explicarError(error)); }
+  R.catalogo = catalogo;
+  // 1) La de la app, al momento
+  R.plan = { ...planReadaptacionApp(l, catalogo), conIA: false, pensando: true };
+  pintarReadapIA();
+  // 2) La IA la ajusta (sin nombre del jugador)
+  const r = await pedirIA('readaptacion', {
+    lesion: { zona: l.zona_corporal, lado: l.lado, tipo: l.tipo, mecanismo: l.mecanismo, contexto: l.contexto, dias_de_baja: diasDesde(l.fecha_lesion), recaida: !!l.recaida },
+    catalogo: catalogo.map((c) => ({ nombre: c.nombre_tarea, zonas: zonasDeEjercicio(c.nombre_tarea) ?? [] }))
+  }, { sinIA: 'te dejo la readaptación de la app' });
+  if (R.l !== l) return;
+  if (r.ok && Array.isArray(r.datos.fases)) {
+    const nombres = new Set(catalogo.map((c) => c.nombre_tarea));
+    const fases = r.datos.fases.map((f) => ({ ...f, ejercicios: (f.ejercicios ?? []).filter((e) => nombres.has(e.nombre)).slice(0, 5)
+      .map((e) => ({ ...e, series: Math.min(5, Math.max(1, e.series ?? 3)), repeticiones: Math.min(30, Math.max(1, e.repeticiones ?? 10)) })) }))
+      .filter((f) => f.ejercicios.length);
+    if (fases.length >= 2) {
+      R.plan = { fases, fase_actual: Math.min(fases.length, Math.max(1, r.datos.fase_actual ?? 1)), explicacion: r.datos.explicacion ?? '', aviso: r.datos.aviso, conIA: true };
+    } else R.plan = { ...R.plan, pensando: false, motivo: 'La IA no ha devuelto ejercicios del catálogo: te dejo la de la app.' };
+  } else R.plan = { ...R.plan, pensando: false, motivo: r.motivo };
+  pintarReadapIA();
+}
+
+function pintarReadapIA() {
+  const p = R.plan;
+  const caja = $('readap-ia-contenido');
+  caja.innerHTML = '';
+  const exp = crear('div', 'propuesta-explicacion' + (p.conIA ? ' con-ia' : ''));
+  const sello = crear('span', 'propuesta-sello');
+  sello.append(icono(p.conIA ? 'ti-sparkles' : 'ti-settings-automation'), document.createTextNode(p.conIA ? ' Hecha con IA' : ' Hecha por la app'));
+  exp.append(sello, crear('p', null, p.explicacion));
+  if (p.pensando) { const n = crear('p', 'suave'); n.append(icono('ti-loader-2 girar'), document.createTextNode(' La IA la está ajustando a esta lesión…')); exp.appendChild(n); }
+  if (p.motivo) exp.appendChild(crear('p', 'suave', p.motivo));
+  caja.appendChild(exp);
+  const aviso = crear('p', 'propuesta-aviso medio');
+  aviso.append(icono('ti-stethoscope'), document.createTextNode(' ' + (p.aviso || 'Es una propuesta: la readaptación la tiene que revisar y decidir el fisioterapeuta o el médico.')));
+  caja.appendChild(aviso);
+  p.fases.forEach((f, i) => {
+    const t = crear('section', 'readap-fase' + (i + 1 === p.fase_actual ? ' actual' : ''));
+    const cab = crear('div', 'readap-fase-cabecera');
+    cab.appendChild(crear('strong', null, f.fase));
+    if (i + 1 === p.fase_actual) cab.appendChild(crear('span', 'pastilla-estado ok', 'Toca ahora'));
+    t.appendChild(cab);
+    if (f.objetivo) t.appendChild(crear('p', 'suave', f.objetivo));
+    const ul = crear('ul', 'readap-fase-ejercicios');
+    for (const e of f.ejercicios) {
+      const li = crear('li');
+      li.append(crear('span', null, e.nombre), crear('span', 'suave', ` ${e.series}×${e.repeticiones}`));
+      if (e.nota) li.appendChild(crear('span', 'suave readap-nota', ' · ' + e.nota));
+      ul.appendChild(li);
+    }
+    t.appendChild(ul);
+    if (f.criterio_paso) { const c = crear('p', 'readap-criterio'); c.append(icono('ti-flag'), document.createTextNode(' Pasa de fase cuando: ' + f.criterio_paso)); t.appendChild(c); }
+    const mandar = crear('button', i + 1 === p.fase_actual ? 'boton' : 'boton secundario', ' Mandar esta fase');
+    mandar.type = 'button'; mandar.prepend(icono('ti-send'));
+    mandar.addEventListener('click', () => mandarFase(f, mandar));
+    t.appendChild(mandar);
+    caja.appendChild(t);
+  });
+}
+
+// Sustituye los ejercicios mandados por los de esa fase (los ve el jugador)
+async function mandarFase(f, boton) {
+  const l = R.l;
+  const ok = await confirmar({ titulo: 'Mandar ' + f.fase.split('·')[0].trim().toLowerCase(), texto: `Se cambian los ejercicios de readaptación de ${l.jugador.nombre_apellidos.split(' ')[0]} por los ${f.ejercicios.length} de esta fase (los verá en su app).`, boton: 'Mandar', icono: 'ti-send', peligro: false });
+  if (!ok) return;
+  boton.disabled = true;
+  try {
+    const { error: e1 } = await db.from('se_prescribe').delete().eq('id_lesion', l.id);
+    if (e1) throw e1;
+    const { error: e2 } = await db.from('se_prescribe').insert(f.ejercicios.map((e) => ({ id_lesion: l.id, nombre_tarea: e.nombre, series: e.series, repeticiones: e.repeticiones, visible_jugador: true })));
+    if (e2) throw e2;
+    l.se_prescribe = f.ejercicios.map((e) => ({ nombre_tarea: e.nombre, series: e.series, repeticiones: e.repeticiones, visible_jugador: true }));
+    $('dialogo-readap-ia').close();
+    avisoFlotante('Readaptación mandada');
+    if (estado.pestana === 'lesiones') pintarLesionados();
+  } catch (error) {
+    mensaje('mensaje-readap-ia', explicarError(error));
+    boton.disabled = false;
+  }
+}

@@ -1194,3 +1194,7 @@ body:is(.modo-jugador, .login-jugador) .tabla-posicion th,
 body:is(.modo-jugador, .login-jugador) .tabla-posicion td {
   border-bottom: 1px solid rgba(68, 212, 91, .12);
 }
+
+body:is(.modo-jugador, .login-jugador) .readap-fase {
+  background: rgba(18, 57, 30, .45);
+}
