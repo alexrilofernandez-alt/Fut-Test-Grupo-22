@@ -276,6 +276,15 @@ jugador en cada sesión.
     necesitan los jugadores solo cuenta en la parte principal. Cada ejercicio tiene «Cambiar» y «Quitar»; lo quitado se
     recuerda (`localStorage` `futtest-rechazos:<usuario>`) y se propone menos; también suman los favoritos y lo que el
     equipo usa a menudo. Petición sin IA: «sin fuerza», «más balón»…
+  - **Varios objetivos (22/12/2026)**: los chips de objetivo se pueden marcar a la vez (p. ej. Fuerza + Velocidad, Técnica y
+    táctica + Saltos; «Según los test» y «Recuperación» van solos). `combinarPlantillas()` junta los bloques clave
+    (`nucleo: 1, 2…` = prioridad) de cada plantilla en orden de fatiga (`ORDEN_FATIGA`: velocidad → cambio de dirección →
+    saltos → fuerza → táctica → resistencia), 2 por objetivo (1 si son 3 o más), y cierra con el juego (`juego: true`).
+    Plantilla nueva «Saltos» (vertical, horizontal, reactivos, a una pierna). Si sobra tiempo se añaden tareas con balón
+    (no se estiran los juegos más de un 30 %).
+  - **Retocar con una frase**: cuadro «Pide un cambio» bajo la explicación (`retocarPropuesta()`). Con IA, Gemini puede
+    cambiar, quitar o añadir hasta 4 ejercicios (siempre del repositorio); sin IA, `retoqueLocal()` entiende «quita la
+    fuerza», «más finalización», «añade un rondo», «más corta»…
 
 ### Conexión a Supabase
 

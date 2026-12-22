@@ -22,6 +22,7 @@ const OBJETIVOS_PROPUESTA = [
   ['fuerza', 'Fuerza', 'ti-barbell'],
   ['velocidad', 'Velocidad', 'ti-bolt'],
   ['cambio_direccion', 'Cambio de dirección', 'ti-arrows-shuffle'],
+  ['salto', 'Saltos', 'ti-jump-rope'],
   ['resistencia', 'Resistencia', 'ti-heartbeat'],
   ['tecnico_tactica', 'Técnica y táctica', 'ti-ball-football'],
   ['recuperacion', 'Recuperación', 'ti-leaf']
@@ -31,7 +32,7 @@ NOMBRE_OBJETIVO.activacion = 'Activación prepartido';
 
 // Qué tipos de tarea trabajan cada objetivo
 const TIPOS_OBJETIVO = {
-  fuerza: ['fuerza', 'salto'], velocidad: ['sprint'], cambio_direccion: ['cambio_direccion'],
+  fuerza: ['fuerza'], salto: ['salto'], velocidad: ['sprint'], cambio_direccion: ['cambio_direccion'],
   resistencia: ['resistencia'], tecnico_tactica: ['tecnico_tactica']
 };
 const LIMITE_IA_DIA = 20;   // usos de Gemini al día en este navegador
@@ -162,7 +163,7 @@ const TEMAS_TACTICOS = {
 // Temas que encajan con cada día (el primero manda si no hay petición)
 const TEMAS_DIA = {
   fuerza: ['presion', 'transicion', 'finalizacion'], resistencia: ['posesion', 'transicion', 'salida'],
-  velocidad: ['transicion', 'finalizacion'], cambio_direccion: ['presion', 'finalizacion'],
+  velocidad: ['transicion', 'finalizacion'], cambio_direccion: ['presion', 'finalizacion'], salto: ['transicion', 'presion'],
   tecnico_tactica: ['posesion', 'salida', 'defensa', 'transicion', 'presion'], activacion: ['finalizacion', 'posesion'],
   recuperacion: ['posesion']
 };
@@ -174,11 +175,11 @@ const PLANTILLAS = {
     bloques: [
       { parte: 'calentamiento', tipo: 'fuerza', quiere: ['activacion', 'prevencion', 'gluteo', 'abduccion', 'aductor'], evita: ['nordico', 'copenhague'], carga: { series: 2, repeticiones: 12, prescripcion_intensidad: 'Activación, sin fatiga' }, porque: 'Activar glúteo y cadera' },
       { parte: 'calentamiento', tipo: 'tecnico_tactica', quiere: ['rondo'], min: 10, carga: { series: 2, observaciones: '2 × 4′, 1′ de pausa · el que pierde el balón defiende' }, porque: 'Rondo para entrar en calor con balón' },
-      { parte: 'principal', tipo: 'fuerza', quiere: ['sentadilla', 'hip thrust', 'peso muerto', 'prensa', 'bilateral'], evita: ['pica', 'tecnica', 'isometric', 'una pierna', 'goblet'], carga: { series: 4, repeticiones: 5, prescripcion_intensidad: '80 % 1RM · RIR 2 · 2′ de pausa' }, porque: 'Fuerza máxima de piernas' },
-      { parte: 'principal', tipo: 'fuerza', quiere: ['bulgara', 'zancada', 'step', 'unilateral', 'una pierna'], evita: ['zancada lateral', 'equilibrio', 'pases', 'isometric', 'peso muerto', 'rumano'], carga: { series: 3, repeticiones: 6, prescripcion_intensidad: '6 por pierna · RIR 2' }, porque: 'Fuerza de una pierna para frenar y girar' },
-      { parte: 'principal', tipo: 'fuerza', quiere: ['nordico', 'copenhague'], evita: ['curl', 'corto'], carga: { series: 3, repeticiones: 5, prescripcion_intensidad: 'Bajada lenta (4 s)' }, porque: 'Prevención de isquios y aductores' },
-      { parte: 'principal', tipo: 'salto', quiere: ['cajon', 'cmj', 'contramovimiento', 'vallas', 'drop', 'horizontal'], evita: ['comba', 'pogo', 'skipping'], carga: { series: 3, repeticiones: 5 }, porque: 'Pasar la fuerza a potencia (salto tras la fuerza)' },
-      { parte: 'principal', tipo: 'tecnico_tactica', ssg: true, quiere: ['3 vs 3', '4 vs 4', '2 vs 2', 'juego reducido', 'porterias'], evita: ['rondo', '11 vs', '10 vs', '9 vs', '8 vs'], min: 18,
+      { parte: 'principal', nucleo: 1, tipo: 'fuerza', quiere: ['sentadilla', 'hip thrust', 'peso muerto', 'prensa', 'bilateral'], evita: ['pica', 'tecnica', 'isometric', 'una pierna', 'goblet'], carga: { series: 4, repeticiones: 5, prescripcion_intensidad: '80 % 1RM · RIR 2 · 2′ de pausa' }, porque: 'Fuerza máxima de piernas' },
+      { parte: 'principal', nucleo: 3, tipo: 'fuerza', quiere: ['bulgara', 'zancada', 'step', 'unilateral', 'una pierna'], evita: ['zancada lateral', 'equilibrio', 'pases', 'isometric', 'peso muerto', 'rumano'], carga: { series: 3, repeticiones: 6, prescripcion_intensidad: '6 por pierna · RIR 2' }, porque: 'Fuerza de una pierna para frenar y girar' },
+      { parte: 'principal', nucleo: 2, tipo: 'fuerza', quiere: ['nordico', 'copenhague'], evita: ['curl', 'corto'], carga: { series: 3, repeticiones: 5, prescripcion_intensidad: 'Bajada lenta (4 s)' }, porque: 'Prevención de isquios y aductores' },
+      { parte: 'principal', nucleo: 4, tipo: 'salto', quiere: ['cajon', 'cmj', 'contramovimiento', 'vallas', 'drop', 'horizontal'], evita: ['comba', 'pogo', 'skipping'], carga: { series: 3, repeticiones: 5 }, porque: 'Pasar la fuerza a potencia (salto tras la fuerza)' },
+      { parte: 'principal', juego: true, tipo: 'tecnico_tactica', ssg: true, quiere: ['3 vs 3', '4 vs 4', '2 vs 2', 'juego reducido', 'porterias'], evita: ['rondo', '11 vs', '10 vs', '9 vs', '8 vs'], min: 18,
         carga: { series: 4, observaciones: SSG('4 × 3′, 2′ de pausa', 'espacio pequeño (≈ 30 × 20 m)', 'máximo 2 toques, reposición rápida del balón') }, porque: 'Juego reducido: aceleraciones, frenadas y duelos' },
       { parte: 'vuelta_calma', tipo: 'resistencia', quiere: ['regenerativ'], min: 8, carga: { prescripcion_intensidad: '60-70 % FCmáx + estiramientos suaves' }, porque: 'Bajar pulsaciones' }
     ]
@@ -190,8 +191,8 @@ const PLANTILLAS = {
       { parte: 'calentamiento', tipo: 'tecnico_tactica', quiere: ['rueda de pases', 'pase', 'calentamiento'], evita: ['rondo'], min: 8, carga: { series: 1, observaciones: 'Ritmo creciente · pase tenso al pie bueno del compañero' }, porque: 'Pase y control con movilidad' },
       { parte: 'principal', tipo: 'tecnico_tactica', tema: true, quiere: ['posesion', 'juego de posicion', 'conservar', 'comodin'], evita: ['rondo', '1 vs 1', '2 vs 2'], min: 18,
         carga: { series: 3, observaciones: SSG('3 × 5′, 1′30″ de pausa', 'espacio medio (≈ 40 × 30 m)', '10 pases seguidos = punto') }, porque: 'Posesión en espacio medio: mucho volumen con balón' },
-      { parte: 'principal', tipo: 'resistencia', quiere: ['15-15', '30-30', 'intermitente', '10-20'], evita: ['regenerativ', 'continua'], min: 12, carga: { prescripcion_intensidad: '2 × 6′ de 15″-15″ al 95 % VIFT · 3′ de pausa' }, porque: 'Intermitente para repetir esfuerzos (con los metros de su VIFT)' },
-      { parte: 'principal', tipo: 'tecnico_tactica', tema: true, quiere: ['partido', 'transicion', 'ataque contra defensa', '7 vs 7', '8 vs 8', '6 vs 6'], evita: ['rondo', '1 vs 1', '2 vs 2'], min: 20,
+      { parte: 'principal', nucleo: 1, tipo: 'resistencia', quiere: ['15-15', '30-30', 'intermitente', '10-20'], evita: ['regenerativ', 'continua'], min: 12, carga: { prescripcion_intensidad: '2 × 6′ de 15″-15″ al 95 % VIFT · 3′ de pausa' }, porque: 'Intermitente para repetir esfuerzos (con los metros de su VIFT)' },
+      { parte: 'principal', juego: true, tipo: 'tecnico_tactica', tema: true, quiere: ['partido', 'transicion', 'ataque contra defensa', '7 vs 7', '8 vs 8', '6 vs 6'], evita: ['rondo', '1 vs 1', '2 vs 2'], min: 20,
         carga: { series: 2, observaciones: SSG('2 × 9′, 2′ de pausa', 'espacio grande (≈ 60 × 45 m)', 'gol en los 8″ tras robo vale doble') }, porque: 'Partido condicionado en espacio grande: duración y transiciones' },
       { parte: 'vuelta_calma', tipo: 'resistencia', quiere: ['regenerativ'], min: 7, carga: { prescripcion_intensidad: '60-70 % FCmáx + estiramientos suaves' }, porque: 'Bajar pulsaciones' }
     ]
@@ -201,10 +202,10 @@ const PLANTILLAS = {
     bloques: [
       { parte: 'calentamiento', tipo: 'salto', quiere: ['skipping', 'tobillo', 'pogo', 'comba'], carga: { series: 2, repeticiones: 15 }, porque: 'Técnica de carrera y tobillos reactivos' },
       { parte: 'calentamiento', tipo: 'tecnico_tactica', quiere: ['rondo'], min: 8, carga: { series: 2, observaciones: '2 × 3′ · uno o dos toques' }, porque: 'Rondo corto para activar' },
-      { parte: 'principal', tipo: 'sprint', quiere: ['aceleracion', 'salida', '10 m', '5 m', 'trineo'], evita: ['lanzado', 'repetido', 'rsa', 'cuesta abajo'], carga: { repeticiones: 6, distancia_m: 15, descanso_seg: 90 }, porque: 'Aceleración (primeros 10-15 m)' },
-      { parte: 'principal', tipo: 'sprint', quiere: ['lanzado', 'maxima', '30 m', 'velocidad maxima'], evita: ['repetido', 'rsa'], carga: { repeticiones: 4, distancia_m: 30, descanso_seg: 150 }, porque: 'Velocidad máxima con descanso completo' },
-      { parte: 'principal', tipo: 'cambio_direccion', quiere: ['reactiv', '505', 'agilidad', 'senal', 'espejo'], carga: { repeticiones: 6, descanso_seg: 60 }, porque: 'Cambio de dirección y reacción' },
-      { parte: 'principal', tipo: 'tecnico_tactica', tema: true, quiere: ['finalizacion', 'tiro', 'centro', 'contraataque', 'transicion'], evita: ['rondo', 'posesion'], min: 15,
+      { parte: 'principal', nucleo: 1, tipo: 'sprint', quiere: ['aceleracion', 'salida', '10 m', '5 m', 'trineo'], evita: ['lanzado', 'repetido', 'rsa', 'cuesta abajo'], carga: { repeticiones: 6, distancia_m: 15, descanso_seg: 90 }, porque: 'Aceleración (primeros 10-15 m)' },
+      { parte: 'principal', nucleo: 2, tipo: 'sprint', quiere: ['lanzado', 'maxima', '30 m', 'velocidad maxima'], evita: ['repetido', 'rsa'], carga: { repeticiones: 4, distancia_m: 30, descanso_seg: 150 }, porque: 'Velocidad máxima con descanso completo' },
+      { parte: 'principal', nucleo: 3, tipo: 'cambio_direccion', quiere: ['reactiv', '505', 'agilidad', 'senal', 'espejo'], carga: { repeticiones: 6, descanso_seg: 60 }, porque: 'Cambio de dirección y reacción' },
+      { parte: 'principal', juego: true, tipo: 'tecnico_tactica', tema: true, quiere: ['finalizacion', 'tiro', 'centro', 'contraataque', 'transicion'], evita: ['rondo', 'posesion'], min: 15,
         carga: { series: 3, observaciones: '3 series · acción rápida y remate en menos de 6″ · descanso completo entre repeticiones' }, porque: 'Velocidad con balón hasta el remate' },
       { parte: 'principal', tipo: 'tecnico_tactica', ssg: true, opcional: true, quiere: ['1 vs 1', '2 vs 2', '3 vs 3', 'duelo'], evita: ['rondo', 'posesion'], min: 8,
         carga: { series: 4, observaciones: SSG('4 × 1′, 2′ de pausa', 'espacio pequeño (≈ 20 × 15 m)', 'a máxima intensidad') }, porque: 'Duelos cortos a máxima intensidad' },
@@ -216,11 +217,25 @@ const PLANTILLAS = {
     bloques: [
       { parte: 'calentamiento', tipo: 'fuerza', quiere: ['activacion', 'abduccion', 'aductor', 'gluteo medio'], carga: { series: 2, repeticiones: 12, prescripcion_intensidad: 'Activación, sin fatiga' }, porque: 'Activar cadera para los apoyos' },
       { parte: 'calentamiento', tipo: 'tecnico_tactica', quiere: ['rondo', 'conduccion'], min: 8, carga: { series: 2 }, porque: 'Balón y cambios de ritmo' },
-      { parte: 'principal', tipo: 'cambio_direccion', quiere: ['505', 'zigzag', 't-test', 'giro'], evita: ['reactiv'], carga: { repeticiones: 6, descanso_seg: 60 }, porque: 'Técnica de frenada y giro' },
-      { parte: 'principal', tipo: 'cambio_direccion', quiere: ['reactiv', 'senal', 'espejo', 'agilidad'], carga: { repeticiones: 6, descanso_seg: 60 }, porque: 'Cambio de dirección reaccionando (como en el partido)' },
-      { parte: 'principal', tipo: 'fuerza', quiere: ['bulgara', 'zancada', 'copenhague', 'lateral', 'unilateral'], carga: { series: 3, repeticiones: 6, prescripcion_intensidad: '6 por pierna · RIR 2' }, porque: 'Fuerza de una pierna y aductores para los giros' },
+      { parte: 'principal', nucleo: 1, tipo: 'cambio_direccion', quiere: ['505', 'zigzag', 't-test', 'giro'], evita: ['reactiv'], carga: { repeticiones: 6, descanso_seg: 60 }, porque: 'Técnica de frenada y giro' },
+      { parte: 'principal', nucleo: 2, tipo: 'cambio_direccion', quiere: ['reactiv', 'senal', 'espejo', 'agilidad'], carga: { repeticiones: 6, descanso_seg: 60 }, porque: 'Cambio de dirección reaccionando (como en el partido)' },
+      { parte: 'principal', nucleo: 3, tipo: 'fuerza', quiere: ['bulgara', 'zancada', 'copenhague', 'lateral', 'unilateral'], carga: { series: 3, repeticiones: 6, prescripcion_intensidad: '6 por pierna · RIR 2' }, porque: 'Fuerza de una pierna y aductores para los giros' },
       { parte: 'principal', tipo: 'tecnico_tactica', quiere: ['1 vs 1', 'regate', 'duelo', '2 vs 2'], min: 12, carga: { series: 4, observaciones: SSG('4 × 2′, 1′30″ de pausa', 'carril de 15 × 10 m') }, porque: 'Duelos para usar los cambios de dirección' },
-      { parte: 'principal', tipo: 'tecnico_tactica', ssg: true, tema: true, quiere: ['4 vs 4', '5 vs 5', 'juego reducido', 'porterias'], evita: ['rondo'], min: 14, carga: { series: 3, observaciones: SSG('3 × 4′, 2′ de pausa', 'espacio pequeño (≈ 35 × 25 m)') }, porque: 'Juego reducido' },
+      { parte: 'principal', juego: true, tipo: 'tecnico_tactica', ssg: true, tema: true, quiere: ['4 vs 4', '5 vs 5', 'juego reducido', 'porterias'], evita: ['rondo'], min: 14, carga: { series: 3, observaciones: SSG('3 × 4′, 2′ de pausa', 'espacio pequeño (≈ 35 × 25 m)') }, porque: 'Juego reducido' },
+      { parte: 'vuelta_calma', tipo: 'resistencia', quiere: ['regenerativ'], min: 6, carga: { prescripcion_intensidad: '60-70 % FCmáx + estiramientos suaves' }, porque: 'Bajar pulsaciones' }
+    ]
+  },
+  salto: {
+    idea: 'Día de saltos (pliometría): pocos saltos y de calidad, buen aterrizaje y descanso completo entre series.',
+    bloques: [
+      { parte: 'calentamiento', tipo: 'salto', quiere: ['pogo', 'tobillo', 'comba', 'skipping'], carga: { series: 2, repeticiones: 15 }, porque: 'Tobillos y pies reactivos' },
+      { parte: 'calentamiento', tipo: 'tecnico_tactica', quiere: ['rondo'], min: 8, carga: { series: 2, observaciones: '2 × 3′ · uno o dos toques' }, porque: 'Rondo para activar' },
+      { parte: 'principal', nucleo: 1, tipo: 'salto', quiere: ['cmj', 'contramovimiento', 'cajon', 'vertical'], evita: ['comba', 'pogo', 'una pierna', 'unipodal'], carga: { series: 4, repeticiones: 5 }, porque: 'Salto vertical máximo' },
+      { parte: 'principal', nucleo: 2, tipo: 'salto', quiere: ['horizontal', 'longitud', 'triple', 'zancada', 'bound'], evita: ['comba', 'pogo'], carga: { series: 3, repeticiones: 5 }, porque: 'Salto horizontal (empuje hacia delante, como en el sprint)' },
+      { parte: 'principal', nucleo: 3, tipo: 'salto', quiere: ['drop', 'reactiv', 'rebote', 'vallas'], evita: ['comba'], carga: { series: 3, repeticiones: 5 }, porque: 'Saltos reactivos: poco tiempo en el suelo' },
+      { parte: 'principal', nucleo: 4, tipo: 'salto', quiere: ['una pierna', 'unipodal', 'lateral'], carga: { series: 3, repeticiones: 4 }, porque: 'Saltos a una pierna (control y prevención)' },
+      { parte: 'principal', juego: true, tipo: 'tecnico_tactica', ssg: true, tema: true, quiere: ['juego aereo', 'cabeceo', '3 vs 3', '4 vs 4', 'juego reducido'], evita: ['rondo'], min: 16,
+        carga: { series: 4, observaciones: SSG('4 × 3′, 2′ de pausa', 'espacio pequeño (≈ 30 × 20 m)', 'gol de cabeza vale doble') }, porque: 'Juego reducido con duelos y saltos' },
       { parte: 'vuelta_calma', tipo: 'resistencia', quiere: ['regenerativ'], min: 6, carga: { prescripcion_intensidad: '60-70 % FCmáx + estiramientos suaves' }, porque: 'Bajar pulsaciones' }
     ]
   },
@@ -230,8 +245,8 @@ const PLANTILLAS = {
       { parte: 'calentamiento', tipo: 'tecnico_tactica', quiere: ['rondo'], min: 10, carga: { series: 2, observaciones: '2 × 4′ · máximo 2 toques' }, porque: 'Rondo de entrada' },
       { parte: 'calentamiento', tipo: 'fuerza', quiere: ['activacion', 'prevencion', 'gluteo', 'abduccion'], evita: ['nordico'], carga: { series: 2, repeticiones: 10, prescripcion_intensidad: 'Activación, sin fatiga' }, porque: 'Activación y prevención' },
       { parte: 'principal', tipo: 'tecnico_tactica', tema: true, quiere: ['rueda', 'pase', 'tecnica', 'oleada', 'combinacion'], evita: ['rondo', 'partido'], min: 12, carga: { series: 1, observaciones: 'Tarea analítica del tema · ritmo alto y corrección de detalles' }, porque: 'Paso 1 · el gesto del tema sin oposición' },
-      { parte: 'principal', tipo: 'tecnico_tactica', tema: true, quiere: ['vs', 'superioridad', 'comodin'], evita: ['rondo', 'partido', '11 vs'], min: 16, carga: { series: 3, observaciones: SSG('3 × 4′, 1′30″ de pausa', 'espacio medio') }, porque: 'Paso 2 · el tema con oposición, en superioridad' },
-      { parte: 'principal', tipo: 'tecnico_tactica', tema: true, quiere: ['partido', '7 vs 7', '8 vs 8', 'ataque contra defensa', 'condicionado'], evita: ['rondo'], min: 20, carga: { series: 2, observaciones: SSG('2 × 9′, 2′ de pausa', 'campo grande', 'punto extra si sale lo trabajado') }, porque: 'Paso 3 · el tema dentro del partido' },
+      { parte: 'principal', nucleo: 1, tipo: 'tecnico_tactica', tema: true, quiere: ['vs', 'superioridad', 'comodin'], evita: ['rondo', 'partido', '11 vs'], min: 16, carga: { series: 3, observaciones: SSG('3 × 4′, 1′30″ de pausa', 'espacio medio') }, porque: 'Paso 2 · el tema con oposición, en superioridad' },
+      { parte: 'principal', nucleo: 1, tipo: 'tecnico_tactica', tema: true, quiere: ['partido', '7 vs 7', '8 vs 8', 'ataque contra defensa', 'condicionado'], evita: ['rondo'], min: 20, carga: { series: 2, observaciones: SSG('2 × 9′, 2′ de pausa', 'campo grande', 'punto extra si sale lo trabajado') }, porque: 'Paso 3 · el tema dentro del partido' },
       { parte: 'vuelta_calma', tipo: 'resistencia', quiere: ['regenerativ'], min: 7, carga: { prescripcion_intensidad: '60-70 % FCmáx + estiramientos suaves' }, porque: 'Bajar pulsaciones' }
     ]
   },
@@ -260,6 +275,32 @@ const PLANTILLAS = {
     ]
   }
 };
+
+// Varios objetivos a la vez (p. ej. fuerza + velocidad o táctica + saltos): se juntan los
+// bloques clave de cada plantilla en orden de fatiga (primero lo rápido y explosivo, después
+// la fuerza, luego la táctica y al final la resistencia) y se cierra con un juego con balón.
+const ORDEN_FATIGA = ['velocidad', 'cambio_direccion', 'salto', 'fuerza', 'tecnico_tactica', 'resistencia'];
+function combinarPlantillas(objs) {
+  const ord = [...objs].sort((a, b) => ORDEN_FATIGA.indexOf(a) - ORDEN_FATIGA.indexOf(b));
+  const limite = ord.length >= 3 ? 1 : 2;   // bloques clave de cada objetivo
+  const bloques = [...PLANTILLAS[ord[0]].bloques.filter((b) => b.parte === 'calentamiento')];
+  for (const o of ord) {
+    const lim = o === 'tecnico_tactica' ? 2 : limite;
+    bloques.push(...PLANTILLAS[o].bloques.filter((b) => b.parte === 'principal' && b.nucleo && b.nucleo <= lim)
+      .sort((a, b) => a.nucleo - b.nucleo).slice(0, lim).map((b) => ({ ...b })));
+  }
+  if (!ord.includes('tecnico_tactica')) {
+    const conJuego = [...ord].reverse().find((o) => PLANTILLAS[o].bloques.some((b) => b.juego));
+    const juego = PLANTILLAS[conJuego ?? 'fuerza'].bloques.find((b) => b.juego);
+    if (juego) bloques.push({ ...juego });
+  }
+  bloques.push({ ...PLANTILLAS[ord[ord.length - 1]].bloques.find((b) => b.parte === 'vuelta_calma') });
+  const nombres = ord.map((o) => NOMBRE_OBJETIVO[o].toLowerCase());
+  return {
+    idea: `Sesión combinada de ${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}. Va en orden de fatiga: primero lo rápido y explosivo, sin cansancio, después la fuerza y al final lo más largo; se cierra con un juego con balón.`,
+    bloques, orden: ord
+  };
+}
 
 // Número pseudoaleatorio fijo para una semilla (así «Otra propuesta» cambia y
 // la misma semilla da siempre lo mismo, lo que también ayuda en las pruebas)
@@ -356,7 +397,9 @@ function anadir(prop, tipo, nombre, parte, porque, ctx, carga = null) {
 // Objetivo del día según el calendario (periodización táctica) o la necesidad
 function objetivoDelDia(ctx, objetivo, semilla) {
   const md = ctx.diasAlPartido, mdMas = ctx.diasDesdePartido;
+  if (Array.isArray(objetivo)) objetivo = objetivo.length === 0 ? 'auto' : objetivo.length === 1 ? objetivo[0] : objetivo;
   if (md === 0 || md === 1) return objetivo === 'recuperacion' ? objetivo : 'activacion';
+  if (Array.isArray(objetivo)) return objetivo;
   if (objetivo !== 'auto') return objetivo;
   if (mdMas === 1 || (mdMas === 2 && md != null && md >= 5)) return 'recuperacion';
   const porCalendario = md === 2 ? 'velocidad' : md === 3 ? 'resistencia' : md === 4 || md === 5 ? 'fuerza' : null;
@@ -397,9 +440,14 @@ function proponerSesion(ctx, { objetivo = 'auto', duracion = 75, semilla = 0, pe
   if (!ctx.hayTest) prop.avisos.push({ nivel: 'info', texto: 'No hay test de estos jugadores: la propuesta sigue la plantilla del día, sin ajustar a nadie.' });
 
   // --- Objetivo y plantilla ---
-  const obj = objetivoDelDia(ctx, objetivo, semilla);
+  const elegido = objetivoDelDia(ctx, objetivo, semilla);
+  const combinada = Array.isArray(elegido);
+  const plantilla = combinada ? combinarPlantillas(elegido) : PLANTILLAS[elegido] ?? PLANTILLAS.tecnico_tactica;
+  const obj = combinada ? (elegido.includes('tecnico_tactica') ? 'tecnico_tactica' : plantilla.orden[0]) : elegido;
   prop.objetivo = obj;
-  const plantilla = PLANTILLAS[obj] ?? PLANTILLAS.tecnico_tactica;
+  prop.objetivos = combinada ? plantilla.orden : [obj];
+  prop.nombreObjetivo = prop.objetivos.map((o) => NOMBRE_OBJETIVO[o]).join(' + ');
+  if (Array.isArray(objetivo) && objetivo.length > 1 && !combinada) prop.avisos.push({ nivel: 'medio', texto: 'Por la cercanía del partido se propone una activación en vez de lo que marcaste.' });
   prop.idea = plantilla.idea;
   const D = Math.max(40, Math.min(plantilla.duracionMax ?? 120, duracion));
   prop.duracion = D;
@@ -427,7 +475,18 @@ function proponerSesion(ctx, { objetivo = 'auto', duracion = 75, semilla = 0, pe
   total = bloques.reduce((a, b) => a + minutosBloque(b), 0);
   const ajustables = bloques.filter((b) => b.min && b.parte === 'principal' && b.tipo === 'tecnico_tactica');
   const sumaAjustable = ajustables.reduce((a, b) => a + b.min, 0);
-  const escala = sumaAjustable ? Math.max(0.5, Math.min(1.8, (sumaAjustable + (D - total)) / sumaAjustable)) : 1;
+  const escala = sumaAjustable ? Math.max(0.5, Math.min(1.3, (sumaAjustable + (D - total)) / sumaAjustable)) : 1;
+  // Si aun así sobra tiempo, se añade otra tarea con balón (no se estiran los juegos de más)
+  let sobra = D - (total + sumaAjustable * (escala - 1));
+  const iCalma = bloques.findIndex((b) => b.parte === 'vuelta_calma');
+  for (let k = 0; sobra >= 10 && k < 2; k++) {
+    const min = Math.min(20, Math.round(sobra));
+    const extra = { parte: 'principal', tipo: 'tecnico_tactica', tema: true, min,
+      quiere: k === 0 ? ['finalizacion', 'tiro', 'remate', 'centro'] : ['posesion', 'juego de posicion', 'rondo'], evita: ['calentamiento'],
+      carga: { series: 2, observaciones: `2 × ${Math.round(min / 2 - 1)}′, 1′ de pausa · tema del día` }, porque: k === 0 ? 'Más balón: llegar al remate' : 'Más balón: conservar y circular' };
+    bloques.splice(iCalma < 0 ? bloques.length : iCalma + k, 0, extra);
+    sobra -= min;
+  }
 
   for (const b of bloques) {
     // Lo que necesitan los jugadores solo cuenta en la parte principal de los días de trabajo físico
@@ -470,7 +529,7 @@ function proponerSesion(ctx, { objetivo = 'auto', duracion = 75, semilla = 0, pe
 
 // Frase preparada (cuando no hay IA)
 function explicacionAutomatica(ctx, prop) {
-  let txt = prop.idea ?? `Sesión de ${NOMBRE_OBJETIVO[prop.objetivo].toLowerCase()}.`;
+  let txt = prop.idea ?? `Sesión de ${prop.nombreObjetivo.toLowerCase()}.`;
   if (prop.objetivo === 'activacion') txt += ' El partido está muy cerca.';
   else if (prop.objetivo === 'recuperacion' && ctx.diasDesdePartido === 1) txt += ' Ayer hubo partido.';
   const jugadores = new Set(prop.tareas.filter((t) => t._para).flatMap((t) => [...t._para[1]]));
@@ -510,7 +569,7 @@ function datosParaIA(ctx, prop, peticion) {
   }
   return {
     peticion_del_entrenador: peticion || null,
-    objetivo: NOMBRE_OBJETIVO[prop.objetivo],
+    objetivo: prop.nombreObjetivo,
     idea_del_dia: prop.idea,
     tema_tactico: TEMAS_TACTICOS[prop.tema]?.nombre ?? null,
     duracion_min: prop.duracion,
@@ -551,19 +610,27 @@ async function revisarConIA(ctx, prop, peticion) {
   const nombrePorCodigo = new Map([...ctx.codigo].map(([dni, c]) => [c, (ctx.jugadores.find((j) => j.dni === dni)?.nombre_apellidos ?? c).split(' ')[0]]));
   const traducir = (txt) => String(txt ?? '').replace(/\bJ\d+\+*/g, (c) => nombrePorCodigo.get(c) ?? c);
 
-  // Cambios: solo ejercicios que existen, sin repetir, como mucho 3
+  // Cambios: solo ejercicios que existen, sin repetir, como mucho 4 (cambiar, quitar o añadir)
   let hechos = 0;
-  for (const c of (d.cambios ?? []).slice(0, 3)) {
-    const i = prop.tareas.findIndex((t) => t.nombre_tarea === c.quitar);
+  for (const c of (d.cambios ?? []).slice(0, 4)) {
+    const i = c.quitar ? prop.tareas.findIndex((t) => t.nombre_tarea === c.quitar) : -1;
+    if (c.quitar && !c.poner) { if (i >= 0) { prop.tareas.splice(i, 1); hechos++; } continue; }
     const tipo = Object.keys(TIPOS_TAREA).includes(c.tipo) ? c.tipo : tipoDeEjercicio(c.poner);
-    if (i < 0 || !tipo || !estado.catalogo[tipo]?.has(c.poner) || prop.tareas.some((t) => t.nombre_tarea === c.poner)) continue;
-    const vieja = prop.tareas[i];
-    let nueva = { tipo, nombre_tarea: c.poner, parte: vieja.parte, ...valoresPorDefecto(tipo, c.poner, vieja.parte) };
-    nueva = ajustarCarga(nueva, vieja.parte === 'principal' ? prop.factor : 1);   // las reglas de seguridad, otra vez
-    if (vieja.tiempo_min && nueva.tiempo_min) nueva.tiempo_min = vieja.tiempo_min;
+    if (!tipo || !estado.catalogo[tipo]?.has(c.poner) || prop.tareas.some((t) => t.nombre_tarea === c.poner)) continue;
+    if (c.quitar && i < 0) continue;
+    const vieja = i >= 0 ? prop.tareas[i] : null;
+    const parte = vieja?.parte ?? (PARTES_SESION.some(([k]) => k === c.parte) ? c.parte : 'principal');
+    let nueva = { tipo, nombre_tarea: c.poner, parte, ...valoresPorDefecto(tipo, c.poner, parte) };
+    nueva = ajustarCarga(nueva, parte === 'principal' ? prop.factor : 1);   // las reglas de seguridad, otra vez
+    if (vieja?.tiempo_min && nueva.tiempo_min) nueva.tiempo_min = vieja.tiempo_min;
     nueva._porque = traducir(c.motivo) || 'Cambio pedido a la IA';
     nueva._ia = true;
-    prop.tareas[i] = nueva;
+    if (vieja) prop.tareas[i] = nueva;
+    else {
+      // Se añade al final de su parte
+      const ultima = prop.tareas.map((t) => t.parte).lastIndexOf(parte);
+      prop.tareas.splice(ultima < 0 ? prop.tareas.length : ultima + 1, 0, nueva);
+    }
     hechos++;
   }
   for (const p of d.porque ?? []) {
@@ -580,7 +647,7 @@ async function revisarConIA(ctx, prop, peticion) {
 // ---------------------------------------------------------------------
 // 4. PANTALLA «PROPONER SESIÓN» (propia, como el repositorio; no una ventana encima)
 // ---------------------------------------------------------------------
-const pr = { objetivo: 'auto', duracion: 75, semilla: 0, ctx: null, prop: null };
+const pr = { objetivos: new Set(['auto']), duracion: 75, semilla: 0, ctx: null, prop: null };
 
 function abrirPropuesta() {
   pr.semilla = 0;
@@ -611,12 +678,23 @@ function pintarOpcionesPropuesta() {
   const caja = $('propuesta-objetivos');
   caja.innerHTML = '';
   for (const [c, n, ic] of OBJETIVOS_PROPUESTA) {
-    const b = crear('button', 'chip-boton' + (pr.objetivo === c ? ' activo' : ''));
+    const activo = pr.objetivos.has(c);
+    const b = crear('button', 'chip-boton' + (activo ? ' activo' : ''));
     b.type = 'button';
     b.dataset.objetivo = c;
-    b.setAttribute('aria-pressed', String(pr.objetivo === c));
+    b.setAttribute('aria-pressed', String(activo));
     b.append(icono(ic), document.createTextNode(' ' + n));
-    b.addEventListener('click', () => { pr.objetivo = c; pintarOpcionesPropuesta(); });
+    // Se pueden marcar varios; «Según los test» y «Recuperación» van solos
+    b.addEventListener('click', () => {
+      const solos = ['auto', 'recuperacion'];
+      if (solos.includes(c)) pr.objetivos = new Set([c]);
+      else {
+        solos.forEach((x) => pr.objetivos.delete(x));
+        if (pr.objetivos.has(c)) pr.objetivos.delete(c); else pr.objetivos.add(c);
+        if (!pr.objetivos.size) pr.objetivos.add('auto');
+      }
+      pintarOpcionesPropuesta();
+    });
     caja.appendChild(b);
   }
   const dur = $('propuesta-duracion');
@@ -639,7 +717,7 @@ async function calcularPropuesta() {
   $('propuesta-pensando').hidden = false;
   try {
     pr.ctx = await contextoPropuesta(ed.fecha, ed.paraQuien === 'elegir' ? ed.elegidos : null);
-    const prop = proponerSesion(pr.ctx, { objetivo: pr.objetivo, duracion: pr.duracion, semilla: pr.semilla, peticion: $('propuesta-peticion').value });
+    const prop = proponerSesion(pr.ctx, { objetivo: [...pr.objetivos], duracion: pr.duracion, semilla: pr.semilla, peticion: $('propuesta-peticion').value });
     pr.prop = prop;
     // Primero sale la propuesta del motor (al instante) y luego la revisión de la IA
     prop.iaPensando = true;
@@ -669,7 +747,7 @@ function pintarPropuesta() {
   caja.innerHTML = '';
 
   const cab = crear('div', 'propuesta-cabecera');
-  cab.append(crear('strong', null, NOMBRE_OBJETIVO[p.objetivo]), crear('span', 'suave', ` · ${p.tareas.length} ejercicios · ≈${p.duracionReal}′`));
+  cab.append(crear('strong', null, p.nombreObjetivo), crear('span', 'suave', ` · ${p.tareas.length} ejercicios · ≈${p.duracionReal}′`));
   const volver = crear('button', 'enlace-texto', 'Cambiar opciones');
   volver.type = 'button';
   volver.addEventListener('click', () => {
@@ -701,8 +779,20 @@ function pintarPropuesta() {
     exp.appendChild(nota);
   }
   if (p.motivoSinIA) exp.appendChild(crear('p', 'suave propuesta-sin-ia', p.motivoSinIA));
-  if (p.conIA && p.cambiosIA) exp.appendChild(crear('p', 'suave', `La IA ha cambiado ${p.cambiosIA} ${p.cambiosIA === 1 ? 'ejercicio' : 'ejercicios'} por tu petición.`));
+  if (p.conIA && p.cambiosIA) exp.appendChild(crear('p', 'suave', `La IA ha hecho ${p.cambiosIA} ${p.cambiosIA === 1 ? 'cambio' : 'cambios'} por tu petición.`));
   caja.appendChild(exp);
+
+  // Retocar con una frase («quita la fuerza», «más presión tras pérdida»…)
+  const retoque = crear('form', 'propuesta-retoque');
+  const entrada = crear('input');
+  entrada.id = 'propuesta-retoque'; entrada.maxLength = 200;
+  entrada.placeholder = 'Pide un cambio: «quita la fuerza», «más finalización», «añade un rondo»…';
+  const aplicar = crear('button', 'boton secundario', ' Aplicar');
+  aplicar.type = 'submit'; aplicar.prepend(icono('ti-wand'));
+  aplicar.disabled = !!p.iaPensando;
+  retoque.append(entrada, aplicar);
+  retoque.addEventListener('submit', (e) => { e.preventDefault(); retocarPropuesta(entrada.value); });
+  caja.appendChild(retoque);
 
   // Datos que han decidido
   if (p.resumen.length) {
@@ -779,6 +869,73 @@ function dibujoPropuesta(tipo, nombre) {
   return marco;
 }
 
+// Retocar la propuesta con una frase: la IA si está; si no, reglas sencillas
+async function retocarPropuesta(frase) {
+  frase = String(frase ?? '').trim();
+  if (!frase || !pr.prop) return;
+  const p = pr.prop;
+  p.iaPensando = true; p.motivoSinIA = null;
+  pintarPropuesta();
+  const ia = await revisarConIA(pr.ctx, p, frase);
+  p.iaPensando = false;
+  if (!ia.ok) {
+    const n = retoqueLocal(p, frase);
+    p.motivoSinIA = n ? `Cambio hecho por la app (${n === 1 ? '1 cambio' : n + ' cambios'}). ${ia.motivo}` : `No he sabido hacer ese cambio sin la IA. ${ia.motivo}`;
+  }
+  p.duracionReal = Math.round(p.tareas.reduce((a, x) => a + minutosEstimados(x), 0));
+  if (pr.prop === p) pintarPropuesta();
+}
+
+const PALABRAS_RETOQUE = {
+  fuerza: ['fuerza', 'gimnasio', 'pesas'], salto: ['salto', 'pliometria'], sprint: ['sprint', 'velocidad', 'aceleracion'],
+  cambio_direccion: ['cambio de direccion', 'cambios de direccion', 'giros', 'agilidad'], resistencia: ['resistencia', 'intermitente'],
+  tecnico_tactica: ['balon', 'tactica', 'tecnica', 'juego', 'rondo', 'posesion', 'finalizacion', 'presion', 'transicion', 'centro', 'tiro']
+};
+function retoqueLocal(p, frase) {
+  const f = normalizar(frase);
+  const quitar = /\b(quita|quitar|sin|elimina|eliminar|menos|fuera)\b/.test(f);
+  const quiereAnadir = !quitar || /\b(mas|anade|anadir|pon|poner|mete|meter|incluye)\b/.test(f);
+  let n = 0;
+  if (/mas corta|mas corto|menos tiempo/.test(f)) { p.tareas.forEach((t) => { if (t.tipo === 'tecnico_tactica' && t.parte === 'principal' && t.tiempo_min) t.tiempo_min = Math.round(t.tiempo_min * 0.8); }); return 1; }
+  if (/mas larga|mas largo|mas tiempo/.test(f)) { p.tareas.forEach((t) => { if (t.tipo === 'tecnico_tactica' && t.parte === 'principal' && t.tiempo_min) t.tiempo_min = Math.round(t.tiempo_min * 1.2); }); return 1; }
+  const palabras = f.split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !['quita', 'quitar', 'elimina', 'anade', 'anadir', 'poner', 'mete', 'meter', 'incluye', 'menos', 'algo', 'otro', 'otra', 'ejercicio', 'sesion'].includes(w));
+  for (const [tipo, claves] of Object.entries(PALABRAS_RETOQUE)) {
+    const clave = claves.find((c) => f.includes(c));
+    if (!clave) continue;
+    if (quitar) {
+      const antes = p.tareas.length;
+      const general = tipo !== 'tecnico_tactica' || ['balon', 'tactica', 'tecnica', 'juego'].includes(clave);
+      p.tareas = p.tareas.filter((t) => !(t.parte === 'principal' && (general ? t.tipo === tipo : t.tipo === tipo && textoTarea(tipo, t.nombre_tarea).includes(clave))));
+      n += antes - p.tareas.length;
+    } else if (quiereAnadir) {
+      const nombre = elegirEjercicios(pr.ctx, p, tipo, 1, { quiere: [clave, ...palabras], tema: tipo === 'tecnico_tactica' ? p.tema : null, soloQuiere: true })[0];
+      if (nombre) {
+        const nuevo = anadir(p, tipo, nombre, 'principal', `Añadido por tu petición («${frase}»)`, pr.ctx);
+        if (nuevo) {
+          p.tareas.pop();
+          const ultima = p.tareas.map((t) => t.parte).lastIndexOf('principal');
+          p.tareas.splice(ultima + 1, 0, nuevo);
+          n++;
+        }
+      }
+    }
+  }
+  if (!n && palabras.length) {
+    // Un ejercicio concreto por su nombre
+    if (quitar) {
+      const antes = p.tareas.length;
+      p.tareas = p.tareas.filter((t) => !palabras.every((w) => normalizar(t.nombre_tarea).includes(w)));
+      n += antes - p.tareas.length;
+    } else {
+      for (const tipo of Object.keys(TIPOS_TAREA)) {
+        const nombre = [...(estado.catalogo[tipo] ?? [])].find((x) => palabras.every((w) => textoTarea(tipo, x).includes(w)));
+        if (nombre && !p.tareas.some((t) => t.nombre_tarea === nombre)) { if (anadir(p, tipo, nombre, 'principal', `Añadido por tu petición («${frase}»)`, pr.ctx)) n++; break; }
+      }
+    }
+  }
+  return n;
+}
+
 // Cambiar o quitar un ejercicio de la propuesta. La app lo apunta para no volver
 // a proponértelo tanto (aprende de lo que quitas)
 function cambiarEjercicio(t, poner) {
@@ -812,7 +969,7 @@ function usarPropuesta() {
   const p = pr.prop;
   ed.tareas = p.tareas.map(({ _para, _porque, _textoIA, _ia, ...t }) => t);
   const form = $('form-sesion');
-  if (!form.elements.objetivo.value.trim()) form.elements.objetivo.value = NOMBRE_OBJETIVO[p.objetivo];
+  if (!form.elements.objetivo.value.trim()) form.elements.objetivo.value = p.nombreObjetivo;
   form.elements.duracion_min.value = p.duracion;
   ed.abierta = null;
   pintarTareasEditor();

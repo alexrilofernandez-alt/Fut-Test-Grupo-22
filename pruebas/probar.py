@@ -240,6 +240,33 @@ def propuesta_cambiar_y_quitar_ejercicio(pg):
     assert pg.locator('.propuesta-ejercicio').count() == antes - 1, 'Quitar debe sacar el ejercicio de la propuesta'
     assert pg.evaluate("(n) => (rechazos()[n] ?? 0) >= 1", nombre), 'La app debe recordar lo que se quita'
 
+@prueba
+def propuesta_con_varios_objetivos(pg):
+    abrir(pg)
+    pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 3)), [], null)"); pg.wait_for_timeout(400)
+    pg.click('#boton-proponer-sesion')
+    pg.click('#propuesta-objetivos [data-objetivo="fuerza"]'); pg.click('#propuesta-objetivos [data-objetivo="velocidad"]')
+    marcados = pg.evaluate("[...document.querySelectorAll('#propuesta-objetivos [aria-pressed=true]')].map(b => b.dataset.objetivo).sort().join(',')")
+    assert marcados == 'fuerza,velocidad', 'Se pueden marcar varios objetivos (y «Según los test» se desmarca): ' + marcados
+    pg.click('#propuesta-proponer'); pg.wait_for_selector('#propuesta-resultado:not([hidden])', timeout=6000)
+    cab = pg.inner_text('.propuesta-cabecera')
+    assert 'Velocidad + Fuerza' in cab, 'La propuesta debe juntar los dos objetivos: ' + cab
+    tipos = pg.evaluate("pr.prop.tareas.filter(t => t.parte === 'principal').map(t => t.tipo)")
+    assert 'sprint' in tipos and 'fuerza' in tipos, 'Debe haber trabajo de los dos objetivos: ' + str(tipos)
+
+@prueba
+def propuesta_retocar_con_una_frase(pg):
+    abrir(pg)
+    pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 3)), [], null)"); pg.wait_for_timeout(400)
+    pg.click('#boton-proponer-sesion')
+    pg.click('#propuesta-objetivos [data-objetivo="fuerza"]')
+    pg.click('#propuesta-proponer'); pg.wait_for_selector('#propuesta-resultado:not([hidden])', timeout=6000)
+    pg.wait_for_timeout(1700)
+    assert pg.evaluate("pr.prop.tareas.some(t => t.tipo === 'fuerza' && t.parte === 'principal')")
+    pg.fill('#propuesta-retoque', 'quita la fuerza'); pg.press('#propuesta-retoque', 'Enter'); pg.wait_for_timeout(1800)
+    assert not pg.evaluate("pr.prop.tareas.some(t => t.tipo === 'fuerza' && t.parte === 'principal')"), 'Sin IA, «quita la fuerza» debe quitar la fuerza de la parte principal'
+    assert 'Cambio hecho por la app' in pg.inner_text('#propuesta-resultado')
+
 def main():
     preparar_pagina()
     srv = servir()
