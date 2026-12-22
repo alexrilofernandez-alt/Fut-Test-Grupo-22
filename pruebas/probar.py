@@ -304,6 +304,15 @@ def readaptacion_por_fases(pg):
     assert pg.locator('.readap-fase').count() == 4, 'La readaptación debe tener 4 fases'
     assert 'fisioterapeuta' in pg.inner_text('#readap-ia-contenido'), 'Debe avisar de que la revise el fisio o el médico'
 
+@prueba
+def resumen_del_jugador(pg):
+    abrir(pg)
+    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_timeout(1000)
+    pg.click('#seccion-test label:has(input[value=jugador])'); pg.wait_for_timeout(1200)
+    if pg.locator('.resumen-jugador').count():
+        assert len(pg.inner_text('.resumen-jugador .resumen-texto')) > 20
+    assert pg.evaluate("typeof resumenAutomatico === 'function'")
+
 def main():
     preparar_pagina()
     srv = servir()

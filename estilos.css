@@ -3212,3 +3212,4 @@ body.con-guia { overflow: hidden; }
 .readap-criterio { font-size: .84rem; color: var(--texto-fuerte); display: flex; gap: .3rem; align-items: center; }
 .acciones-lesion { flex-wrap: wrap; }
 #dialogo-readap-ia { padding: 1.5rem; }
+.resumen-texto { margin: .3rem 0 .4rem; line-height: 1.5; }

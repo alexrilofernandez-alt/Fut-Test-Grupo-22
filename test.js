@@ -1408,6 +1408,8 @@ function contenidoFicha(j, paraImprimir) {
 
   // Riesgo de lesión (riesgo.js), lo primero
   const resumen = [bloqueRiesgoJugador(j, paraImprimir)];   // Resumen · Rendimiento · Plan
+  // Resumen en palabras (ia.js): lo primero de la ficha
+  if (typeof bloqueResumenJugador === 'function') resumen.unshift(bloqueResumenJugador(j, paraImprimir));
   const rendimiento = [], plan = [];
 
   // Perfil de araña

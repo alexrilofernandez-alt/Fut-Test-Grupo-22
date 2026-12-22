@@ -386,3 +386,88 @@ async function mandarFase(f, boton) {
     boton.disabled = false;
   }
 }
+
+// ---------------------------------------------------------------------
+// 4. RESUMEN DEL JUGADOR (ficha → Resumen, y en los PDF)
+// ---------------------------------------------------------------------
+// Un párrafo para el cuerpo técnico y otro, en positivo, para el propio jugador.
+// La app escribe uno automático; «Redactar con IA» pide a Gemini uno mejor (sin el
+// nombre) y se guarda en este navegador hasta que haya test nuevos.
+const claveResumen = (j) => {
+  const ultima = (estado.test.tomas ?? []).filter((t) => t.dni === j.dni).map((t) => t.fecha).sort().pop() ?? '';
+  return `futtest-resumen:${j.dni}:${ultima}`;
+};
+function resumenGuardado(j) { try { return JSON.parse(localStorage.getItem(claveResumen(j)) ?? 'null'); } catch { return null; } }
+
+function resumenAutomatico(j) {
+  const nombre = j.nombre_apellidos.split(' ')[0];
+  const { fuertes, debiles } = fuertesYDebiles(j.dni);
+  const lista = (xs) => xs.slice(0, 3).map((x) => x.test).join(', ').replace(/, ([^,]*)$/, ' y $1');
+  const partes = [];
+  partes.push(fuertes.length ? `${nombre} destaca en ${lista(fuertes)} respecto a su equipo.` : `${nombre} está en la media del equipo en sus test.`);
+  if (debiles.length) partes.push(`Lo que más le falta es ${lista(debiles)}: ahí está su margen de mejora.`);
+  const mejoras = [];
+  for (const n of nombresConDatos()) {
+    const par = inicialFinal(n, j.dni);
+    const swc = cambioMinimo(n);
+    if (!par || swc == null) continue;
+    const def = definicionTest(n);
+    const dif = (par.final.valor - par.inicial.valor) * (def.mas_es_mejor ? 1 : -1);
+    if (dif > swc) mejoras.push(n);
+  }
+  if (mejoras.length) partes.push(`Ha mejorado de verdad en ${mejoras.slice(0, 3).join(', ').replace(/, ([^,]*)$/, ' y $1')}.`);
+  const factores = typeof perfilRiesgo === 'function' ? perfilRiesgo(j).factores ?? [] : [];
+  if (factores.some((f) => f.nivel === 'alto')) partes.push(`Ojo con el riesgo de lesión: ${factores.filter((f) => f.nivel === 'alto').map((f) => f.nombre.toLowerCase()).join(', ')}.`);
+  const paraEl = fuertes.length
+    ? `${nombre}, tu punto fuerte es ${lista(fuertes.slice(0, 2))}. ${debiles.length ? `Vamos a trabajar ${lista(debiles.slice(0, 2))} para que des el siguiente paso.` : 'Sigue así.'}`
+    : `${nombre}, tienes una base equilibrada. ${debiles.length ? `Si mejoras ${lista(debiles.slice(0, 2))}, vas a notar el salto.` : 'Sigue así.'}`;
+  return { resumen: partes.join(' '), para_el_jugador: paraEl };
+}
+
+function datosResumenJugador(j) {
+  const est = estado.test.riesgo?.estadoPorDni.get(j.dni) ?? {};
+  const tests = nombresConDatos().filter((n) => ultimaToma(n, j.dni)).map((n) => {
+    const def = definicionTest(n);
+    const z = puntuacionesZ(n)?.z.get(j.dni);
+    const par = inicialFinal(n, j.dni);
+    const swc = cambioMinimo(n);
+    const dif = par ? (par.final.valor - par.inicial.valor) * (def.mas_es_mejor ? 1 : -1) : null;
+    return { test: n, ultimo: +ultimaToma(n, j.dni).valor.toFixed(3), unidad: def.unidad, mas_es_mejor: def.mas_es_mejor,
+      z_frente_al_equipo: z != null ? Math.round(z * 100) / 100 : null,
+      evolucion: par ? { primero: +par.inicial.valor.toFixed(3), ultimo: +par.final.valor.toFixed(3), mejora_real: swc != null ? dif > swc : null } : null };
+  });
+  let recs = [];
+  try { recs = recomendaciones(j).map((r) => ({ motivo: r.motivo, ejercicios: r.ejercicios.slice(0, 3) })); } catch { /* sin recomendaciones */ }
+  const factores = typeof perfilRiesgo === 'function' ? (perfilRiesgo(j).factores ?? []).map((f) => f.nombre) : [];
+  return { categoria: categoriaJugador(j) ?? null, posicion: j.posicion ?? null, tests, recomendaciones: recs,
+    factores_de_riesgo: factores, carga_a_c: est.acwr != null ? +est.acwr.toFixed(2) : null, lesionado: !!est.lesion };
+}
+
+function bloqueResumenJugador(j, paraImprimir) {
+  const t = crear('div', 'tarjeta resumen-jugador');
+  const guardado = resumenGuardado(j);
+  const datos = guardado ?? resumenAutomatico(j);
+  const h = crear('h3'); h.append(icono(guardado ? 'ti-sparkles' : 'ti-file-text'), document.createTextNode(' Resumen'));
+  t.appendChild(h);
+  t.appendChild(crear('p', 'resumen-texto', datos.resumen));
+  if (paraImprimir) return t;
+  const pie = crear('div', 'propuesta-mini-acciones');
+  pie.appendChild(crear('span', 'suave', guardado ? 'Redactado por IA' : 'Resumen automático'));
+  const boton = crear('button', 'enlace-texto', guardado ? ' Volver a redactar' : ' Redactar con IA');
+  boton.type = 'button'; boton.prepend(icono('ti-sparkles'));
+  boton.addEventListener('click', async () => {
+    boton.disabled = true;
+    boton.lastChild.textContent = ' Redactando…';
+    const r = await pedirIA('resumen_jugador', datosResumenJugador(j), { sinIA: 'se queda el resumen automático' });
+    if (r.ok && r.datos.resumen) {
+      try { localStorage.setItem(claveResumen(j), JSON.stringify({ resumen: r.datos.resumen, para_el_jugador: r.datos.para_el_jugador ?? null })); } catch { /* sin almacenamiento */ }
+      t.replaceWith(bloqueResumenJugador(j, false));
+    } else {
+      boton.disabled = false; boton.lastChild.textContent = ' Redactar con IA';
+      avisoFlotante(r.motivo);
+    }
+  });
+  pie.appendChild(boton);
+  t.appendChild(pie);
+  return t;
+}
