@@ -3165,3 +3165,16 @@ body.con-guia { overflow: hidden; }
 .propuesta-mini-acciones .enlace-texto { display: inline-flex; align-items: center; gap: .2rem; }
 .propuesta-retoque { display: flex; gap: .5rem; }
 .propuesta-retoque input { flex: 1; min-width: 0; }
+/* Proponer la semana */
+.semana-acceso { display: flex; align-items: center; gap: .8rem; width: 100%; text-align: left; cursor: pointer; margin: .8rem 0; border: 1px solid rgba(56, 189, 248, .45); background: rgba(56, 189, 248, .08); color: var(--texto-fuerte); font: inherit; }
+.semana-acceso > .ti { font-size: 1.6rem; color: var(--celeste); }
+.semana-acceso span { display: flex; flex-direction: column; }
+.semana-plan { display: grid; gap: .8rem; margin-top: 1rem; }
+.semana-dia-cabecera { display: flex; align-items: baseline; gap: .4rem; flex-wrap: wrap; text-transform: none; }
+.semana-dia-cabecera strong { text-transform: capitalize; }
+.semana-objetivo { font-weight: 700; color: var(--celeste); }
+.semana-aviso { margin: .3rem 0 0; font-size: .82rem; }
+.semana-ejercicios { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: .5rem; margin-top: .6rem; }
+.semana-ejercicio { display: flex; flex-direction: column; gap: .15rem; font-size: .8rem; }
+.semana-ejercicio .propuesta-dibujo { aspect-ratio: 4 / 3; }
+.semana-ej-nombre { font-weight: 600; line-height: 1.2; }

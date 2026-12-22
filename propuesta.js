@@ -135,7 +135,7 @@ async function contextoPropuesta(fecha, dnisElegidos) {
 
   return {
     fecha, jugadores, disponibles, lesionados, codigo, siguiente, anterior, diasAlPartido, diasDesdePartido,
-    recientes, ultimaPrincipal, acwrMedio, usados: usadosEquipo, rechazos: rechazos(), cargaAlta, wellnessMal, necesidad, estancados,
+    partidos, sesiones, recientes, ultimaPrincipal, acwrMedio, usados: usadosEquipo, rechazos: rechazos(), cargaAlta, wellnessMal, necesidad, estancados,
     hayTest: estado.test.tomas.some((t) => disponibles.some((j) => j.dni === t.dni))
   };
 }
@@ -650,6 +650,8 @@ async function revisarConIA(ctx, prop, peticion) {
 const pr = { objetivos: new Set(['auto']), duracion: 75, semilla: 0, ctx: null, prop: null };
 
 function abrirPropuesta() {
+  pr.modo = 'sesion';
+  modoPantallaPropuesta();
   pr.semilla = 0;
   pr.prop = null;
   const dur = Number($('form-sesion').elements.duracion_min.value);
@@ -670,7 +672,11 @@ function abrirPropuesta() {
 
 function cerrarPropuesta() {
   $('seccion-propuesta').hidden = true;
-  $('seccion-editor').hidden = false;
+  if (pr.modo === 'semana') {
+    pr.modo = 'sesion';
+    $('seccion-sesion').hidden = false;
+    cargarSesiones();
+  } else $('seccion-editor').hidden = false;
   window.scrollTo({ top: 0 });
 }
 
@@ -982,3 +988,266 @@ $('propuesta-volver').addEventListener('click', cerrarPropuesta);
 $('propuesta-proponer').addEventListener('click', calcularPropuesta);
 $('propuesta-otra').addEventListener('click', () => { pr.semilla++; calcularPropuesta(); });
 $('propuesta-usar').addEventListener('click', usarPropuesta);
+
+
+// ---------------------------------------------------------------------
+// 5. PROPONER LA SEMANA (22/12/2026)
+// ---------------------------------------------------------------------
+// Desde Sesiones → Programar. Se eligen los días de entreno y la app propone una
+// sesión para cada uno según los días que faltan para el partido (fuerza → resistencia
+// → velocidad → activación; recuperación tras el partido), sin repetir ejercicios en la
+// semana. Cada día se puede cambiar o abrir en el editor; «Guardar la semana» las crea todas.
+const LETRAS_SEMANA = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+const sem = { inicio: null, dias: new Set(), duracion: 75, plan: null, semillas: {}, partidoDia: null };
+
+function modoPantallaPropuesta() {
+  const semana = pr.modo === 'semana';
+  $('propuesta-titulo').lastChild.textContent = semana ? ' Proponer la semana' : ' Proponer sesión';
+  for (const id of ['propuesta-opciones', 'propuesta-resultado', 'propuesta-acciones']) if (semana) $(id).hidden = true;
+  if (!semana) $('propuesta-acciones').hidden = false;
+  $('propuesta-semana').hidden = !semana;
+}
+
+const diaSemanaDe = (fecha) => (aFecha(fecha).getDay() + 6) % 7;   // 0 = lunes
+
+async function abrirSemana() {
+  pr.modo = 'semana';
+  modoPantallaPropuesta();
+  sem.plan = null; sem.semillas = {};
+  const hoy = new Date();
+  sem.inicio = fechaISO(hoy);
+  // Días de entreno habituales: los de las últimas 4 semanas (si no hay, martes, miércoles y viernes)
+  sem.dias = new Set();
+  try {
+    const trabajo = await cargarTrabajo();
+    const desde = fechaISO(sumarDias(hoy, -28));
+    const cuenta = new Map();
+    for (const s of trabajo.sesiones ?? []) if (s.fecha >= desde && s.fecha < fechaISO(hoy) && s.tipo === 'entrenamiento') cuenta.set(diaSemanaDe(s.fecha), (cuenta.get(diaSemanaDe(s.fecha)) ?? 0) + 1);
+    for (const [d, n] of cuenta) if (n >= 2) sem.dias.add(d);
+  } catch { /* sin datos */ }
+  if (!sem.dias.size) [1, 2, 4].forEach((d) => sem.dias.add(d));
+  // Día de partido habitual (el que más se repite en el calendario); si no hay, domingo
+  try {
+    const cuenta = new Map();
+    for (const s of estado.trabajo?.sesiones ?? []) if (s.tipo === 'partido') cuenta.set(diaSemanaDe(s.fecha), (cuenta.get(diaSemanaDe(s.fecha)) ?? 0) + 1);
+    sem.partidoDia = [...cuenta].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 6;
+  } catch { sem.partidoDia = 6; }
+  $('propuesta-sesion').textContent = 'Los próximos 7 días';
+  $('seccion-sesion').hidden = true;
+  $('seccion-propuesta').hidden = false;
+  pintarSemanaPropuesta();
+  window.scrollTo({ top: 0 });
+}
+
+function pintarSemanaPropuesta() {
+  const caja = $('propuesta-semana');
+  caja.innerHTML = '';
+  const opciones = crear('div', 'tarjeta propuesta-opciones');
+  opciones.appendChild(crear('p', 'suave propuesta-nota', 'Cada día se adapta a los días que faltan para el partido, a los test, la carga y el wellness.'));
+  const fila = crear('label');
+  fila.append(crear('span', null, 'Empieza el'));
+  const inicio = crear('input'); inicio.type = 'date'; inicio.value = sem.inicio; inicio.id = 'semana-inicio';
+  inicio.addEventListener('change', () => { sem.inicio = inicio.value || sem.inicio; sem.plan = null; pintarSemanaPropuesta(); });
+  fila.appendChild(inicio);
+  opciones.appendChild(fila);
+  opciones.appendChild(crear('h3', 'subtitulo-editor', 'Días de entreno'));
+  const dias = crear('div', 'propuesta-chips'); dias.id = 'semana-dias';
+  LETRAS_SEMANA.forEach((d, i) => {
+    const b = crear('button', 'chip-boton' + (sem.dias.has(i) ? ' activo' : ''), d);
+    b.type = 'button'; b.dataset.dia = i; b.setAttribute('aria-pressed', String(sem.dias.has(i)));
+    b.addEventListener('click', () => { sem.dias.has(i) ? sem.dias.delete(i) : sem.dias.add(i); sem.plan = null; pintarSemanaPropuesta(); });
+    dias.appendChild(b);
+  });
+  opciones.appendChild(dias);
+  opciones.appendChild(crear('h3', 'subtitulo-editor', 'Día de partido'));
+  const partido = crear('div', 'propuesta-chips'); partido.id = 'semana-partido';
+  [...LETRAS_SEMANA.map((d, i) => [i, d]), [null, 'Sin partido']].forEach(([i, d]) => {
+    const b = crear('button', 'chip-boton' + (sem.partidoDia === i ? ' activo' : ''), d);
+    b.type = 'button'; b.setAttribute('aria-pressed', String(sem.partidoDia === i));
+    b.addEventListener('click', () => { sem.partidoDia = i; sem.dias.delete(i); sem.plan = null; pintarSemanaPropuesta(); });
+    partido.appendChild(b);
+  });
+  opciones.appendChild(partido);
+  opciones.appendChild(crear('p', 'suave propuesta-nota', 'Si el partido ya está en el calendario, se usa ese. Si no, se cuenta con este día (no se guarda).'));
+  opciones.appendChild(crear('h3', 'subtitulo-editor', 'Duración de cada sesión'));
+  const dur = crear('div', 'propuesta-chips');
+  for (const m of [60, 75, 90]) {
+    const b = crear('button', 'chip-boton' + (sem.duracion === m ? ' activo' : ''), m + '′');
+    b.type = 'button'; b.addEventListener('click', () => { sem.duracion = m; sem.plan = null; pintarSemanaPropuesta(); });
+    dur.appendChild(b);
+  }
+  opciones.appendChild(dur);
+  const proponer = crear('button', 'boton', ' Proponer la semana');
+  proponer.type = 'button'; proponer.id = 'semana-proponer'; proponer.prepend(icono('ti-sparkles'));
+  proponer.addEventListener('click', calcularSemana);
+  opciones.appendChild(proponer);
+  caja.appendChild(opciones);
+  caja.appendChild(crear('p', 'mensaje', '')).id = 'mensaje-semana';
+  if (sem.plan) pintarPlanSemana(caja);
+}
+
+// Contexto de un día a partir del de la semana (mismos datos, otro calendario)
+function contextoDelDia(base, fecha, yaEnLaSemana) {
+  const siguiente = base.partidos.find((s) => s.fecha >= fecha);
+  const anterior = [...base.partidos].reverse().find((s) => s.fecha < fecha);
+  const desde = fechaISO(sumarDias(aFecha(fecha), -3));
+  const recientes = new Set([
+    ...base.sesiones.filter((s) => s.fecha >= desde && s.fecha < fecha && s.tipo !== 'partido').flatMap((s) => [...s.ejercicios]),
+    ...yaEnLaSemana]);
+  return { ...base, fecha, siguiente, anterior, recientes,
+    diasAlPartido: siguiente ? diasHasta(fecha, siguiente.fecha) : null,
+    diasDesdePartido: anterior ? diasHasta(anterior.fecha, fecha) : null };
+}
+
+async function calcularSemana() {
+  mensaje('mensaje-semana', '');
+  if (!sem.dias.size) return mensaje('mensaje-semana', 'Marca al menos un día de entreno.');
+  const boton = $('semana-proponer'); boton.disabled = true;
+  try {
+    const base = await contextoPropuesta(sem.inicio, null);
+    // Partido de la semana: el del calendario o, si no hay, el día marcado (solo para calcular)
+    const fin = fechaISO(sumarDias(aFecha(sem.inicio), 8));
+    if (sem.partidoDia != null && !base.partidos.some((s) => s.fecha >= sem.inicio && s.fecha <= fin)) {
+      for (let k = 0; k < 14; k++) {
+        const f = fechaISO(sumarDias(aFecha(sem.inicio), k));
+        if (diaSemanaDe(f) === sem.partidoDia) {
+          base.partidos = [...base.partidos, { fecha: f, tipo: 'partido', objetivo: '', supuesto: true }].sort((a, b) => a.fecha.localeCompare(b.fecha));
+          break;
+        }
+      }
+    }
+    const dias = [];
+    for (let k = 0; k < 7; k++) {
+      const fecha = fechaISO(sumarDias(aFecha(sem.inicio), k));
+      if (sem.dias.has(diaSemanaDe(fecha))) dias.push(fecha);
+    }
+    const plan = [];
+    const usadosSemana = new Set();
+    let anteriorObj = null;
+    for (const fecha of dias) {
+      const yaHay = base.sesiones.filter((s) => s.fecha === fecha);
+      if (yaHay.some((s) => s.tipo === 'partido')) { plan.push({ fecha, partido: true }); continue; }
+      if (yaHay.length) { plan.push({ fecha, yaHay }); continue; }
+      const ctx = contextoDelDia(base, fecha, usadosSemana);
+      let semilla = sem.semillas[fecha] ?? 0;
+      let prop = proponerSesion(ctx, { objetivo: 'auto', duracion: sem.duracion, semilla });
+      // Sin partido cerca: no repetir el mismo objetivo dos días seguidos
+      if (prop.objetivo === anteriorObj && ctx.diasAlPartido == null) prop = proponerSesion(ctx, { objetivo: 'auto', duracion: sem.duracion, semilla: semilla + 1 });
+      anteriorObj = prop.objetivo;
+      prop.tareas.forEach((t) => usadosSemana.add(t.nombre_tarea));
+      plan.push({ fecha, prop, ctx });
+    }
+    sem.plan = plan;
+    sem.base = base;
+    pintarSemanaPropuesta();
+  } catch (error) {
+    mensaje('mensaje-semana', explicarError(error));
+  } finally { boton.disabled = false; }
+}
+
+function pintarPlanSemana(caja) {
+  const lista = crear('div', 'semana-plan');
+  for (const d of sem.plan) {
+    const f = aFecha(d.fecha);
+    const tarjeta = crear('section', 'tarjeta semana-dia');
+    tarjeta.dataset.fecha = d.fecha;
+    const cab = crear('div', 'semana-dia-cabecera');
+    cab.appendChild(crear('strong', null, f.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' })));
+    if (d.partido) { cab.appendChild(crear('span', 'suave', ' · Partido')); tarjeta.appendChild(cab); lista.appendChild(tarjeta); continue; }
+    if (d.yaHay) {
+      cab.appendChild(crear('span', 'suave', ' · Ya hay sesión: ' + d.yaHay.map((s) => s.objetivo || s.tipo).join(', ')));
+      tarjeta.appendChild(cab); lista.appendChild(tarjeta); continue;
+    }
+    const p = d.prop;
+    const md = d.ctx.diasAlPartido;
+    cab.append(crear('span', 'semana-objetivo', p.nombreObjetivo), crear('span', 'suave', ` · ${md != null ? 'MD-' + md + ' · ' : ''}≈${p.duracionReal}′`));
+    tarjeta.appendChild(cab);
+    if (p.avisos.some((a) => a.nivel !== 'info')) tarjeta.appendChild(crear('p', 'suave semana-aviso', p.avisos.filter((a) => a.nivel !== 'info').map((a) => a.texto).join(' ')));
+    const ejercicios = crear('div', 'semana-ejercicios');
+    for (const t of p.tareas) {
+      const e = crear('div', 'semana-ejercicio');
+      e.appendChild(dibujoPropuesta(t.tipo, t.nombre_tarea));
+      e.append(crear('span', 'semana-ej-nombre', t.nombre_tarea), crear('span', 'suave', datoCorto(t)));
+      ejercicios.appendChild(e);
+    }
+    tarjeta.appendChild(ejercicios);
+    const acciones = crear('div', 'propuesta-mini-acciones');
+    const otra = crear('button', 'enlace-texto', ' Otra para este día'); otra.type = 'button'; otra.prepend(icono('ti-refresh'));
+    otra.addEventListener('click', () => {
+      sem.semillas[d.fecha] = (sem.semillas[d.fecha] ?? 0) + 1;
+      const usados = new Set(sem.plan.filter((x) => x !== d && x.prop).flatMap((x) => x.prop.tareas.map((t) => t.nombre_tarea)));
+      d.ctx = contextoDelDia(sem.base, d.fecha, usados);
+      d.prop = proponerSesion(d.ctx, { objetivo: 'auto', duracion: sem.duracion, semilla: sem.semillas[d.fecha] });
+      const y = window.scrollY; pintarSemanaPropuesta(); window.scrollTo({ top: y });
+    });
+    const editar = crear('button', 'enlace-texto', ' Abrir en el editor'); editar.type = 'button'; editar.prepend(icono('ti-pencil'));
+    editar.addEventListener('click', () => abrirDiaEnEditor(d));
+    const quitar = crear('button', 'enlace-texto', ' Quitar este día'); quitar.type = 'button'; quitar.prepend(icono('ti-x'));
+    quitar.addEventListener('click', () => { sem.plan = sem.plan.filter((x) => x !== d); const y = window.scrollY; pintarSemanaPropuesta(); window.scrollTo({ top: y }); });
+    acciones.append(otra, editar, quitar);
+    tarjeta.appendChild(acciones);
+    lista.appendChild(tarjeta);
+  }
+  caja.appendChild(lista);
+  const aGuardar = sem.plan.filter((d) => d.prop);
+  if (aGuardar.length) {
+    const guardar = crear('button', 'boton grande', ` Guardar la semana (${aGuardar.length} ${aGuardar.length === 1 ? 'sesión' : 'sesiones'})`);
+    guardar.type = 'button'; guardar.id = 'semana-guardar'; guardar.prepend(icono('ti-device-floppy'));
+    guardar.addEventListener('click', guardarSemana);
+    const pie = crear('div', 'propuesta-acciones'); pie.appendChild(guardar);
+    caja.appendChild(pie);
+  }
+}
+
+const tareasLimpias = (p) => p.tareas.map(({ _para, _porque, _textoIA, _ia, ...t }) => t);
+
+// Abre un día de la semana en el editor normal con sus ejercicios (se guarda con «Guardar»)
+function abrirDiaEnEditor(d) {
+  $('seccion-propuesta').hidden = true;
+  pr.modo = 'sesion';
+  $('seccion-sesion').hidden = false;
+  abrirEditor(d.fecha, [], null);
+  const ed = estado.editor;
+  ed.tareas = tareasLimpias(d.prop);
+  const form = $('form-sesion');
+  form.elements.objetivo.value = d.prop.nombreObjetivo;
+  form.elements.duracion_min.value = d.prop.duracion;
+  pintarTareasEditor();
+}
+
+async function guardarSemana() {
+  const dias = sem.plan.filter((d) => d.prop);
+  const ok = await confirmar({ titulo: 'Guardar la semana', texto: `Se van a crear ${dias.length} ${dias.length === 1 ? 'sesión' : 'sesiones'} (las ven los jugadores). Luego puedes cambiar cada una en Sesiones.`, boton: 'Guardar', icono: 'ti-calendar-plus', peligro: false });
+  if (!ok) return;
+  const boton = $('semana-guardar'); boton.disabled = true;
+  try {
+    for (const d of dias) {
+      const { data, error } = await db.from('sesion').insert({
+        id_equipo: estado.equipoActual, fecha: d.fecha, tipo: 'entrenamiento', objetivo: d.prop.nombreObjetivo,
+        duracion_min: d.prop.duracion, visible_jugadores: true
+      }).select('id_sesion').single();
+      if (error) throw error;
+      const tareas = tareasLimpias(d.prop);
+      for (const [clave] of PARTES_SESION) tareas.filter((t) => parteDe(t) === clave).forEach((t, k) => { t.orden = k + 1; });
+      for (const tipo of Object.keys(TIPOS_TAREA)) {
+        const filas = tareas.filter((t) => t.tipo === tipo).map((t) => {
+          const fila = { id_sesion: data.id_sesion, nombre_tarea: t.nombre_tarea, orden: t.orden, parte: parteDe(t) };
+          for (const campo of TIPOS_TAREA[tipo].campos) {
+            const v = t[campo.col];
+            fila[campo.col] = v == null || String(v).trim() === '' ? null : (campo.numero ? Number(v) : String(v).trim());
+          }
+          return fila;
+        });
+        if (filas.length) { const { error: e2 } = await db.from('incluye_' + tipo).insert(filas); if (e2) throw e2; }
+      }
+    }
+    estado.trabajo = null;
+    avisoFlotante(`Semana guardada: ${dias.length} ${dias.length === 1 ? 'sesión' : 'sesiones'}`);
+    cerrarPropuesta();
+  } catch (error) {
+    mensaje('mensaje-semana', explicarError(error));
+    boton.disabled = false;
+  }
+}
+
+$('boton-proponer-semana').addEventListener('click', abrirSemana);
