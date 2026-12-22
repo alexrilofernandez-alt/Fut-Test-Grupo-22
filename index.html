@@ -291,6 +291,8 @@
             <div id="programar-ya-hay" class="programar-ya-hay"></div>
             <button type="button" class="boton grande" id="boton-programar"><i class="ti ti-plus" aria-hidden="true"></i> Programar</button>
           </div>
+          <button type="button" class="tarjeta semana-acceso" id="boton-proponer-semana"><i class="ti ti-sparkles" aria-hidden="true"></i>
+            <span><strong>Proponer la semana</strong><span class="suave">Una sesión para cada día de entreno, según el partido y los datos</span></span></button>
           <h3 class="subtitulo-lista"><i class="ti ti-calendar-time" aria-hidden="true"></i> Próximas 3 semanas</h3>
           <div id="programar-proximas" class="programar-proximas"></div>
         </div>
@@ -345,7 +347,7 @@
           <button type="button" class="icono-redondo" id="propuesta-volver" aria-label="Volver a la sesión" title="Volver a la sesión"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
           <div class="cabecera-editor-titulo">
             <p class="antetitulo" id="propuesta-sesion"></p>
-            <h2><i class="ti ti-sparkles" aria-hidden="true"></i> Proponer sesión</h2>
+            <h2 id="propuesta-titulo"><i class="ti ti-sparkles" aria-hidden="true"></i> Proponer sesión</h2>
           </div>
         </div>
         <div id="propuesta-opciones" class="tarjeta propuesta-opciones">
@@ -362,7 +364,8 @@
         <p class="suave propuesta-pensando" id="propuesta-pensando" hidden><i class="ti ti-loader-2 girar" aria-hidden="true"></i> Pensando la sesión…</p>
         <div id="propuesta-resultado" class="propuesta-resultado" hidden></div>
         <p class="mensaje" id="mensaje-propuesta"></p>
-        <div class="propuesta-acciones">
+        <div id="propuesta-semana" hidden></div>
+        <div class="propuesta-acciones" id="propuesta-acciones">
           <button type="button" class="boton secundario" id="propuesta-otra" hidden><i class="ti ti-refresh" aria-hidden="true"></i> Otra propuesta</button>
           <button type="button" class="boton" id="propuesta-proponer"><i class="ti ti-sparkles" aria-hidden="true"></i> Proponer</button>
           <button type="button" class="boton" id="propuesta-usar" hidden><i class="ti ti-check" aria-hidden="true"></i> Usar esta sesión</button>

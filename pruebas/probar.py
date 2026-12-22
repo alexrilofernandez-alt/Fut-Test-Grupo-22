@@ -267,6 +267,24 @@ def propuesta_retocar_con_una_frase(pg):
     assert not pg.evaluate("pr.prop.tareas.some(t => t.tipo === 'fuerza' && t.parte === 'principal')"), 'Sin IA, «quita la fuerza» debe quitar la fuerza de la parte principal'
     assert 'Cambio hecho por la app' in pg.inner_text('#propuesta-resultado')
 
+@prueba
+def proponer_la_semana(pg):
+    abrir(pg)
+    pg.click('#pestanas [data-pestana="sesion"]'); pg.wait_for_timeout(500)
+    pg.click('#ir-programar'); pg.wait_for_timeout(500)
+    pg.click('#boton-proponer-semana'); pg.wait_for_timeout(600)
+    assert pg.is_visible('#propuesta-semana') and not pg.is_visible('#propuesta-opciones')
+    # Marca exactamente lunes, miércoles y viernes
+    pg.evaluate("sem.dias = new Set([0, 2, 4]); pintarSemanaPropuesta()")
+    pg.click('#semana-proponer'); pg.wait_for_selector('.semana-dia', timeout=6000)
+    dias = pg.locator('.semana-dia').count()
+    assert dias == 3, f'Debe proponer 3 días y salen {dias}'
+    antes = len(pg.evaluate("window.GUARDADO.filter(g => g.tabla === 'sesion')"))
+    pg.click('#semana-guardar'); pg.wait_for_timeout(300)
+    pg.click('#confirmar-si'); pg.wait_for_timeout(800)
+    creadas = len(pg.evaluate("window.GUARDADO.filter(g => g.tabla === 'sesion' && g.accion === 'insert')")) - antes
+    assert creadas == pg.evaluate("sem.plan.filter(d => d.prop).length"), f'Debe crear una sesión por día ({creadas})'
+
 def main():
     preparar_pagina()
     srv = servir()

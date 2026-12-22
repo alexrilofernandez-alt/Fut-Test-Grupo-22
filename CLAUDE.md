@@ -285,6 +285,12 @@ jugador en cada sesión.
   - **Retocar con una frase**: cuadro «Pide un cambio» bajo la explicación (`retocarPropuesta()`). Con IA, Gemini puede
     cambiar, quitar o añadir hasta 4 ejercicios (siempre del repositorio); sin IA, `retoqueLocal()` entiende «quita la
     fuerza», «más finalización», «añade un rondo», «más corta»…
+  - **Proponer la semana** (sección 5 de `propuesta.js`; botón en Sesiones → Programar): días de entreno (por defecto los
+    habituales de las últimas 4 semanas), día de partido (el del calendario o el marcado, solo para calcular) y duración.
+    Cada día usa `objetivoDelDia()` con su MD (`contextoDelDia()`), no repite ejercicios en la semana ni el mismo objetivo
+    dos días seguidos sin partido; los días con sesión o partido se respetan. «Otra para este día», «Abrir en el editor»
+    (`abrirDiaEnEditor()`) y «Guardar la semana» (crea las sesiones y sus `incluye_*`). Ojo: los nombres globales de
+    `propuesta.js` no pueden repetir los de `app.js` (p. ej. `pintarSemana` ya existe: aquí es `pintarSemanaPropuesta`).
 
 ### Conexión a Supabase
 
