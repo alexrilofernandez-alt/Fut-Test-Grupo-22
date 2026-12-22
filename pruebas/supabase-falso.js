@@ -20,7 +20,8 @@
       { nombre_tarea: 'Los piratas', etiquetas: ['juego', 'conducción', 'prebenjamín', 'benjamín'] },
       { nombre_tarea: 'Finalización tras pared', etiquetas: ['finalización', 'tiro'] }],
     tarea_sprint: [{ nombre_tarea: 'Sprint 20 m', etiquetas: ['velocidad'] }],
-    tarea_resistencia: [{ nombre_tarea: 'Intermitente 15-15', etiquetas: ['resistencia', 'intermitente'] }],
+    tarea_resistencia: [{ nombre_tarea: 'Intermitente 15-15', etiquetas: ['resistencia', 'intermitente'] },
+      { nombre_tarea: 'Carrera regenerativa', etiquetas: ['recuperación', 'regenerativo'] }],
     test: [{ nombre_test: 'CMJ', categoria: 'salto' }, { nombre_test: 'Sprint 10 m', categoria: 'velocidad' }],
     incluye_test: [],
     sesion: [{ id_sesion: 7, fecha: iso(hoy), tipo: 'entrenamiento', objetivo: 'Finalización + fuerza', duracion_min: 90, visible_jugadores: true,
@@ -48,6 +49,9 @@
   window.supabase = {
     createClient: () => ({
       from: consulta,
+      // Función «ia» (Gemini): por defecto, sin llave. Las pruebas ponen window.RESPUESTA_IA
+      functions: { invoke: (nombre, opciones) => { window.GUARDADO.push({ funcion: nombre, cuerpo: opciones?.body });
+        return Promise.resolve({ data: window.RESPUESTA_IA ?? { error: 'sin_clave' }, error: null }); } },
       rpc: (nombre, args) => { window.GUARDADO.push({ rpc: nombre, args }); return Promise.resolve({ data: null, error: null }); },
       auth: {
         onAuthStateChange: (cb) => setTimeout(() => cb('INITIAL_SESSION', { user: { id: 'u1', email: 'e@prueba.es' } }), 10),
