@@ -24,7 +24,9 @@ const responder = (cuerpo: unknown, estado = 200) =>
 
 // Modelo: «gemini-flash-latest» apunta siempre al Flash más reciente; si
 // Google lo retira, se prueba el de reserva. Se puede fijar con el secreto GEMINI_MODEL.
-const MODELOS = [Deno.env.get('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-3.5-flash', 'gemini-2.5-flash'].filter(Boolean) as string[];
+// Modelos en orden: si uno está saturado (503), tarda demasiado o no existe, se prueba el siguiente.
+// «-latest» apunta siempre a la versión más reciente; «lite» es más rápido. GEMINI_MODEL lo fija.
+const MODELOS = [Deno.env.get('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].filter(Boolean) as string[];
 
 // La llave de Gemini: el secreto GEMINI_API_KEY o, si se guardó con otro nombre
 // (p. ej. «Api Gemini»), cualquier secreto cuyo valor sea una llave de Google (empieza por «AIza»).
@@ -94,11 +96,11 @@ Deno.serve(async (req) => {
   // Pensar poco: así responde en pocos segundos. Si el modelo no admite esta opción, se quita.
   const conPocoPensar = { ...base, generationConfig: { ...base.generationConfig, thinkingConfig: { thinkingLevel: 'low' } } };
 
-  // Como mucho 40 s en total: si Google tarda más, la app enseña la propuesta del motor
-  const limite = Date.now() + 40000;
+  // Como mucho 55 s en total y 25 s por modelo: si uno no contesta a tiempo, se prueba el siguiente
+  const limite = Date.now() + 55000;
   const llamar = async (modelo: string, cuerpoPeticion: unknown) => {
-    const resta = limite - Date.now();
-    if (resta < 3000) throw new Error('lento');
+    const resta = Math.min(25000, limite - Date.now());
+    if (resta < 4000) throw new Error('lento');
     const control = new AbortController();
     const reloj = setTimeout(() => control.abort(), resta);
     const inicio = Date.now();
@@ -110,29 +112,36 @@ Deno.serve(async (req) => {
       });
       console.log(`Gemini ${modelo}: ${r.status} en ${Date.now() - inicio} ms`);
       return r;
+    } catch (e) {
+      console.log(`Gemini ${modelo}: sin respuesta en ${Date.now() - inicio} ms`);
+      if (Date.now() >= limite - 4000) throw e;
+      return null;   // tardó demasiado: siguiente modelo
     } finally { clearTimeout(reloj); }
   };
 
   try {
+    let ultimoError = 'sin_modelo';
     for (const modelo of MODELOS) {
       let r = await llamar(modelo, conPocoPensar);
-      if (r.status === 400) {
+      if (r && r.status === 400) {
         console.log('Gemini 400:', (await r.text()).slice(0, 300));
         r = await llamar(modelo, base);
       }
-      if (r.status === 404) continue;   // modelo retirado: se prueba el siguiente
-      if (r.status === 429) return responder({ error: 'limite' });
+      if (!r) { ultimoError = 'lento'; continue; }
+      if (r.status === 404) continue;                                     // modelo retirado
+      if (r.status === 503 || r.status === 500) { ultimoError = 'gemini'; continue; }   // saturado: otro modelo
+      if (r.status === 429) { ultimoError = 'limite'; continue; }        // límite de ese modelo: otro
       if (!r.ok) {
         console.log('Gemini error:', r.status, (await r.text()).slice(0, 300));
-        return responder({ error: 'gemini', estado: r.status });
+        ultimoError = 'gemini'; continue;
       }
       const j = await r.json();
       const texto = j?.candidates?.[0]?.content?.parts?.filter((p: { thought?: boolean }) => !p.thought)
         .map((p: { text?: string }) => p.text ?? '').join('') ?? '';
       try { return responder({ modelo, ...JSON.parse(texto) }); }
-      catch { console.log('Respuesta no JSON:', texto.slice(0, 200)); return responder({ error: 'respuesta' }); }
+      catch { console.log('Respuesta no JSON:', texto.slice(0, 200)); ultimoError = 'respuesta'; continue; }
     }
-    return responder({ error: 'sin_modelo' });
+    return responder({ error: ultimoError });
   } catch (e) {
     console.log('Gemini sin respuesta a tiempo:', String(e));
     return responder({ error: 'lento' });
