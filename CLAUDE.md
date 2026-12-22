@@ -307,6 +307,9 @@ jugador en cada sesión.
     los días de baja y el tipo (`DIAS_FASE`). La IA la ajusta a la lesión (solo ejercicios del catálogo; zona, tipo,
     mecanismo y días, sin nombre). Siempre avisa de que la revise el fisio o el médico. «Mandar esta fase» sustituye lo
     mandado en `se_prescribe` (lo ve el jugador).
+  - **Resumen del jugador** (ficha → Resumen, arriba; `bloqueResumenJugador()`): párrafo automático (fuertes, débiles,
+    mejoras reales y riesgo alto) o «Redactar con IA» (datos sin nombre); lo de la IA se guarda en el navegador
+    (`futtest-resumen:<dni>:<última toma>`) y caduca con test nuevos. El PDF «Para él» añade la frase de ánimo para el jugador.
 
 ### Conexión a Supabase
 

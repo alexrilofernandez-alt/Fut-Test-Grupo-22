@@ -94,6 +94,9 @@ async function imprimirInformeJugador(j) {
   const tests = nombresConDatos().filter((n) => ultimaToma(n, j.dni));
   const intro = crear('p', 'informe-intro', `Hola, ${nombre}. Este es el resumen de tus test: lo que ya haces muy bien, lo que vamos a trabajar y cómo vas mejorando. Los números se comparan con tu propio equipo.`);
   nodos.push(intro);
+  // Frase de ánimo redactada para él (ia.js), si existe
+  const textoIA = typeof resumenGuardado === 'function' ? resumenGuardado(j)?.para_el_jugador ?? resumenAutomatico(j).para_el_jugador : null;
+  if (textoIA) nodos.push(crear('p', 'informe-intro informe-animo', textoIA));
 
   // Puntos fuertes y a mejorar (máx. 3 de cada)
   const { fuertes, debiles } = fuertesYDebiles(j.dni);
