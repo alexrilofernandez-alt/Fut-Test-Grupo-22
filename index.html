@@ -10,6 +10,11 @@
   <!-- Iconos (Tabler Icons, licencia MIT) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0b1530">
+  <link rel="apple-touch-icon" href="iconos/icono-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Fut-Test">
   <link rel="stylesheet" href="estilos.css">
   <link rel="stylesheet" href="tema-jugador.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -78,6 +83,7 @@
           <div class="usuario">
             <button type="button" class="boton fantasma" id="j-mi-ficha"><i class="ti ti-id-badge-2" aria-hidden="true"></i> Mi ficha</button>
             <span class="avatar" id="j-avatar"></span>
+            <button class="boton fantasma boton-instalar" type="button" hidden><i class="ti ti-download" aria-hidden="true"></i> Instalar</button>
             <button id="j-salir" class="boton fantasma" type="button">Salir</button>
           </div>
         </div>
@@ -157,6 +163,7 @@
           <div class="usuario">
             <span class="avatar" id="avatar"></span>
             <button type="button" id="boton-guia" class="icono-redondo boton-guia" title="¿Cómo funciona?" aria-label="¿Cómo funciona? Ver la guía"><i class="ti ti-help" aria-hidden="true"></i></button>
+            <button class="boton fantasma boton-instalar" type="button" hidden><i class="ti ti-download" aria-hidden="true"></i> Instalar</button>
             <button id="boton-salir" class="boton fantasma">Salir</button>
           </div>
         </div>
@@ -1332,6 +1339,7 @@
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
   <script src="pretemporada.js"></script>
   <script src="app.js"></script>
+  <script src="sin-internet.js"></script>
   <script src="pizarra.js"></script>
   <script src="catalogo-serie.js"></script>
   <script src="animaciones.js"></script>

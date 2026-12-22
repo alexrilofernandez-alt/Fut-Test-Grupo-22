@@ -350,6 +350,21 @@ def informe_del_mes(pg):
     assert pg.evaluate("!!window.IMPRESO"), 'Debe abrir la impresión del informe'
     assert 'Informe del equipo' in pg.inner_text('#informe-imprimir')
 
+@prueba
+def sin_internet_guarda_y_envia_al_volver(pg):
+    abrir(pg)
+    assert pg.evaluate("!!document.querySelector('link[rel=manifest]')"), 'Falta el manifest para instalar la app'
+    pg.context.set_offline(True); pg.wait_for_timeout(200)
+    r = pg.evaluate("guardarOEncolar('bienestar', { dni: '1', fecha: '2026-12-22', sueno: 3, fatiga: 3, dolor_muscular: 3, estres: 3 }, 'wellness')")
+    assert r['enCola'], 'Sin internet tiene que quedar en la cola'
+    assert pg.evaluate("leerCola().length") == 1
+    assert pg.is_visible('#aviso-conexion') and 'Sin internet' in pg.inner_text('#aviso-conexion')
+    assert not pg.evaluate("window.GUARDADO.some(g => g.tabla === 'bienestar')"), 'Sin internet no se manda nada'
+    pg.context.set_offline(False); pg.wait_for_timeout(1200)
+    assert pg.evaluate("window.GUARDADO.some(g => g.tabla === 'bienestar')"), 'Al volver internet se manda lo pendiente'
+    assert pg.evaluate("leerCola().length") == 0
+    assert not pg.is_visible('#aviso-conexion')
+
 def main():
     preparar_pagina()
     srv = servir()

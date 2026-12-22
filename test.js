@@ -582,6 +582,13 @@ $('form-apuntar').addEventListener('submit', async (e) => {
   const def = definicionTest($('apuntar-test').value);
   const boton = e.target.querySelector('button[type=submit]');
   boton.disabled = true;
+  // Sin internet: se prepara todo y se deja en la cola (sin-internet.js) para mandarlo al volver
+  if (!navigator.onLine) {
+    try { apuntarSinInternet(def); }
+    catch (error) { mensaje('mensaje-apuntar', error.message); }
+    boton.disabled = false;
+    return;
+  }
   try {
     // Sesión: la elegida o una nueva ese día (si solo hay un jugador, individual para él)
     let idSesion = $('apuntar-sesion').value;
@@ -641,6 +648,28 @@ $('form-apuntar').addEventListener('submit', async (e) => {
     boton.disabled = false;
   }
 });
+
+// Apuntar sin internet: lo mismo que «Guardar», pero queda en la cola hasta que vuelva la red
+function apuntarSinInternet(def) {
+  const idSesion = $('apuntar-sesion').value;
+  const guardar = [];
+  const borrar = [];
+  for (const input of $('apuntar-tabla').querySelectorAll('input')) {
+    const fila = { dni: input.dataset.dni, nombre_test: def.nombre, parametro: input.dataset.parametro, lado: input.dataset.lado };
+    if (input.value !== '') guardar.push({ ...fila, resultado: Number(input.value), unidad_medida: def.unidad || null });
+    else if (input.dataset.previo != null) borrar.push(fila);
+  }
+  if (!guardar.length && !borrar.length) throw new Error('No has escrito ningún resultado.');
+  let nueva = null;
+  if (idSesion === 'nueva') {
+    const dnis = [...new Set(guardar.map((g) => g.dni))];
+    nueva = { dnis, sesion: { id_equipo: estado.equipoActual, fecha: $('apuntar-fecha').value || fechaISO(new Date()),
+      tipo: dnis.length === 1 ? 'individual' : 'entrenamiento', objetivo: 'Test: ' + def.nombre, visible_jugadores: false } };
+  }
+  encolar('test', { nueva, id_sesion: nueva ? null : Number(idSesion), guardar, borrar, nombre_test: def.nombre }, def.nombre);
+  $('dialogo-apuntar').close();
+  avisoFlotante(`Sin internet: ${def.nombre} se guardará al volver la conexión`);
+}
 
 // ---------------------------------------------------------------------
 // 4. VISTA «POR TEST»
