@@ -1198,3 +1198,7 @@ body:is(.modo-jugador, .login-jugador) .tabla-posicion td {
 body:is(.modo-jugador, .login-jugador) .readap-fase {
   background: rgba(18, 57, 30, .45);
 }
+
+body:is(.modo-jugador, .login-jugador) .informe-cifra {
+  border: 1px solid #83a88a;
+}

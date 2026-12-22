@@ -3220,3 +3220,10 @@ body.con-guia { overflow: hidden; }
 .crear-ia-pizarra svg { width: 100%; display: block; }
 .repo-busqueda { display: flex; gap: .5rem; align-items: center; }
 .repo-busqueda .buscador { flex: 1; }
+.pregunta-respuesta { margin-top: .6rem; }
+.pregunta-respuesta p { line-height: 1.5; }
+.pregunta-datos .propuesta-chips { margin-top: .5rem; }
+.informe-cifras { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin: .8rem 0; }
+.informe-cifra { border: 1px solid #cbd5e1; border-radius: 10px; padding: .5rem; text-align: center; }
+.informe-cifra strong { display: block; font-size: 1.4rem; }
+.informe-cifra span { font-size: .8rem; }

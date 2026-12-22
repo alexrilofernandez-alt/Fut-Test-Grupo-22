@@ -314,6 +314,12 @@ jugador en cada sesión.
     devuelve tipo, nombre, explicación, material, etiquetas y, en técnica-táctica, la pizarra (`limpiarPizarra()`: solo
     tipos conocidos, coordenadas dentro del campo, máx. 40 elementos). Se revisa y se guarda en `tarea_<tipo>` con
     `creado_por`. Sin IA no se puede (queda «Crear» a mano).
+  - **Informe del mes** (Test → Equipo, abajo; `tarjetaInforme()`): de fecha a fecha, PDF con sesiones, partidos, RPE,
+    carga por jugador y semana, % de wellness, lesiones nuevas, test hechos y mejoras reales (más que el SWC), con resumen,
+    puntos fuertes, a mejorar y recomendaciones de la IA (acción `informe`, datos con J + dorsal) o texto automático.
+  - **Pregunta a tus datos** (Test → Equipo, arriba; `tarjetaPregunta()`): pregunta libre; a la IA van los últimos test de
+    cada jugador (J + dorsal), A:C, wellness de 7 días, lesiones y sesiones de 30 días (acción `pregunta`); responde con texto
+    y, si hace falta, una tabla. Los códigos J se cambian por nombres solo en la pantalla. Sin IA no funciona.
 
 ### Conexión a Supabase
 
