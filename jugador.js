@@ -423,12 +423,12 @@ function abrirWellnessJugador(previo = null) {
       enviar.disabled = true;
       const fila = { dni: J.jugador.dni, fecha: fechaISO(new Date()), sueno: valores.sueno, fatiga: valores.fatiga,
         dolor_muscular: valores.dolor_muscular, estres: valores.estres, horas_sueno: horas };
-      const { error } = await db.from('bienestar').upsert(fila, { onConflict: 'dni,fecha' });
+      const { error, enCola } = await guardarOEncolar('bienestar', fila, 'wellness');
       enviar.disabled = false;
       if (error) return mensaje('mensaje-wj', explicarError(error));
       J.bienestarHoy = fila;
       $('dialogo-wellness-jugador').close();
-      avisoFlotante('Wellness guardado. ¡Gracias!');
+      avisoFlotante(enCola ? 'Sin internet: el wellness se enviará al volver la conexión' : 'Wellness guardado. ¡Gracias!');
       pintarCuestionarios();
     });
     nav.append(botonAtras(), crear('span', 'hueco'), enviar);
@@ -498,11 +498,11 @@ function formularioWellness(previo = null) {
     enviar.disabled = true;
     const fila = { dni: J.jugador.dni, fecha: fechaISO(new Date()), sueno: valores.sueno, fatiga: valores.fatiga,
       dolor_muscular: valores.dolor_muscular, estres: valores.estres, horas_sueno: input.value === '' ? null : Number(input.value) };
-    const { error } = await db.from('bienestar').upsert(fila, { onConflict: 'dni,fecha' });
+    const { error, enCola } = await guardarOEncolar('bienestar', fila, 'wellness');
     enviar.disabled = false;
     if (error) { msg.textContent = explicarError(error); msg.className = 'mensaje error'; return; }
     J.bienestarHoy = fila;
-    avisoFlotante('Wellness guardado. ¡Gracias!');
+    avisoFlotante(enCola ? 'Sin internet: el wellness se enviará al volver la conexión' : 'Wellness guardado. ¡Gracias!');
     pintarCuestionarios();
   });
   return form;
@@ -545,9 +545,8 @@ $('form-rpe').addEventListener('submit', async (e) => {
   const boton = e.target.querySelector('button[type=submit]');
   boton.disabled = true;
   const existe = J.realiza.some((r) => r.id_sesion === s.id_sesion);
-  const { error } = existe
-    ? await db.from('realiza').update({ rpe: J.rpeElegido, minutos }).eq('id_sesion', s.id_sesion).eq('dni', J.jugador.dni)
-    : await db.from('realiza').insert({ id_sesion: s.id_sesion, dni: J.jugador.dni, rpe: J.rpeElegido, minutos });
+  const { error, enCola } = await guardarOEncolar('rpe',
+    { id_sesion: s.id_sesion, dni: J.jugador.dni, rpe: J.rpeElegido, minutos, existe }, 'RPE');
   boton.disabled = false;
   if (error) {
     return mensaje('mensaje-rpe', sinPermiso(error)
@@ -555,6 +554,14 @@ $('form-rpe').addEventListener('submit', async (e) => {
       : explicarError(error));
   }
   $('dialogo-rpe').close();
+  if (enCola) {
+    // Sin internet: se marca como hecho en la pantalla y se manda al volver
+    const r = J.realiza.find((x) => x.id_sesion === s.id_sesion);
+    if (r) Object.assign(r, { rpe: J.rpeElegido, minutos }); else J.realiza.push({ id_sesion: s.id_sesion, rpe: J.rpeElegido, minutos });
+    avisoFlotante('Sin internet: el RPE se enviará al volver la conexión');
+    if (typeof pintarCuestionarios === 'function') pintarCuestionarios();
+    return;
+  }
   avisoFlotante('RPE guardado');
   await jCargarInicio();
 });

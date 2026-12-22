@@ -321,6 +321,14 @@ jugador en cada sesión.
     cada jugador (J + dorsal), A:C, wellness de 7 días, lesiones y sesiones de 30 días (acción `pregunta`); responde con texto
     y, si hace falta, una tabla. Los códigos J se cambian por nombres solo en la pantalla. Sin IA no funciona.
 
+- **Instalable y sin internet (22/12/2026)**: `manifest.webmanifest` + iconos en `iconos/` (hechos desde `logo.svg`) y
+  `sw.js` (service worker, solo en https: copia de la app —red primero—, librerías de CDN y lecturas de Supabase para
+  ver lo último sin red; esto último se borra al cerrar sesión). Si se añade un archivo .js a la página, añadirlo
+  también a `APP` en `sw.js` y subir `VERSION`. Botón «Instalar» en la cabecera (Android lo instala; en iPhone explica
+  Safari → Compartir → Añadir a pantalla de inicio). `sin-internet.js`: sin conexión, el wellness, el RPE y los
+  resultados de test se guardan en una cola (`localStorage` `futtest-cola`, `guardarOEncolar()` / `encolar()`) y se
+  mandan solos al volver internet o al entrar con la cuenta; abajo sale «Sin internet · N cambios por enviar».
+
 ### Conexión a Supabase
 
 Proyecto de Supabase: **fut-test** (región París, `eu-west-3`, plan gratuito).

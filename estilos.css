@@ -3227,3 +3227,8 @@ body.con-guia { overflow: hidden; }
 .informe-cifra { border: 1px solid #cbd5e1; border-radius: 10px; padding: .5rem; text-align: center; }
 .informe-cifra strong { display: block; font-size: 1.4rem; }
 .informe-cifra span { font-size: .8rem; }
+/* Aviso de conexión (sin-internet.js) */
+#aviso-conexion { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60;
+  background: var(--marino-2); color: var(--texto, #eaf2ff); border: 1px solid var(--marino-3); border-radius: 999px;
+  padding: .45rem .9rem; font-size: .85rem; box-shadow: 0 6px 20px rgba(0,0,0,.4); display: flex; gap: .4rem; align-items: center; }
+#aviso-conexion[hidden] { display: none; }
