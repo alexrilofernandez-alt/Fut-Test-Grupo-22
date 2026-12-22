@@ -329,6 +329,27 @@ def crear_ejercicio_con_ia(pg):
     pg.click('#crear-ia-guardar'); pg.wait_for_timeout(500)
     assert pg.evaluate("window.GUARDADO.some(g => g.tabla === 'tarea_tecnico_tactica' && g.accion === 'insert')"), 'Debe guardarse en el repositorio'
 
+@prueba
+def preguntar_a_los_datos_sin_nombres(pg):
+    abrir(pg)
+    pg.evaluate("window.RESPUESTA_IA = { respuesta: 'El que más ha mejorado es J9.', tabla: { columnas: ['Jugador', 'CMJ'], filas: [['J9', '36']] } }")
+    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_selector('#pregunta-datos', timeout=6000)
+    pg.fill('#pregunta-datos', '¿Quién ha mejorado más en CMJ?'); pg.press('#pregunta-datos', 'Enter')
+    pg.wait_for_selector('#pregunta-respuesta table', timeout=6000)
+    txt = pg.inner_text('#pregunta-respuesta')
+    assert 'Pablo' in txt and 'J9' not in txt, 'La respuesta debe salir con nombres: ' + txt
+    cuerpo = pg.evaluate("JSON.stringify(window.GUARDADO.filter(g => g.funcion === 'ia').at(-1).cuerpo)")
+    assert 'Pablo' not in cuerpo and 'Gómez' not in cuerpo, 'A la IA no le pueden llegar los nombres'
+
+@prueba
+def informe_del_mes(pg):
+    abrir(pg)
+    pg.evaluate("window.print = () => { window.IMPRESO = true; }")
+    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_selector('.informe-mes button', timeout=6000)
+    pg.click('.informe-mes button'); pg.wait_for_timeout(2500)
+    assert pg.evaluate("!!window.IMPRESO"), 'Debe abrir la impresión del informe'
+    assert 'Informe del equipo' in pg.inner_text('#informe-imprimir')
+
 def main():
     preparar_pagina()
     srv = servir()

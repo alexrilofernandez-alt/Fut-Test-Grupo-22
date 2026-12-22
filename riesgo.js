@@ -175,6 +175,7 @@ async function pintarVistaEquipo(caja) {
   }
   // Cuándo hacer los test (ia.js): arriba del todo
   if (typeof tarjetaPlanificador === 'function') caja.appendChild(tarjetaPlanificador());
+  if (typeof tarjetaPregunta === 'function') caja.appendChild(tarjetaPregunta());
   caja.appendChild(tarjetaSemaforo());
   const abrir = crear('button', 'tarjeta boton-abrir-mapa');
   abrir.type = 'button';
@@ -185,6 +186,7 @@ async function pintarVistaEquipo(caja) {
   caja.appendChild(abrir);
   const porPosicion = typeof tarjetaPorPosicion === 'function' ? tarjetaPorPosicion() : null;
   if (porPosicion) caja.appendChild(porPosicion);
+  if (typeof tarjetaInforme === 'function') caja.appendChild(tarjetaInforme());
   const raros = tarjetaDatosRaros();
   if (raros) caja.appendChild(raros);
   caja.appendChild(tarjetaFuentes());

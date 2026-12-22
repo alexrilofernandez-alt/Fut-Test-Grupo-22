@@ -575,3 +575,222 @@ async function guardarEjercicioIA() {
 $('boton-crear-ia').addEventListener('click', abrirCrearIA);
 $('crear-ia-generar').addEventListener('click', generarEjercicioIA);
 $('crear-ia-guardar').addEventListener('click', guardarEjercicioIA);
+
+// ---------------------------------------------------------------------
+// 6. INFORME MENSUAL DEL EQUIPO (Test → Equipo → «Informe del mes», PDF)
+// ---------------------------------------------------------------------
+// La app calcula los números del mes (sesiones, partidos, carga, wellness, lesiones,
+// test y mejoras reales) y la IA redacta el resumen y las recomendaciones (sin nombres).
+async function datosDelMes(desde, hasta) {
+  const id = estado.equipoActual;
+  const [ses, bien] = await Promise.all([
+    db.from('sesion').select('fecha, tipo, objetivo, duracion_min, goles_favor, goles_contra, realiza (dni, rpe, minutos)')
+      .eq('id_equipo', id).gte('fecha', desde).lte('fecha', hasta).order('fecha'),
+    db.from('bienestar').select('dni, fecha, sueno, fatiga, dolor_muscular, estres')
+      .in('dni', estado.test.jugadores.map((j) => j.dni)).gte('fecha', desde).lte('fecha', hasta)
+  ]);
+  if (ses.error) throw ses.error;
+  const sesiones = ses.data ?? [];
+  const jugadores = estado.test.jugadores;
+  const entrenos = sesiones.filter((s) => s.tipo !== 'partido');
+  const partidos = sesiones.filter((s) => s.tipo === 'partido');
+  const rpes = entrenos.flatMap((s) => (s.realiza ?? []).map((r) => r.rpe)).filter((x) => x != null);
+  let carga = 0;
+  for (const s of sesiones) for (const r of s.realiza ?? []) if (r.rpe != null) carga += r.rpe * (r.minutos ?? s.duracion_min ?? 0);
+  const semanas = Math.max(1, (aFecha(hasta) - aFecha(desde)) / 86400000 / 7);
+  const filasW = (bien.data ?? []);
+  const hooper = filasW.map((w) => (w.sueno ?? 0) + (w.fatiga ?? 0) + (w.dolor_muscular ?? 0) + (w.estres ?? 0));
+  const dias = Math.max(1, Math.round((Math.min(aFecha(hasta), new Date()) - aFecha(desde)) / 86400000) + 1);
+  const R = estado.test.riesgo;
+  const lesionesNuevas = (R?.lesiones ?? []).filter((l) => l.fecha_lesion >= desde && l.fecha_lesion <= hasta);
+  const tomasMes = (estado.test.tomas ?? []).filter((t) => t.fecha >= desde && t.fecha <= hasta);
+  const testsMes = [...new Set(tomasMes.map((t) => t.test))];
+  const mejoras = [];
+  for (const t of testsMes) {
+    const def = definicionTest(t);
+    const swc = cambioMinimo(t);
+    if (swc == null) continue;
+    for (const j of jugadores) {
+      const suyas = (estado.test.tomas ?? []).filter((x) => x.test === t && x.dni === j.dni && x.valor != null && !x.sospechosa);
+      const enMes = suyas.filter((x) => x.fecha >= desde && x.fecha <= hasta).at(-1);
+      const antes = suyas.filter((x) => x.fecha < desde).at(-1);
+      if (enMes && antes && (enMes.valor - antes.valor) * (def.mas_es_mejor ? 1 : -1) > swc) mejoras.push({ dni: j.dni, test: t });
+    }
+  }
+  const media = (v) => v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  return {
+    desde, hasta, jugadores: jugadores.length,
+    entrenos: entrenos.length, minutos: entrenos.reduce((a, s) => a + (s.duracion_min ?? 0), 0), rpe_medio: media(rpes),
+    carga_semanal_por_jugador: jugadores.length ? Math.round(carga / jugadores.length / semanas) : null,
+    partidos: partidos.map((p) => ({ fecha: p.fecha, rival: p.objetivo, gf: p.goles_favor, gc: p.goles_contra })),
+    wellness_rellenado: Math.min(100, Math.round(100 * filasW.length / Math.max(1, jugadores.length * dias))),
+    hooper_medio: media(hooper), dias_wellness_malo: hooper.filter((h) => h >= UMBRALES_TEST.hooperMal).length,
+    lesiones_nuevas: lesionesNuevas.map((l) => ({ dni: l.dni, zona: l.zona_corporal, fecha: l.fecha_lesion })),
+    lesionados_ahora: jugadores.filter((j) => R?.estadoPorDni.get(j.dni)?.lesion).length,
+    carga_alta_ahora: jugadores.filter((j) => (R?.estadoPorDni.get(j.dni)?.acwr ?? 0) > UMBRALES_TEST.acwrAlto).map((j) => j.dni),
+    tests_hechos: testsMes, mejoras_reales: mejoras
+  };
+}
+
+const codigoDe = (dni) => { const j = estado.test.jugadores.find((x) => x.dni === dni); return 'J' + (j?.dorsal ?? dni); };
+const nombreCortoDe = (dni) => (estado.test.jugadores.find((x) => x.dni === dni)?.nombre_apellidos ?? '').split(' ')[0];
+// De «J7» al nombre (solo en la pantalla del entrenador)
+function nombresDeCodigos(txt) {
+  const mapa = new Map(estado.test.jugadores.map((j) => ['J' + (j.dorsal ?? j.dni), j.nombre_apellidos.split(' ')[0]]));
+  return String(txt ?? '').replace(/\bJ\d+\b/g, (c) => mapa.get(c) ?? c);
+}
+
+function textoAutomaticoMes(d) {
+  const f = (n, dec = 1) => n == null ? '—' : n.toLocaleString('es-ES', { maximumFractionDigits: dec });
+  const g = d.partidos.filter((p) => p.gf != null && p.gc != null);
+  const v = g.filter((p) => p.gf > p.gc).length, e = g.filter((p) => p.gf === p.gc).length, l = g.filter((p) => p.gf < p.gc).length;
+  return {
+    resumen: `En este periodo hubo ${d.entrenos} entrenamientos (${d.minutos} min) y ${d.partidos.length} partidos${g.length ? ` (${v} ganados, ${e} empatados y ${l} perdidos)` : ''}. El RPE medio fue ${f(d.rpe_medio)} y la carga media de ${f(d.carga_semanal_por_jugador, 0)} UA por jugador y semana. El wellness se rellenó el ${d.wellness_rellenado} % de los días. Lesiones nuevas: ${d.lesiones_nuevas.length}; lesionados ahora: ${d.lesionados_ahora}.${d.tests_hechos.length ? ` Se hicieron ${d.tests_hechos.length} test y hubo ${d.mejoras_reales.length} mejoras reales.` : ''}`,
+    puntos_fuertes: [d.mejoras_reales.length ? `${d.mejoras_reales.length} mejoras reales en los test.` : null, d.wellness_rellenado >= 70 ? 'Buen seguimiento del wellness.' : null].filter(Boolean),
+    a_mejorar: [d.wellness_rellenado < 70 ? 'Rellenar más el wellness (por debajo del 70 %).' : null, d.lesiones_nuevas.length >= 2 ? 'Varias lesiones nuevas: revisar cargas y prevención.' : null, d.carga_alta_ahora.length ? `Carga alta ahora en ${d.carga_alta_ahora.length} jugadores.` : null].filter(Boolean),
+    recomendaciones: ['Programar los test que tocan (Test → Equipo → «Cuándo hacer los test»).', 'Mantener el trabajo preventivo de isquios y aductores dos veces por semana.']
+  };
+}
+
+function tarjetaInforme() {
+  const t = crear('section', 'tarjeta informe-mes');
+  const h = crear('h3'); h.append(icono('ti-report-analytics'), document.createTextNode(' Informe del mes'));
+  t.appendChild(h);
+  t.appendChild(crear('p', 'suave', 'Sesiones, partidos, carga, wellness, lesiones y test del periodo, con un resumen y recomendaciones de la IA. Se abre para imprimir o guardar en PDF.'));
+  const fila = crear('div', 'planificador-acciones');
+  const hoy = new Date();
+  const desde = crear('input'); desde.type = 'date'; desde.value = fechaISO(sumarDias(hoy, -30)); desde.setAttribute('aria-label', 'Desde');
+  const hasta = crear('input'); hasta.type = 'date'; hasta.value = fechaISO(hoy); hasta.setAttribute('aria-label', 'Hasta');
+  const boton = crear('button', 'boton', ' Hacer informe'); boton.type = 'button'; boton.prepend(icono('ti-file-analytics'));
+  fila.append(desde, crear('span', 'suave', 'a'), hasta, boton);
+  t.appendChild(fila);
+  const estadoTxt = crear('p', 'suave'); t.appendChild(estadoTxt);
+  boton.addEventListener('click', async () => {
+    boton.disabled = true; estadoTxt.textContent = 'Calculando y redactando…';
+    try {
+      await cargarDatosRiesgo();
+      const d = await datosDelMes(desde.value, hasta.value);
+      const paraIA = { ...d, lesiones_nuevas: d.lesiones_nuevas.map((l) => ({ ...l, dni: undefined, jugador: codigoDe(l.dni) })),
+        carga_alta_ahora: d.carga_alta_ahora.map(codigoDe), mejoras_reales: d.mejoras_reales.map((m) => ({ jugador: codigoDe(m.dni), test: m.test })) };
+      const r = await pedirIA('informe', paraIA, { sinIA: 'el informe va con el texto automático' });
+      const texto = r.ok ? r.datos : textoAutomaticoMes(d);
+      imprimirInformeMes(d, texto, r.ok);
+      estadoTxt.textContent = r.ok ? '' : r.motivo;
+    } catch (error) { estadoTxt.textContent = explicarError(error); }
+    boton.disabled = false;
+  });
+  return t;
+}
+
+function imprimirInformeMes(d, texto, conIA) {
+  const f = (n, dec = 1) => n == null ? '—' : n.toLocaleString('es-ES', { maximumFractionDigits: dec });
+  const nodos = [];
+  const cab = crear('div', 'informe-cabecera');
+  const equipo = estado.equipos?.find?.((e) => e.id_equipo === estado.equipoActual);
+  cab.append(crear('h1', null, 'Informe del equipo'), crear('p', null, `${equipo?.nombre ?? ''} · del ${aFecha(d.desde).toLocaleDateString('es-ES')} al ${aFecha(d.hasta).toLocaleDateString('es-ES')}`));
+  nodos.push(cab);
+  const cifras = crear('div', 'informe-cifras');
+  for (const [n, txt] of [[d.entrenos, 'entrenos'], [d.partidos.length, 'partidos'], [f(d.rpe_medio), 'RPE medio'], [f(d.carga_semanal_por_jugador, 0), 'UA/semana por jugador'],
+    [d.wellness_rellenado + ' %', 'wellness rellenado'], [d.lesiones_nuevas.length, 'lesiones nuevas'], [d.mejoras_reales.length, 'mejoras reales en test']]) {
+    const c = crear('div', 'informe-cifra'); c.append(crear('strong', null, String(n)), crear('span', null, txt)); cifras.appendChild(c);
+  }
+  nodos.push(cifras);
+  const bloque = (titulo, lineas) => {
+    if (!lineas?.length) return;
+    const b = crear('div', 'tarjeta'); b.appendChild(crear('h3', null, titulo));
+    const ul = crear('ul'); for (const x of lineas) ul.appendChild(crear('li', null, nombresDeCodigos(x))); b.appendChild(ul); nodos.push(b);
+  };
+  const res = crear('div', 'tarjeta'); res.append(crear('h3', null, conIA ? 'Resumen (IA)' : 'Resumen'), crear('p', null, nombresDeCodigos(texto.resumen))); nodos.push(res);
+  bloque('Puntos fuertes', texto.puntos_fuertes);
+  bloque('A mejorar', texto.a_mejorar);
+  bloque('Para el mes que viene', texto.recomendaciones);
+  if (d.partidos.length) bloque('Partidos', d.partidos.map((p) => `${aFecha(p.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} · ${p.rival || 'rival'}${p.gf != null ? ` · ${p.gf}-${p.gc}` : ''}`));
+  if (d.lesiones_nuevas.length) bloque('Lesiones nuevas', d.lesiones_nuevas.map((l) => `${nombreCortoDe(l.dni)} · ${l.zona} (${aFecha(l.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })})`));
+  if (d.mejoras_reales.length) {
+    const porTest = new Map();
+    for (const m of d.mejoras_reales) porTest.set(m.test, [...(porTest.get(m.test) ?? []), nombreCortoDe(m.dni)]);
+    bloque('Mejoras reales (más que el error de medida)', [...porTest].map(([t, ns]) => `${t}: ${ns.length} ${ns.length === 1 ? 'jugador' : 'jugadores'} (${ns.join(', ')})`));
+  }
+  imprimirHoja(nodos, 'informe-equipo');
+}
+
+// ---------------------------------------------------------------------
+// 7. PREGUNTAR A TUS DATOS (Test → Equipo)
+// ---------------------------------------------------------------------
+// Se manda a la IA un resumen de los datos (sin nombres): últimos test de cada jugador,
+// carga, wellness de la semana, lesiones y sesiones de los últimos 30 días.
+async function datosParaPregunta() {
+  await cargarDatosRiesgo();
+  const R = estado.test.riesgo;
+  const desde = fechaISO(sumarDias(new Date(), -30));
+  const [ses, bien] = await Promise.all([
+    db.from('sesion').select('fecha, tipo, objetivo, duracion_min, realiza (dni, rpe)').eq('id_equipo', estado.equipoActual).gte('fecha', desde).order('fecha'),
+    db.from('bienestar').select('dni, fecha, sueno, fatiga, dolor_muscular, estres').in('dni', estado.test.jugadores.map((j) => j.dni)).gte('fecha', fechaISO(sumarDias(new Date(), -7)))
+  ]);
+  const red = (v) => v == null ? null : +Number(v).toFixed(2);
+  return {
+    hoy: fechaISO(new Date()),
+    jugadores: estado.test.jugadores.map((j) => {
+      const tests = {};
+      for (const n of nombresConDatos()) {
+        const suyas = (estado.test.tomas ?? []).filter((t) => t.test === n && t.dni === j.dni && t.valor != null && !t.sospechosa);
+        if (!suyas.length) continue;
+        tests[n] = { ultimo: red(suyas.at(-1).valor), fecha: suyas.at(-1).fecha, primero: suyas.length > 1 ? red(suyas[0].valor) : undefined, unidad: definicionTest(n).unidad };
+      }
+      const w = (bien.data ?? []).filter((x) => x.dni === j.dni).map((x) => (x.sueno ?? 0) + (x.fatiga ?? 0) + (x.dolor_muscular ?? 0) + (x.estres ?? 0));
+      const est = R?.estadoPorDni.get(j.dni) ?? {};
+      return { jugador: codigoDe(j.dni), posicion: j.posicion ?? null, categoria: categoriaJugador(j) ?? null, tests,
+        a_c: red(est.acwr), wellness_hooper_7_dias: w.length ? red(w.reduce((a, b) => a + b, 0) / w.length) : null, lesionado: !!est.lesion };
+    }),
+    lesiones: (R?.lesiones ?? []).map((l) => ({ jugador: codigoDe(l.dni), zona: l.zona_corporal, desde: l.fecha_lesion, alta: l.fecha_alta })),
+    sesiones_30_dias: (ses.data ?? []).map((s) => {
+      const r = (s.realiza ?? []).map((x) => x.rpe).filter((x) => x != null);
+      return { fecha: s.fecha, tipo: s.tipo, objetivo: s.objetivo, minutos: s.duracion_min, rpe_medio: r.length ? red(r.reduce((a, b) => a + b, 0) / r.length) : null };
+    }),
+    nota: 'Hooper = sueño + fatiga + dolor + estrés (4-28; más alto = peor). A:C = carga aguda/crónica (> 1,5 alto).'
+  };
+}
+
+function tarjetaPregunta() {
+  const t = crear('section', 'tarjeta pregunta-datos');
+  const h = crear('h3'); h.append(icono('ti-message-question'), document.createTextNode(' Pregunta a tus datos'));
+  t.appendChild(h);
+  const form = crear('form', 'propuesta-retoque');
+  const entrada = crear('input'); entrada.maxLength = 300; entrada.id = 'pregunta-datos';
+  entrada.placeholder = '¿Quién ha mejorado más en sprint? ¿Quién va más cargado esta semana?';
+  const boton = crear('button', 'boton', ' Preguntar'); boton.type = 'submit'; boton.prepend(icono('ti-sparkles'));
+  form.append(entrada, boton);
+  t.appendChild(form);
+  const ejemplos = crear('div', 'propuesta-chips');
+  for (const ej of ['¿Quién ha mejorado más en CMJ?', '¿Quién tiene peor wellness esta semana?', '¿Qué delanteros son más lentos en 10 m?']) {
+    const b = crear('button', 'chip-boton', ej); b.type = 'button';
+    b.addEventListener('click', () => { entrada.value = ej; form.requestSubmit(); });
+    ejemplos.appendChild(b);
+  }
+  t.appendChild(ejemplos);
+  const respuesta = crear('div', 'pregunta-respuesta'); respuesta.id = 'pregunta-respuesta';
+  t.appendChild(respuesta);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pregunta = entrada.value.trim();
+    if (!pregunta) return;
+    boton.disabled = true;
+    respuesta.innerHTML = ''; respuesta.append(icono('ti-loader-2 girar'), document.createTextNode(' Mirando los datos…'));
+    let r;
+    try { r = await pedirIA('pregunta', { pregunta, ...(await datosParaPregunta()) }, { sinIA: 'esta función necesita la IA' }); }
+    catch (error) { r = { ok: false, motivo: explicarError(error) }; }
+    boton.disabled = false;
+    respuesta.innerHTML = '';
+    if (!r.ok) { respuesta.appendChild(crear('p', 'suave', r.motivo)); return; }
+    respuesta.appendChild(crear('p', null, nombresDeCodigos(r.datos.respuesta)));
+    const tb = r.datos.tabla;
+    if (tb?.columnas?.length && tb.filas?.length) {
+      const tabla = crear('table', 'tabla-posicion');
+      const cab = crear('tr'); tb.columnas.forEach((c) => cab.appendChild(crear('th', null, c))); tabla.appendChild(cab);
+      tb.filas.slice(0, 15).forEach((f) => { const tr = crear('tr'); f.forEach((c) => tr.appendChild(crear('td', null, nombresDeCodigos(c)))); tabla.appendChild(tr); });
+      const env = crear('div', 'tabla-desliza'); env.appendChild(tabla); respuesta.appendChild(env);
+    }
+    respuesta.appendChild(crear('p', 'suave', 'Respuesta de la IA con tus datos: compruébala si vas a tomar una decisión importante.'));
+  });
+  return t;
+}
