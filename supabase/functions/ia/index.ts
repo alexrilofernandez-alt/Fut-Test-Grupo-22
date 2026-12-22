@@ -42,7 +42,7 @@ function buscarLlave(): string | undefined {
 const INSTRUCCIONES = `Eres preparador físico de fútbol y ayudas a un entrenador a revisar la sesión que propone su app (Fut-Test).
 La app ya ha elegido los ejercicios con reglas a partir de los test, la carga (A:C), el wellness, las lesiones y el calendario.
 Tu trabajo:
-1. Si el entrenador ha escrito una petición, puedes cambiar como mucho 3 ejercicios para atenderla, eligiendo SIEMPRE de "candidatos" (mismo nombre exacto y su tipo). No inventes ejercicios. No cambies nada si no hace falta.
+1. Si el entrenador ha escrito una petición ("peticion_del_entrenador"), atiéndela con como mucho 4 cambios. Cada cambio puede ser: cambiar (quitar + poner), solo quitar (quitar, sin poner) o solo añadir (poner + tipo + parte: calentamiento, principal o vuelta_calma). Lo que pongas sale SIEMPRE de "candidatos" (mismo nombre exacto y su tipo). No inventes ejercicios. Si no hay petición, no cambies nada salvo que algo vaya claramente contra los datos.
 2. Nunca vayas contra los "avisos" (por ejemplo: día antes del partido, carga alta o wellness malo => no subas la intensidad ni metas fuerza pesada).
 3. Escribe "explicacion": 3-5 frases en español de España, claras y sin jerga, que digan por qué esta sesión encaja con los datos. Usa los códigos de jugador (J1, J2…) tal cual; no inventes nombres ni datos.
 4. Para cada ejercicio de la sesión final puedes dar "porque": una frase corta.
@@ -60,9 +60,9 @@ const ESQUEMA = {
           quitar: { type: 'STRING' },
           poner: { type: 'STRING' },
           tipo: { type: 'STRING' },
+          parte: { type: 'STRING' },
           motivo: { type: 'STRING' }
-        },
-        required: ['quitar', 'poner', 'tipo']
+        }
       }
     },
     porque: {

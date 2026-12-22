@@ -3163,3 +3163,5 @@ body.con-guia { overflow: hidden; }
 .propuesta-consigna { margin: .25rem 0 0; font-size: .82rem; color: var(--texto-fuerte); background: rgba(56, 189, 248, .08); border-left: 3px solid rgba(56, 189, 248, .5); padding: .2rem .5rem; border-radius: 0 6px 6px 0; }
 .propuesta-mini-acciones { display: flex; gap: .8rem; margin-top: .3rem; font-size: .8rem; }
 .propuesta-mini-acciones .enlace-texto { display: inline-flex; align-items: center; gap: .2rem; }
+.propuesta-retoque { display: flex; gap: .5rem; }
+.propuesta-retoque input { flex: 1; min-width: 0; }
