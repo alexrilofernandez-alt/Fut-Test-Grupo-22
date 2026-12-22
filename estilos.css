@@ -3178,3 +3178,26 @@ body.con-guia { overflow: hidden; }
 .semana-ejercicio { display: flex; flex-direction: column; gap: .15rem; font-size: .8rem; }
 .semana-ejercicio .propuesta-dibujo { aspect-ratio: 4 / 3; }
 .semana-ej-nombre { font-weight: 600; line-height: 1.2; }
+/* Planificador de test y comparar por posición (ia.js) */
+.planificador-cabecera { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.planificador-cabecera h3 { margin: 0; display: flex; align-items: center; gap: .35rem; }
+.planificador-explicacion { margin-top: .6rem; border: 1px solid rgba(56, 189, 248, .45); border-radius: 12px; padding: .6rem .8rem; background: rgba(15, 30, 60, .5); }
+.planificador-explicacion p { margin: .3rem 0 0; line-height: 1.45; }
+.planificador-lista { display: grid; gap: .6rem; margin-top: .7rem; }
+.planificador-fila { padding: .6rem .7rem; border-radius: 12px; background: rgba(15, 30, 60, .45); }
+.planificador-fila-cabecera { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.pastilla-estado { margin-left: auto; font-size: .75rem; font-weight: 700; padding: .15rem .55rem; border-radius: 999px; background: rgba(59, 130, 246, .18); }
+.pastilla-estado.alto { background: rgba(248, 113, 113, .2); color: #fecaca; }
+.pastilla-estado.medio { background: rgba(250, 204, 21, .16); color: #fde68a; }
+.pastilla-estado.ok { background: rgba(74, 222, 128, .15); color: #bbf7d0; }
+.planificador-tests { display: flex; flex-wrap: wrap; gap: .3rem; margin: .45rem 0; }
+.chip-test-plan { font-size: .75rem; padding: .15rem .5rem; border-radius: 999px; background: rgba(59, 130, 246, .12); }
+.planificador-pie { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; font-size: .88rem; }
+.planificador-acciones { display: flex; gap: .4rem; flex-wrap: wrap; margin-left: auto; align-items: center; }
+.planificador-acciones input[type=date] { width: auto; }
+.planificador-orden { margin: .35rem 0 0; font-size: .78rem; }
+.tabla-desliza { overflow-x: auto; }
+.tabla-posicion { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.tabla-posicion th, .tabla-posicion td { padding: .35rem .5rem; text-align: right; border-bottom: 1px solid rgba(147, 197, 253, .12); white-space: nowrap; }
+.tabla-posicion th:first-child, .tabla-posicion td:first-child { text-align: left; }
+.tabla-posicion td.destacada { color: var(--celeste); font-weight: 700; }
