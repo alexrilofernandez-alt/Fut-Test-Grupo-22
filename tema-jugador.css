@@ -1123,3 +1123,42 @@ body:is(.modo-jugador, .login-jugador) .hoja-sesion .sesion-imprimir-notas .line
   background: repeating-linear-gradient(to bottom, transparent 0 7mm, #caf2d6 7mm 7.3mm);
 }
 }
+
+body:is(.modo-jugador, .login-jugador) .chip-boton.chip-ia {
+  border-color: rgba(50, 171, 42, .55);
+  background: rgba(50, 171, 42, .12);
+}
+
+body:is(.modo-jugador, .login-jugador) .propuesta-aviso {
+  background: rgba(43, 170, 76, .1);
+}
+
+body:is(.modo-jugador, .login-jugador) .propuesta-explicacion {
+  border: 1px solid rgba(68, 212, 91, .25);
+  background: rgba(18, 57, 30, .5);
+}
+
+body:is(.modo-jugador, .login-jugador) .propuesta-explicacion.con-ia {
+  border-color: rgba(50, 171, 42, .6);
+  box-shadow: 0 0 18px rgba(50, 171, 42, .12);
+}
+
+body:is(.modo-jugador, .login-jugador) .propuesta-resumen li {
+  background: rgba(43, 170, 76, .12);
+}
+
+body:is(.modo-jugador, .login-jugador) .propuesta-parte.parte-principal h4 {
+  color: #44d45b;
+}
+
+body:is(.modo-jugador, .login-jugador) .propuesta-ejercicio {
+  background: rgba(18, 57, 30, .45);
+}
+
+body:is(.modo-jugador, .login-jugador) .propuesta-porque {
+  color: var(--texto-suave, #649e71);
+}
+
+body:is(.modo-jugador, .login-jugador) .etiqueta-ia {
+  background: rgba(50, 171, 42, .2);
+}

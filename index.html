@@ -390,6 +390,7 @@
             <!-- Sesión nueva: empezar desde una plantilla (una sesión anterior o la pretemporada) -->
             <div class="usar-plantilla" id="usar-plantilla" hidden>
               <span class="suave"><i class="ti ti-template" aria-hidden="true"></i> Empezar desde</span>
+              <button type="button" class="chip-boton chip-ia" id="boton-proponer-sesion"><i class="ti ti-sparkles" aria-hidden="true"></i> Proponer sesión</button>
               <button type="button" class="chip-boton" id="boton-copiar-sesion"><i class="ti ti-copy" aria-hidden="true"></i> Una sesión anterior</button>
               <button type="button" class="chip-boton" id="boton-pretemporada" hidden><i class="ti ti-calendar-week" aria-hidden="true"></i> Pretemporada de serie</button>
             </div>
@@ -785,6 +786,37 @@
         <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
       </div>
       <div id="jdia-contenido" class="detalle-dia"></div>
+    </div>
+  </dialog>
+
+  <!-- Proponer sesión (propuesta.js): motor propio + Gemini si está configurado -->
+  <dialog id="dialogo-propuesta" class="dialogo ancho">
+    <div class="dialogo-cabecera">
+      <div>
+        <p class="suave">Según los test, la carga, el wellness y el calendario</p>
+        <h2><i class="ti ti-sparkles" aria-hidden="true"></i> Proponer sesión</h2>
+      </div>
+      <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+    </div>
+    <div id="propuesta-opciones" class="propuesta-opciones">
+      <h3 class="subtitulo-editor">Objetivo</h3>
+      <div class="propuesta-chips" id="propuesta-objetivos"></div>
+      <h3 class="subtitulo-editor">Duración</h3>
+      <div class="propuesta-chips" id="propuesta-duracion"></div>
+      <label><span><i class="ti ti-message" aria-hidden="true"></i> Pídele algo (opcional)</span>
+        <input type="text" id="propuesta-peticion" maxlength="300" placeholder="Ej.: vienen cansados, que sea con balón">
+      </label>
+      <p class="suave propuesta-nota">La petición la entiende la IA (Gemini). Los jugadores le llegan sin nombre. Nada se guarda hasta que pulses «Guardar» en el editor.</p>
+    </div>
+    <p class="suave propuesta-pensando" id="propuesta-pensando" hidden><i class="ti ti-loader-2 girar" aria-hidden="true"></i> Pensando la sesión…</p>
+    <div id="propuesta-resultado" class="propuesta-resultado" hidden></div>
+    <p class="mensaje" id="mensaje-propuesta"></p>
+    <div class="dialogo-acciones">
+      <span class="hueco"></span>
+      <button type="button" class="boton secundario" data-cerrar>Cerrar</button>
+      <button type="button" class="boton secundario" id="propuesta-otra" hidden><i class="ti ti-refresh" aria-hidden="true"></i> Otra propuesta</button>
+      <button type="button" class="boton" id="propuesta-proponer"><i class="ti ti-sparkles" aria-hidden="true"></i> Proponer</button>
+      <button type="button" class="boton" id="propuesta-usar" hidden><i class="ti ti-check" aria-hidden="true"></i> Usar esta sesión</button>
     </div>
   </dialog>
 
@@ -1275,6 +1307,7 @@
   <script src="ift3015.js"></script>
   <script src="perfil-fv.js"></script>
   <script src="plan-test.js"></script>
+  <script src="propuesta.js"></script>
   <script src="informes.js"></script>
   <script src="video-salto.js"></script>
   <script src="riesgo.js"></script>

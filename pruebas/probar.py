@@ -191,6 +191,41 @@ def editar_ejercicio_desde_sesiones(pg):
     ej.locator('.boton-editar-ej').click(); pg.wait_for_timeout(200)
     assert ej.locator('.editar-ejercicio input').count() >= 2, 'Editar ejercicio debe enseñar todos sus datos'
 
+@prueba
+def proponer_sesion_sin_ia(pg):
+    abrir(pg)
+    pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 3)), [], null)"); pg.wait_for_timeout(400)
+    pg.click('#boton-proponer-sesion'); pg.wait_for_timeout(200)
+    assert pg.is_visible('#dialogo-propuesta')
+    pg.click('#propuesta-objetivos [data-objetivo="tecnico_tactica"]')
+    pg.click('#propuesta-proponer'); pg.wait_for_selector('#propuesta-resultado:not([hidden])', timeout=6000)
+    texto = pg.inner_text('#propuesta-resultado')
+    assert 'explicación automática' in texto.lower() and 'Falta configurar la IA' in texto, 'Sin llave debe usar el motor propio y decirlo'
+    assert pg.locator('.propuesta-ejercicio').count() >= 3, 'La propuesta debería tener varios ejercicios'
+    assert pg.locator('.parte-calentamiento .propuesta-ejercicio').count() >= 1 and pg.locator('.parte-vuelta_calma .propuesta-ejercicio').count() == 1
+    antes = len(pg.evaluate("window.GUARDADO.filter(g => g.tabla)"))
+    pg.click('#propuesta-usar'); pg.wait_for_timeout(300)
+    n = pg.evaluate("estado.editor.tareas.length")
+    assert n >= 3 and not pg.evaluate("estado.editor.tareas.some(t => Object.keys(t).some(k => k.startsWith('_')))"), 'Las tareas deben pasar al editor sin datos internos'
+    assert len(pg.evaluate("window.GUARDADO.filter(g => g.tabla)")) == antes, 'Proponer no debe guardar nada en la base de datos'
+
+@prueba
+def proponer_sesion_con_ia_solo_usa_el_repositorio(pg):
+    abrir(pg)
+    pg.evaluate("""window.RESPUESTA_IA = { explicacion: 'Sesión pensada para J9 y el equipo.',
+      cambios: [{ quitar: 'Rondo 5 vs 2', poner: 'Ejercicio inventado', tipo: 'tecnico_tactica' },
+                { quitar: 'Finalización tras pared', poner: 'Los piratas', tipo: 'tecnico_tactica', motivo: 'Más juego' }] }""")
+    pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 3)), [], null)"); pg.wait_for_timeout(400)
+    pg.click('#boton-proponer-sesion')
+    pg.click('#propuesta-objetivos [data-objetivo="tecnico_tactica"]')
+    pg.fill('#propuesta-peticion', 'más juego')
+    pg.click('#propuesta-proponer'); pg.wait_for_selector('#propuesta-resultado:not([hidden])', timeout=6000)
+    texto = pg.inner_text('#propuesta-resultado')
+    assert 'explicado por ia' in texto.lower() and 'Pablo' in texto and 'J9' not in texto, 'La explicación debe salir con el nombre, no con el código'
+    assert 'Ejercicio inventado' not in texto, 'La IA no puede meter ejercicios que no están en el repositorio'
+    cuerpo = pg.evaluate("JSON.stringify(window.GUARDADO.find(g => g.funcion === 'ia').cuerpo)")
+    assert 'Pablo' not in cuerpo and 'Gómez' not in cuerpo, 'A la IA no le pueden llegar los nombres'
+
 def main():
     preparar_pagina()
     srv = servir()

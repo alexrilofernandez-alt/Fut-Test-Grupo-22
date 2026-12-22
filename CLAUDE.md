@@ -249,6 +249,22 @@ jugador en cada sesión.
     carreras que siguen a otra van después. Velocidad, cambio de dirección y resistencia usan la pizarra (ya no el
     muñeco corriendo); fuerza y salto siguen con el futbolista animado.
 
+- **Proponer sesión (22/12/2026, `propuesta.js`)**: botón «Proponer sesión» en el editor de una sesión nueva (junto a
+  «Una sesión anterior»). Se elige objetivo (Según los test, Fuerza, Velocidad, Cambio de dirección, Resistencia, Técnica y
+  táctica, Recuperación), duración (60/75/90) y, opcional, una petición en texto. Dos capas:
+  - **Motor propio** (siempre funciona): suma puntos a los ejercicios de `recomendaciones(j)` de cada jugador disponible,
+    resta a los que ya entrenó sin mejorar en el retest (SWC, `exposicion()` de `plan-test.js`), no repite lo de los 3 días
+    anteriores y arma calentamiento, principal y vuelta a la calma con ejercicios del repositorio (`elegirEjercicios()`) y su
+    carga (`valoresPorDefecto()` o la semana 2 de `EJERCICIOS_PLAN`). **Reglas fijas** (`ajustarCarga()`): partido mañana →
+    activación corta (60 %), partido en 2 días (85 %), partido ayer → recuperación (70 %), A:C medio > 1,3 / > 1,5, wellness
+    mal en ≥ 30 %; los lesionados no entran. Cada ejercicio dice «Para Pablo, Iago: …».
+  - **Gemini (opcional)**: función de Supabase `ia` (`supabase/functions/ia/index.ts`, desplegada el 22/12/2026, exige
+    sesión iniciada). Lee el secreto `GEMINI_API_KEY` (Edge Functions → Secrets; opcional `GEMINI_MODEL`, por defecto
+    `gemini-flash-latest`). Recibe la propuesta y datos **sin nombres** (J + dorsal), explica y puede cambiar hasta 3
+    ejercicios **solo por candidatos del repositorio**; la app vuelve a poner la carga y las reglas. Sin llave o si falla:
+    «Explicación automática». Límite de 20 usos al día por navegador (`localStorage`). `accion: 'estado'` dice si hay llave.
+  - No guarda nada: «Usar esta sesión» pasa los ejercicios al editor y se guarda con «Guardar». No cambia las tablas.
+
 ### Conexión a Supabase
 
 Proyecto de Supabase: **fut-test** (región París, `eu-west-3`, plan gratuito).
