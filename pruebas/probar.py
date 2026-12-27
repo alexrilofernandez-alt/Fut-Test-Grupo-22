@@ -441,6 +441,28 @@ def semana_con_texto_y_minimos(pg):
     for d in plan:
         assert 'fuerza_inferior' in d['bloques'] or 'preventivo' in d['bloques'], 'Cada día de trabajo lleva fuerza o preventivo (nórdico y Copenhague)'
 
+@prueba
+def crear_pretemporada_con_test(pg):
+    abrir(pg)
+    pg.click('#pestanas [data-pestana="sesion"]'); pg.wait_for_timeout(400)
+    pg.click('#ir-programar'); pg.wait_for_timeout(400)
+    pg.click('#boton-crear-pretemporada'); pg.wait_for_selector('#pt-crear')
+    pg.evaluate("{ let d = sumarDias(new Date(), 60); while (d.getDay() !== 1) d = sumarDias(d, 1); pt.inicio = fechaISO(d); pt.fin = fechaISO(sumarDias(d, 26)); pt.dias = new Set([0, 1, 3, 4]); pt.partidos = [{ fecha: fechaISO(sumarDias(d, 12)), rival: 'Amistoso A' }]; pintarPretemporadaMotor(); }")
+    pg.click('#pt-crear'); pg.wait_for_selector('.pt-semana', timeout=8000)
+    plan = pg.evaluate("pt.plan.map(s => ({ fase: s.fase, dias: s.dias.map(d => ({ partido: !!d.partido, tests: d.prop?.tests ?? [], foco: d.foco })) }))")
+    assert [s['fase'] for s in plan] == ['adaptacion', 'desarrollo', 'maxima', 'descarga'], plan
+    primera = [t for d in plan[0]['dias'] for t in d['tests']]
+    ultima = [t for d in plan[3]['dias'] for t in d['tests']]
+    assert 'CMJ' in primera and '30-15 IFT' in primera, 'Test completos la primera semana'
+    assert sorted(primera) == sorted(ultima), 'Los mismos test al final que al principio'
+    assert any('CMJ' in d['tests'] for d in plan[2]['dias']), 'Retest corto a mitad'
+    assert any(d['partido'] for d in plan[1]['dias']), 'El partido sale como día sin entreno'
+    assert any(d['foco'].startswith('fuerza') for d in plan[0]['dias'] if not d['tests']), 'La primera semana también lleva fuerza'
+    pg.click('#pt-guardar'); pg.click('#confirmar-si'); pg.wait_for_timeout(1500)
+    g = pg.evaluate("window.GUARDADO")
+    assert any(x.get('tabla') == 'sesion' and x['datos'].get('tipo') == 'partido' for x in g), 'Se guarda el partido'
+    assert any(x.get('tabla') == 'incluye_test' for x in g), 'Se guardan los test de cada sesión'
+
 def main():
     preparar_pagina()
     srv = servir()

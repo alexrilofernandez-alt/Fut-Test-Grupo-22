@@ -305,6 +305,8 @@
           </div>
           <button type="button" class="tarjeta semana-acceso" id="boton-proponer-semana"><i class="ti ti-sparkles" aria-hidden="true"></i>
             <span><strong>Proponer la semana</strong><span class="suave">Una sesión para cada día de entreno, según el partido y los datos</span></span></button>
+          <button type="button" class="tarjeta semana-acceso" id="boton-crear-pretemporada"><i class="ti ti-calendar-event" aria-hidden="true"></i>
+            <span><strong>Crear pretemporada</strong><span class="suave">Fechas, días, partidos y test: el motor hace todas las sesiones</span></span></button>
           <h3 class="subtitulo-lista"><i class="ti ti-calendar-time" aria-hidden="true"></i> Próximas 3 semanas</h3>
           <div id="programar-proximas" class="programar-proximas"></div>
         </div>
@@ -383,6 +385,7 @@
         <div id="propuesta-resultado" class="propuesta-resultado" hidden></div>
         <p class="mensaje" id="mensaje-propuesta"></p>
         <div id="propuesta-semana" hidden></div>
+        <div id="propuesta-pretemporada" hidden></div>
         <div class="propuesta-acciones" id="propuesta-acciones">
           <button type="button" class="boton secundario" id="propuesta-otra" hidden><i class="ti ti-refresh" aria-hidden="true"></i> Otra propuesta</button>
           <button type="button" class="boton" id="propuesta-proponer"><i class="ti ti-sparkles" aria-hidden="true"></i> Proponer</button>
@@ -1357,6 +1360,7 @@
   <script src="plan-test.js"></script>
   <script src="propuesta.js"></script>
   <script src="sesion-bloques.js"></script>
+  <script src="pretemporada-motor.js"></script>
   <script src="ia.js"></script>
   <script src="informes.js"></script>
   <script src="video-salto.js"></script>
