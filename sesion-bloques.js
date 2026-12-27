@@ -93,10 +93,10 @@ const CONTENIDOS = {
     H('tecnico_tactica', ['transicion', 'contraataque', 'tras robo', 'tras perdida'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 6)), observaciones: `${Math.max(2, Math.round(m / 6))} × 4′, 2′ de pausa · gol en 8″ tras robo vale doble` }))
   ] },
   tactica: { nombre: 'Táctica (ataque contra defensa)', icono: 'ti-chess', parte: 'principal', tt: 'tactica', huecos: [
-    H('tecnico_tactica', ['ataque contra defensa', 'salida de balon', 'presion', 'defensa', 'basculacion', 'superioridad'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 7)), observaciones: 'Repeticiones de 4-5′ · parar y corregir lo justo' }), { evita: ['rondo'], orientacion: 'tactica' })
+    H('tecnico_tactica', ['ataque contra defensa', 'salida de balon', 'presion', 'defensa', 'basculacion', 'superioridad'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 7)), observaciones: 'Repeticiones de 4-5′ · parar y corregir lo justo' }), { evita: ['rondo', 'partido'], orientacion: 'tactica' })
   ] },
   juego_reducido: { nombre: 'Juego reducido', icono: 'ti-soccer-field', parte: 'principal', tt: 'reducido', huecos: [
-    H('tecnico_tactica', ['3 vs 3', '4 vs 4', '5 vs 5', '2 vs 2', 'juego reducido', 'miniporterias'], (m) => ({ tiempo_min: m, series: Math.max(3, Math.round(m / 5)), observaciones: `${Math.max(3, Math.round(m / 5))} × 3′, 2′ de pausa · espacio pequeño (≈ 30 × 20 m)` }), { evita: ['rondo', '11 vs', '10 vs', '9 vs', '8 vs'] })
+    H('tecnico_tactica', ['3 vs 3', '4 vs 4', '5 vs 5', '2 vs 2', 'juego reducido', 'miniporterias'], (m) => ({ tiempo_min: m, series: Math.max(3, Math.round(m / 5)), observaciones: `${Math.max(3, Math.round(m / 5))} × 3′, 2′ de pausa · espacio pequeño (≈ 30 × 20 m)` }), { evita: ['rondo', '1 vs 1', '11 vs', '10 vs', '9 vs', '8 vs'] })
   ] },
   partido: { nombre: 'Partido', icono: 'ti-soccer-field', parte: 'principal', tt: 'partido', huecos: [
     H('tecnico_tactica', ['partido', '7 vs 7', '8 vs 8', '9 vs 9', '11 vs 11', 'condicionado'], (m) => ({ tiempo_min: m, series: 2, observaciones: `2 × ${Math.max(5, Math.round(m / 2 - 1))}′, 2′ de pausa · campo grande` }), { evita: ['rondo', '1 vs 1', '2 vs 2'] })
@@ -119,18 +119,26 @@ const ESTRUCTURA_DEFECTO = {
   activacion: [['calentamiento', 12], ['aceleracion', 8], ['finalizacion', 12], ['posicional', 10], ['vuelta_calma', 5]],
   auto: [['calentamiento', 15], ['fuerza_inferior', 25], ['posicional', 20], ['partido', 25], ['vuelta_calma', 5]]
 };
+// El bloque que define cada objetivo cuando se juntan varios (27/12/2026). Antes se cogía el primero de su
+// estructura y «Fuerza + resistencia» se quedaba sin resistencia (cogía la posesión).
+const BLOQUE_CLAVE = {
+  fuerza: [['fuerza_inferior', 22]], fuerza_superior: [['fuerza_superior', 18]],
+  velocidad: [['aceleracion', 12], ['velocidad_maxima', 12]], cambio_direccion: [['cambio_direccion', 15]],
+  salto: [['saltos', 15]], resistencia: [['intermitente', 14]],
+  tecnico_tactica: [['tactica', 18], ['posicional', 15]]
+};
+const SESION_CORTA = ['recuperacion', 'activacion'];   // como mucho 60′
 function estructuraPara(objetivos, duracion) {
   const lista = [...objetivos];
+  if (lista.length === 1 && SESION_CORTA.includes(lista[0])) duracion = Math.min(duracion, 60);
   let base;
   if (lista.length > 1) {
-    // Varios objetivos: calentamiento, el bloque principal de cada uno en orden de fatiga, juego y calma
-    const ord = lista.filter((o) => ESTRUCTURA_DEFECTO[o]).sort((a, b) => ORDEN_FATIGA.indexOf(a) - ORDEN_FATIGA.indexOf(b));
+    // Varios objetivos: calentamiento, el bloque clave de cada uno en orden de fatiga, juego y calma.
+    // Con 3 o más, un bloque por objetivo para que ninguno se quede en 5′.
+    const ord = lista.filter((o) => BLOQUE_CLAVE[o]).sort((a, b) => ORDEN_FATIGA.indexOf(a) - ORDEN_FATIGA.indexOf(b));
     base = [['calentamiento', 15]];
-    for (const o of ord) {
-      const principal = ESTRUCTURA_DEFECTO[o].filter(([c]) => !['calentamiento', 'vuelta_calma', 'partido', 'preventivo'].includes(c));
-      base.push(...principal.slice(0, o === 'tecnico_tactica' ? 2 : 1).map(([c, m]) => [c, Math.min(m, 22)]));
-    }
-    if (!base.some(([c]) => ['partido', 'juego_reducido'].includes(c))) base.push(['partido', 15]);
+    for (const o of ord) base.push(...BLOQUE_CLAVE[o].slice(0, ord.length >= 3 ? 1 : 2));
+    if (!base.some(([c]) => ['partido', 'juego_reducido'].includes(c))) base.push([ord.includes('tecnico_tactica') ? 'partido' : 'juego_reducido', 15]);
     base.push(['vuelta_calma', 5]);
   } else base = ESTRUCTURA_DEFECTO[lista[0]] ?? ESTRUCTURA_DEFECTO.auto;
   return ajustarMinutos(base.map(([contenido, min]) => ({ contenido, min })), duracion);
@@ -183,15 +191,20 @@ function llenarBloque(ctx, prop, bloque, opciones) {
   // Nº de ejercicios: los minutos entre lo que ocupa cada uno (mínimo 1, como mucho los huecos que hay)
   let n = C.tt || C.minPorEj >= 99 ? 1 : Math.max(1, Math.min(C.huecos.length, Math.round(min / C.minPorEj)));
   if (bloque.contenido === 'calentamiento') n = min >= 12 ? 2 : 1;
-  const huecos = C.huecos.slice(0, n);
+  // Un bloque de balón de 20′ o más se reparte en dos tareas (nadie hace 30′ la misma rueda de pases)
+  const dosConBalon = C.tt && min >= 20 && !['partido', 'rondo'].includes(bloque.contenido);
+  const huecos = dosConBalon ? [C.huecos[0], C.huecos[0]] : C.huecos.slice(0, n);
   const minPorEj = Math.max(3, Math.floor(min / huecos.length));
   let iHueco = 0;
   const conNecesidad = C.parte === 'principal' && fisico;
+  let k = 0;
+  const puestas = [];
   for (const h of huecos) {
+    const segundaConBalon = dosConBalon && k++ === 1;
     const op = { quiere: h.quiere, evita: h.evita ?? [], conNecesidad, necesarias: false, excluir: [...(opciones.excluir ?? [])],
-      tema: C.tt ? prop.tema : null };
+      tema: C.tt ? prop.tema : null, orientacion: h.orientacion ?? null };
     let elegido = elegirEjercicios(ctx, prop, h.tipo, 1, { ...op, soloQuiere: true })[0];
-    if (!elegido && h.soloUno) continue;
+    if (!elegido && (h.soloUno || segundaConBalon)) continue;   // la segunda tarea de balón solo si encaja de verdad
     if (!elegido) elegido = elegirEjercicios(ctx, prop, h.tipo, 1, { ...op, soloQuiere: false })[0];
     if (!elegido) continue;
     // El primero se lleva los minutos que sobran del reparto (15′ en dos = 8′ + 7′)
@@ -202,6 +215,7 @@ function llenarBloque(ctx, prop, bloque, opciones) {
       if (grupos) carga.observaciones = [carga.observaciones, grupos].filter(Boolean).join(' · ');
     }
     const t = anadir(prop, h.tipo, elegido, C.parte, C.nombre, ctx, carga);
+    if (t) puestas.push(t);
     if (t) {
       t._bloque = bloque.contenido;
       if (C.tt && t.tipo === 'tecnico_tactica' && !t.contenido && ['posicional', 'tactica', 'transiciones', 'partido', 'juego_reducido'].includes(bloque.contenido)) {
@@ -209,13 +223,24 @@ function llenarBloque(ctx, prop, bloque, opciones) {
       }
     }
   }
+  // Si la segunda tarea de balón no salió, la primera se queda con todos los minutos del bloque
+  if (dosConBalon && puestas.length === 1 && puestas[0].tiempo_min) {
+    const t0 = puestas[0];
+    Object.assign(t0, ajustarCarga({ ...t0, ...C.huecos[0].carga(min, fase) }, prop.factor));
+    const grupos = consignaGrupos(t0.nombre_tarea, opciones.jugadores);
+    if (grupos) t0.observaciones = [t0.observaciones, grupos].filter(Boolean).join(' · ');
+  }
 }
 
 // La sesión entera a partir de los bloques
 function sesionPorBloques(ctx, bloques, { objetivo = 'auto', duracion, semilla = 0, peticion = '', jugadores = null, fase = 'desarrollo', excluir = [] } = {}) {
-  const D = duracion ?? bloques.reduce((a, b) => a + b.min, 0);
+  const sumaBloques = bloques.reduce((a, b) => a + b.min, 0);
+  const D = SESION_CORTA.includes(objetivo) ? Math.min(duracion ?? sumaBloques, sumaBloques) : (duracion ?? sumaBloques);
   // Las reglas fijas (avisos, factor de carga, tema táctico, resumen) salen de proponerSesion
-  const prop = proponerSesion(ctx, { objetivo, duracion: D, semilla, peticion });
+  // La fecha entra en la semilla: dos días con el mismo objetivo no salen con los mismos ejercicios
+  const dia = ctx.fecha ? Math.floor(aFecha(ctx.fecha).getTime() / 86400000) : 0;
+  const semillaDia = semilla + (objetivo === 'auto' ? 0 : dia);
+  const prop = proponerSesion(ctx, { objetivo, duracion: D, semilla: semillaDia, peticion });
   prop.tareas = [];
   prop.duracion = D;
   prop.porBloques = bloques.map((b) => ({ ...b }));

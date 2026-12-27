@@ -342,6 +342,13 @@ jugador en cada sesión.
   reglas fijas de `proponerSesion()` (avisos, factor, tema) y cambia los ejercicios por los de los bloques; en los juegos
   añade cuántos campos salen con los jugadores (`consignaGrupos()`). La llama `proponerSegunOpciones()` desde
   `calcularPropuesta()`. ¡Ojo con los trozos de palabra en `quiere`!: «tibial» está en «isquiotibiales».
+  **Motor más fiable (27/12/2026)**: `contienePalabra()` (propuesta.js) busca palabras que EMPIEZAN palabra (ya no
+  trozos sueltos), en `quiere`, `evita` y el tema; los huecos con `orientacion` solo cogen técnica-táctica de esa
+  orientación (o mixta). Varios objetivos usan `BLOQUE_CLAVE` (el bloque que define cada uno: resistencia →
+  intermitente, táctica → táctica + posicional…; con 3 o más, uno cada uno). Un bloque de balón de 20′ o más lleva dos
+  tareas (la segunda solo si encaja). Juego reducido sin 1 vs 1; el bloque de táctica no coge partidos. Recuperación y
+  activación, máx. 60′ (`SESION_CORTA`). La fecha entra en la semilla: dos días con el mismo objetivo no repiten
+  ejercicios. Para revisar muchas sesiones de golpe: `estructuraPara()` + `sesionPorBloques()` en la consola.
   Límite de IA subido a 200 usos al día por navegador (el de verdad lo pone Google). Justificación científica de todo:
   `docs/justificacion-cientifica.pdf`.
 
