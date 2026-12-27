@@ -440,6 +440,19 @@ def proponer_sesion_con_estructura(pg):
     assert pg.evaluate("pr.prop.duracion") == 90
 
 @prueba
+def motor_de_sesiones_sin_fallos_de_palabras(pg):
+    abrir(pg)
+    # Las palabras tienen que empezar palabra: «tibial» no está en «isquiotibiales»
+    assert pg.evaluate("contienePalabra('nordico de isquiotibiales', 'tibial')") is False
+    assert pg.evaluate("contienePalabra('zancada unilateral', 'lateral')") is False
+    assert pg.evaluate("contienePalabra('salto reactivo', 'reactiv')") is True
+    # Cada objetivo combinado trae su bloque propio (antes «fuerza + resistencia» no tenía resistencia)
+    assert 'intermitente' in pg.evaluate("estructuraPara(['fuerza', 'resistencia'], 75).map(b => b.contenido)")
+    assert 'saltos' in pg.evaluate("estructuraPara(['salto', 'fuerza_superior', 'tecnico_tactica'], 60).map(b => b.contenido)")
+    # Recuperación y activación: como mucho 60′
+    assert pg.evaluate("estructuraPara(['recuperacion'], 90).reduce((a, b) => a + b.min, 0)") == 60
+
+@prueba
 def semana_con_texto_y_minimos(pg):
     abrir(pg)
     pg.click('#pestanas [data-pestana="sesion"]'); pg.wait_for_timeout(400)

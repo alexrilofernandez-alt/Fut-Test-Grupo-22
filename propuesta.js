@@ -323,8 +323,20 @@ function anotarRechazo(nombre) {
   try { const r = rechazos(); r[nombre] = (r[nombre] ?? 0) + 1; localStorage.setItem(claveRechazos(), JSON.stringify(r)); } catch { /* sin almacenamiento */ }
 }
 
+// ¿El texto tiene esta palabra (o algo que EMPIEZA por ella)? (27/12/2026)
+// Antes se buscaba en cualquier sitio y «tibial» salía en «isquiotibiales» o «lateral» en «unilateral».
+// Ahora tiene que empezar palabra: «reactiv» sigue valiendo para «reactivo» y «reactividad».
+const _regPalabra = new Map();
+function contienePalabra(txt, p) {
+  if (!p) return false;
+  let r = _regPalabra.get(p);
+  if (!r) { r = new RegExp('(^|[^a-z0-9])' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); _regPalabra.set(p, r); }
+  return r.test(txt);
+}
+
 // Elige n ejercicios de un tipo. "quiere" y "evita": palabras del nombre, etiquetas u orientación.
-function elegirEjercicios(ctx, prop, tipo, n, { quiere = [], evita = [], necesarias = false, soloQuiere = false, tema = null, excluir = [], conNecesidad = true } = {}) {
+// orientacion: solo técnica-táctica de esa orientación (tecnica / tactica / mixta), si se conoce.
+function elegirEjercicios(ctx, prop, tipo, n, { quiere = [], evita = [], necesarias = false, soloQuiere = false, tema = null, excluir = [], conNecesidad = true, orientacion = null } = {}) {
   const ya = new Set([...prop.tareas.map((t) => t.nombre_tarea), ...excluir]);
   const norm = (l) => l.map(normalizar);
   const q = norm(quiere), ev = norm(evita), tem = tema ? norm(TEMAS_TACTICOS[tema]?.palabras ?? []) : [];
@@ -332,17 +344,18 @@ function elegirEjercicios(ctx, prop, tipo, n, { quiere = [], evita = [], necesar
   const lista = [...(estado.catalogo[tipo] ?? [])].filter((nombre) => {
     if (ya.has(nombre) || prefDe(tipo, nombre).oculta) return false;
     const txt = textoTarea(tipo, nombre);
-    if (ev.some((p) => txt.includes(p))) return false;
-    if (soloQuiere && q.length && !q.some((p) => txt.includes(p))) return false;
+    if (ev.some((p) => contienePalabra(txt, p))) return false;
+    if (soloQuiere && q.length && !q.some((p) => contienePalabra(txt, p))) return false;
+    if (orientacion) { const o = estado.infoTarea?.get(tipo + '|' + nombre)?.orientacion; if (o && o !== orientacion && o !== 'mixta') return false; }
     return true;
   });
   const puntua = (nombre) => {
     const txt = textoTarea(tipo, nombre);
     const nec = conNecesidad ? ctx.necesidad.get(nombre)?.puntos ?? 0 : 0;
-    const aciertos = q.filter((p) => txt.includes(p)).length;
+    const aciertos = q.filter((p) => contienePalabra(txt, p)).length;
     return nec * 3 +
       (aciertos ? 3 + Math.min(aciertos - 1, 2) * 0.5 : 0) +
-      (tem.some((p) => txt.includes(p)) ? 2 : 0) +
+      (tem.some((p) => contienePalabra(txt, p)) ? 2 : 0) +
       (prefDe(tipo, nombre).favorita ? 2 : 0) +
       Math.min(ctx.usados?.get(nombre) ?? 0, 4) * 0.25 -
       Math.min(rech[nombre] ?? 0, 3) * 1.5 -

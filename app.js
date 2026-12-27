@@ -834,6 +834,7 @@ function resumenTarea(t) {
   if (t.series && t.repeticiones) p.push(`${t.series}×${t.repeticiones}`);
   else if (t.repeticiones && t.distancia_m) p.push(`${t.repeticiones}×${t.distancia_m} m`);
   else if (t.repeticiones) p.push(`${t.repeticiones} rep`);
+  else if (t.series && !t.tiempo_min) p.push(`${t.series} series`);
   if (t.tiempo_min) p.push(`${t.tiempo_min}′`);
   if (t.carga_kg) p.push(`${t.carga_kg} kg`);
   return t.nombre_tarea + (p.length ? ' · ' + p.join(' ') : '');
