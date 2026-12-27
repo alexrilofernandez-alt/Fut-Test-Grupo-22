@@ -1068,6 +1068,8 @@ function focosDeTexto(texto) {
 
 // Estructura de bloques de un foco (sesion-bloques.js)
 function estructuraDeFoco(foco, duracion) {
+  // Activación y recuperación son cortas: como mucho 60′ aunque la sesión sea más larga
+  if (['activacion', 'recuperacion'].includes(foco)) duracion = Math.min(duracion, 60);
   if (foco === 'fuerza_superior') return estructuraPara(['fuerza'], duracion).map((b) => (b.contenido === 'fuerza_inferior' ? { ...b, contenido: 'fuerza_superior' } : b));
   return estructuraPara(foco.split('+'), duracion);
 }
@@ -1084,7 +1086,8 @@ function completarEstructura(bloques, foco, enfoque, duracion, md) {
     else if (!hay('core')) meter('core', 8);
   }
   if (enfoque === 'tactico' && trabajo && !hay('tactica')) { const i = b.findIndex((x) => x.contenido === 'partido'); b.splice(i < 0 ? b.length - 1 : i, 0, { contenido: 'tactica', min: 15 }); }
-  return ajustarMinutos(b, duracion);
+  const total = ['activacion', 'recuperacion'].includes(foco) ? Math.min(duracion, 60) : duracion;
+  return ajustarMinutos(b, total);
 }
 
 function modoPantallaPropuesta() {

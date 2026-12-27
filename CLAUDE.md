@@ -357,6 +357,18 @@ jugador en cada sesión.
   Copenhague). En cada día: cambiar el foco, «Otra para este día», «Mejorar con IA» (`revisarConIA()`), «Abrir en el editor»
   y «Quitar».
 
+- **`pretemporada-motor.js` (27/12/2026): Crear pretemporada con el motor** (Sesiones → Programar → «Crear pretemporada»;
+  misma pantalla `#seccion-propuesta`, `pr.modo = 'pretemporada'`, contenedor `#propuesta-pretemporada`). Se ponen inicio y
+  fin (máx. 12 semanas), días de entreno, partidos (fecha + rival: ese día no hay entreno pero cuenta en el calendario),
+  duración, test (por defecto CMJ, sprint 10 y 30 m, 505, nórdico y 30-15 IFT), enfoque y qué se quiere trabajar.
+  `fasesPretemporada(n)`: adaptación → desarrollo/carga máxima → descarga (la última); la carga de cada fase sale de
+  `FASES_CARGA` y los minutos de `FACTOR_FASE`. `testsDeLaSemana()`: semana 1 y última = batería completa (neuromusculares un
+  día y resistencia otro, siempre en días de trabajo, nunca MD-1/MD+1); a mitad (semana n/2 si hay 4 o más) retest corto CMJ +
+  sprint 10 m dentro de una sesión normal. Los días de batería completa no cuentan para el reparto (`REPARTO_SEMANA`), así la
+  semana sigue teniendo fuerza. Día de test = calentamiento + test + técnica corta + calma. Todo se ve semana a semana y cada
+  día se cambia (foco, «Otra», «Mejorar con IA», «Abrir en el editor», «Quitar»); «Guardar la pretemporada» crea partidos,
+  sesiones, sus `incluye_*` y sus `incluye_test`. La pretemporada de serie antigua (`pretemporada.js`) sigue oculta.
+
 - **Instalable y sin internet (22/12/2026)**: `manifest.webmanifest` + iconos en `iconos/` (hechos desde `logo.svg`) y
   `sw.js` (service worker, solo en https: copia de la app —red primero—, librerías de CDN y lecturas de Supabase para
   ver lo último sin red; esto último se borra al cerrar sesión). Si se añade un archivo .js a la página, añadirlo

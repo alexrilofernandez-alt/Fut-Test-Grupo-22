@@ -1210,3 +1210,7 @@ body:is(.modo-jugador, .login-jugador) #aviso-conexion {
 body:is(.modo-jugador, .login-jugador) .campo-crear > span {
   color: var(--texto-suave, #61a574);
 }
+
+body:is(.modo-jugador, .login-jugador) .etiqueta-test {
+  color: #08360c;
+}

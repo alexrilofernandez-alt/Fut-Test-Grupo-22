@@ -3262,3 +3262,11 @@ body.con-guia { overflow: hidden; }
 .semana-focos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .5rem; }
 .semana-foco { display: grid; gap: .2rem; font-size: .85rem; }
 .semana-objetivo-select { font-weight: 700; max-width: 16rem; }
+/* Crear pretemporada (pretemporada-motor.js) */
+.pt-partidos { display: grid; gap: .4rem; }
+.pt-partido { display: grid; grid-template-columns: auto 10rem 1fr auto; gap: .4rem; align-items: center; }
+.pt-semana { display: grid; gap: .6rem; margin-top: 1rem; }
+.pt-dia-test { border-color: var(--celeste); }
+.pt-dia-partido { opacity: .85; }
+.etiqueta-test { background: var(--celeste); color: #04223a; font-weight: 800; font-size: .7rem; border-radius: 6px; padding: .1rem .4rem; margin: 0 .4rem; }
+.dato-corto input[type=date] { width: auto; min-width: 9.5rem; }
