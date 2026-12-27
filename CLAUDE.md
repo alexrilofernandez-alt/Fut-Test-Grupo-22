@@ -379,6 +379,17 @@ jugador en cada sesión.
   carga máxima → descarga; descarga antes si A:C > 1,3 o wellness mal ≥ 30 %), `selectorCiclo()` en Ajustes de Proponer sesión
   y en Proponer la semana (`localStorage` `futtest-ciclo:<equipo>`). Si no se pasa `fase`, `sesionPorBloques()` usa la del
   ciclo y lo dice en un aviso. La pretemporada sigue con sus fases.
+  **Sesiones modelo del microciclo estructurado (27/12/2026, `sesion-bloques.js`)**: como el FC Barcelona (Tarragó 2019,
+  Pons 2020, Martín-García 2018). `TIPOS_DIA` (tensión, duración, velocidad, activación, recuperación, táctico) y
+  `MODELO_DIA` (5-6 tareas largas por día; el rondo va dentro del calentamiento); `MODELO_OBJETIVO` (fuerza / tren superior /
+  saltos / cambio de dirección = día de tensión con su bloque; resistencia = duración; etc.); `estructuraPara()` con un
+  objetivo usa `estructuraModelo()` (velocidad máx. 75′, activación y recuperación 60′). `tipoDeDia()` (por lo pedido o por
+  los días al partido) manda en las tareas con balón: `dosisTarea()` pone series × minutos y pausa (`seriesTarea()`), las
+  medidas (`espacioTarea()`: m² por jugador del día —tensión 35, velocidad 60, duración 85— o la tabla del Barça para el juego
+  de posición, `ESPACIOS_POSICION`; táctica = medio campo) y la regla del tema (`REGLA_TEMA`). Las tareas con balón se
+  eligen primero del tema del día (`soloTema`) y con el nº de jugadores del día (`JUGADORES_DIA`, `jugadoresEntre`). Bloques
+  nuevos: `balon_parado` (MD-1) y `compensatorio` (MD+1, los de < 60′). Sin preventivo en velocidad, activación y
+  recuperación. Las pausas de la fuerza están en `FASES_CARGA.int`.
   Límite de IA subido a 200 usos al día por navegador (el de verdad lo pone Google). Justificación científica de todo:
   `docs/justificacion-cientifica.pdf`.
 

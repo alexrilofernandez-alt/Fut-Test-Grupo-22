@@ -538,6 +538,18 @@ def sesiones_excelentes_material_ciclo_y_automatica(pg):
     assert 'fuerza_inferior' in p['bloques'] and p['ciclo'] and p['fase'] in ('adaptacion', 'desarrollo', 'maxima', 'descarga'), p
 
 @prueba
+def sesiones_modelo_del_microciclo(pg):
+    abrir(pg)
+    # Tensión: pocas tareas, espacio reducido (m² por jugador), series y pausa, y la regla del tema
+    est = pg.evaluate("estructuraPara(['fuerza'], 90).map(b => b.contenido)")
+    assert est[:2] == ['calentamiento', 'fuerza_inferior'] and 'juego_reducido' in est and 'rondo' not in est, est
+    assert pg.evaluate("estructuraPara(['velocidad'], 90).reduce((a, b) => a + b.min, 0)") <= 75, 'Velocidad: 60-75′'
+    d = pg.evaluate("dosisTarea('juego_reducido', '4 vs 4 con porteros', 18, 'tension', 'presion', 16)")
+    assert '35 m² por jugador' in d['observaciones'] and 'pausa' in d['observaciones'] and '6″ para recuperar' in d['observaciones'], d
+    assert pg.evaluate("dosisTarea('posicional', 'Juego de posición 7 vs 7 + 3', 18, 'duracion', 'posesion', 18).espacio") == '29 × 25 m'
+    assert pg.evaluate("tipoDeDia(['tecnico_tactica'], 2, null)") == 'tactico' and pg.evaluate("tipoDeDia(['fuerza', 'velocidad'], 2, null)") == 'velocidad'
+
+@prueba
 def motor_de_sesiones_sin_fallos_de_palabras(pg):
     abrir(pg)
     # Las palabras tienen que empezar palabra: «tibial» no está en «isquiotibiales»
