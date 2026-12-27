@@ -338,7 +338,7 @@ function contienePalabra(txt, p) {
 // orientacion: solo técnica-táctica de esa orientación (tecnica / tactica / mixta), si se conoce.
 // uso: para qué tiene que servir (usos-ejercicio.js). Si el ejercicio tiene usos conocidos, manda el uso;
 // si no (ejercicio nuevo sin etiqueta «uso:»), se miran las palabras como antes.
-function elegirEjercicios(ctx, prop, tipo, n, { quiere = [], evita = [], necesarias = false, soloQuiere = false, tema = null, excluir = [], conNecesidad = true, orientacion = null, uso = null } = {}) {
+function elegirEjercicios(ctx, prop, tipo, n, { quiere = [], evita = [], necesarias = false, soloQuiere = false, tema = null, excluir = [], conNecesidad = true, orientacion = null, uso = null, soloTema = false, jugadoresEntre = null } = {}) {
   const usosPedidos = uso ? [].concat(uso) : [];
   const conocidos = (nombre) => (usosPedidos.length && typeof usosDe === 'function' ? usosDe(tipo, nombre) : null);
   const encajaUso = (nombre) => { const u = conocidos(nombre); return u ? usosPedidos.some((x) => u.includes(x)) : null; };
@@ -355,6 +355,11 @@ function elegirEjercicios(ctx, prop, tipo, n, { quiere = [], evita = [], necesar
     if (soloQuiere && porUso === null && q.length && !q.some((p) => contienePalabra(txt, p))) return false;
     if (orientacion) { const o = estado.infoTarea?.get(tipo + '|' + nombre)?.orientacion; if (o && o !== orientacion && o !== 'mixta') return false; }
     if (typeof materialDisponible === 'function' && !materialDisponible(tipo, nombre)) return false;   // material del club
+    if (soloTema && tem.length && !tem.some((p) => contienePalabra(txt, p))) return false;   // solo del tema del día
+    if (jugadoresEntre && typeof jugadoresDelEjercicio === 'function') {   // formato del día (nº de jugadores)
+      const nj = jugadoresDelEjercicio(nombre);
+      if (nj != null && (nj < jugadoresEntre[0] || nj > jugadoresEntre[1])) return false;
+    }
     return true;
   });
   const puntua = (nombre) => {
@@ -880,7 +885,7 @@ function pintarPropuesta() {
       }
       textos.append(linea, crear('p', 'propuesta-porque', porque));
       // Consigna del ejercicio (formato, espacio y reglas) si la tiene
-      const consigna = t.observaciones ?? null;
+      const consigna = t.observaciones ?? (t.prescripcion_intensidad && !/^(progresivo|60-70 % fcm)/i.test(t.prescripcion_intensidad) ? t.prescripcion_intensidad : null);
       if (consigna) textos.appendChild(crear('p', 'propuesta-consigna', consigna));
       const acciones = crear('div', 'propuesta-mini-acciones');
       const cambiar = crear('button', 'enlace-texto', ' Cambiar');

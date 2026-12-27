@@ -25,7 +25,7 @@ const CONTENIDOS = {
     H('fuerza', ['activacion', 'abduccion', 'gluteo', 'banda'], () => ({ series: 2, repeticiones: 12, prescripcion_intensidad: 'Activación, sin fatiga' }), { evita: ['nordico', 'copenhague'], uso: 'activacion' })
   ] },
   fuerza_inferior: { nombre: 'Fuerza · tren inferior', icono: 'ti-barbell', parte: 'principal', minPorEj: 6, grupo: 'fuerza', huecos: [
-    H('fuerza', ['sentadilla', 'peso muerto', 'hip thrust', 'prensa', 'bilateral'], (m, f) => ({ series: f.series, repeticiones: f.reps, prescripcion_intensidad: f.int + ' · 2′ de pausa' }), { evita: ['pica', 'tecnica', 'isometric', 'una pierna', 'salto'], uso: 'bilateral' }),
+    H('fuerza', ['sentadilla', 'peso muerto', 'hip thrust', 'prensa', 'bilateral'], (m, f) => ({ series: f.series, repeticiones: f.reps, prescripcion_intensidad: f.int }), { evita: ['pica', 'tecnica', 'isometric', 'una pierna', 'salto'], uso: 'bilateral' }),
     H('fuerza', ['bulgara', 'zancada', 'step', 'unilateral', 'una pierna'], (m, f) => ({ series: Math.max(3, f.series - 1), repeticiones: f.reps, prescripcion_intensidad: 'Cada pierna · ' + f.rir }), { evita: ['zancada lateral', 'equilibrio', 'pases', 'peso muerto'], uso: 'unilateral' }),
     H('fuerza', ['nordico'], (m, f) => ({ series: 3, repeticiones: f.nordico, prescripcion_intensidad: 'Bajada lenta (3-4 s)' }), { evita: ['asistido'], uso: 'isquios' }),
     H('fuerza', ['copenhague', 'aductor'], () => ({ series: 3, repeticiones: 8, prescripcion_intensidad: 'Cada lado' }), { evita: ['corto'], uso: 'aductores' }),
@@ -101,6 +101,12 @@ const CONTENIDOS = {
   partido: { nombre: 'Partido', icono: 'ti-soccer-field', parte: 'principal', tt: 'partido', huecos: [
     H('tecnico_tactica', ['partido', '7 vs 7', '8 vs 8', '9 vs 9', '11 vs 11', 'condicionado'], (m) => ({ tiempo_min: m, series: 2, observaciones: `2 × ${Math.max(5, Math.round(m / 2 - 1))}′, 2′ de pausa · campo grande` }), { evita: ['rondo', '1 vs 1', '2 vs 2'], uso: 'partido' })
   ] },
+  balon_parado: { nombre: 'Balón parado', icono: 'ti-flag', parte: 'principal', tt: 'balon_parado', huecos: [
+    H('tecnico_tactica', ['corner', 'falta', 'balon parado', 'saque de banda'], (m) => ({ tiempo_min: m, series: null, repeticiones: null, observaciones: 'Ensayar 2-3 jugadas ofensivas y su defensa · sin oposición y luego con oposición' }), { uso: 'balon_parado' })
+  ] },
+  compensatorio: { nombre: 'Compensatorio (los que jugaron < 60′)', icono: 'ti-run', parte: 'principal', tt: 'reducido', huecos: [
+    H('tecnico_tactica', ['3 vs 3', '4 vs 4', '5 vs 5', 'juego reducido'], (m) => ({ tiempo_min: m, series: 4, observaciones: 'Solo los que jugaron menos de 60′ · 4 × 3′, 1′30″ de pausa · los titulares, regenerativo' }), { evita: ['1 vs 1', 'rondo'], uso: 'juego_reducido' })
+  ] },
   vuelta_calma: { nombre: 'Vuelta a la calma', icono: 'ti-leaf', parte: 'vuelta_calma', minPorEj: 99, huecos: [
     H('resistencia', ['regenerativ'], (m) => ({ tiempo_min: m, prescripcion_intensidad: '60-70 % FCmáx + estiramientos suaves' }), { uso: 'regenerativa' })
   ] }
@@ -119,6 +125,116 @@ const ESTRUCTURA_DEFECTO = {
   activacion: [['calentamiento', 12], ['aceleracion', 8], ['finalizacion', 12], ['posicional', 10], ['vuelta_calma', 5]],
   auto: [['calentamiento', 15], ['fuerza_inferior', 25], ['posicional', 20], ['partido', 25], ['vuelta_calma', 5]]
 };
+// ---------------------------------------------------------------------
+// SESIONES MODELO (27/12/2026): cómo se arma de verdad cada día, siguiendo el microciclo
+// estructurado del FC Barcelona (Tarragó et al. 2019; Pons et al. 2020; Martín-García et al. 2018).
+// Pocas tareas (5-7), largas y con un mismo tema; el físico sale del espacio y del nº de jugadores:
+//  · Tensión (MD-4): espacios reducidos, 25-50 m² por jugador, 3v3-5v5, muchas aceleraciones y duelos;
+//    fuerza como trabajo complementario (gimnasio) antes del campo.
+//  · Duración (MD-3): espacios grandes, 70-100 m² por jugador, 7v7-11v11, series largas.
+//  · Velocidad (MD-2): 5v5-8v8, tareas cortas a tope con pausa completa y sprints > 95 %; 60-75′.
+//  · Activación (MD-1): 45-60′, ritmo alto, poco volumen, balón parado.
+//  · Recuperación (MD+1): regenerativo para los que jugaron; compensatorio para los de < 60′.
+// Cada tarea de balón lleva formato, medidas, series × minutos, pausa y la regla del tema del día.
+const TIPOS_DIA = {
+  tension: { nombre: 'Tensión', m2: 35, series: [4, 3, 1.5], idea: 'Día de tensión: espacios reducidos (25-50 m² por jugador) para que haya muchas aceleraciones, frenadas, saltos y duelos. La fuerza va antes, como trabajo complementario.' },
+  duracion: { nombre: 'Duración', m2: 85, series: [3, 5, 1.5], idea: 'Día de duración: espacios grandes (70-100 m² por jugador) y más jugadores por equipo, con series largas para acumular metros a alta velocidad.' },
+  velocidad: { nombre: 'Velocidad', m2: 60, series: [5, 2, 2.5], idea: 'Día de velocidad: poco volumen y mucha calidad. Sprints por encima del 95 % de la velocidad máxima y tareas cortas con pausa completa.' },
+  activacion: { nombre: 'Activación', m2: 50, series: [3, 2, 1], idea: 'Activación prepartido: corta (45-60′), a ritmo alto y sin fatiga. Se ensaya el balón parado y se llega fresco.' },
+  recuperacion: { nombre: 'Recuperación', m2: 50, series: [3, 3, 1.5], idea: 'Recuperación: regenerativo para los que jugaron y compensatorio para los que jugaron poco (menos de 60′).' },
+  tactico: { nombre: 'Táctico', m2: 60, series: [3, 4, 1.5], idea: 'Día táctico: el tema del día de lo analítico al juego real (técnica → situación → partido).' }
+};
+const MODELO_DIA = {
+  tension: [['calentamiento', 18], ['fuerza_inferior', 20], ['posicional', 16], ['juego_reducido', 20], ['vuelta_calma', 6]],
+  duracion: [['calentamiento', 18], ['posicional', 18], ['tactica', 16], ['partido', 24], ['preventivo', 8], ['vuelta_calma', 6]],
+  velocidad: [['calentamiento', 12], ['aceleracion', 10], ['velocidad_maxima', 8], ['finalizacion', 14], ['juego_reducido', 14], ['vuelta_calma', 5]],
+  activacion: [['calentamiento', 15], ['aceleracion', 6], ['balon_parado', 14], ['posicional', 10], ['vuelta_calma', 5]],
+  recuperacion: [['calentamiento', 15], ['core', 10], ['compensatorio', 15], ['vuelta_calma', 15]],
+  tactico: [['calentamiento', 15], ['tecnica', 12], ['tactica', 20], ['partido', 22], ['preventivo', 8], ['vuelta_calma', 5]]
+};
+// Variantes del día de tensión según lo que se quiera trabajar
+const MODELO_OBJETIVO = {
+  fuerza: ['tension'], fuerza_superior: ['tension', [['fuerza_inferior', 'fuerza_superior']]],
+  salto: ['tension', [['fuerza_inferior', 'saltos']]], cambio_direccion: ['tension', [['fuerza_inferior', 'cambio_direccion']], [['preventivo', 8]]],
+  resistencia: ['duracion'], velocidad: ['velocidad'], activacion: ['activacion'], recuperacion: ['recuperacion'], tecnico_tactica: ['tactico']
+};
+// Qué tipo de día es: por lo que se pide y, si no, por los días al partido
+function tipoDeDia(objetivos, md, mdMas) {
+  const objs = [].concat(objetivos ?? []);
+  if (objs.length === 1 && MODELO_OBJETIVO[objs[0]]) return MODELO_OBJETIVO[objs[0]][0];
+  if (mdMas === 1) return 'recuperacion';
+  if (md === 1 || md === 0) return 'activacion';
+  if (md === 2) return 'velocidad';
+  if (md === 3) return 'duracion';
+  if (md != null && md >= 4) return 'tension';
+  return objs.includes('resistencia') ? 'duracion' : objs.includes('velocidad') ? 'velocidad' : 'tension';
+}
+function estructuraModelo(objetivo, duracion) {
+  const [tipo, cambios = [], extra = []] = MODELO_OBJETIVO[objetivo];
+  let b = MODELO_DIA[tipo].map(([c, m]) => [c, m]);
+  for (const [de, a] of cambios) b = b.map(([c, m]) => [c === de ? a : c, m]);
+  for (const [c, m] of extra) b.splice(b.length - 1, 0, [c, m]);
+  const max = tipo === 'activacion' || tipo === 'recuperacion' ? 60 : tipo === 'velocidad' ? 75 : duracion;   // velocidad: 60-75′
+  return ajustarMinutos(b.map(([contenido, min]) => ({ contenido, min })), Math.min(duracion, max));
+}
+
+// Medidas de una tarea con balón: m² por jugador del día (juegos) o la tabla del Barça (juego de posición)
+const ESPACIOS_POSICION = [[8, 14, 12], [10, 18, 20], [11, 16, 18], [13, 20, 24], [15, 22, 26], [17, 29, 25], [19, 30, 26]];
+const redondear5 = (x) => Math.max(5, Math.round(x / 5) * 5);
+function espacioTarea(contenido, jugadores, tipoDia) {
+  const n = jugadores || 10;
+  if (contenido === 'rondo') { const l = Math.max(6, Math.round(Math.sqrt(n * 14))); return `${l} × ${l} m`; }
+  if (contenido === 'posicional') {
+    const [, l, a] = ESPACIOS_POSICION.reduce((m, x) => (Math.abs(x[0] - n) < Math.abs(m[0] - n) ? x : m));
+    return `${l} × ${a} m`;
+  }
+  const m2 = TIPOS_DIA[tipoDia]?.m2 ?? 60;
+  const area = n * (contenido === 'partido' ? Math.max(m2, 70) : m2);
+  const largo = redondear5(Math.sqrt(area * 1.45)), ancho = redondear5(area / largo);
+  return `${largo} × ${ancho} m (≈${Math.round(area / n)} m² por jugador)`;
+}
+const minSeg = (min) => { const s = Math.round(min * 60); const m = Math.floor(s / 60), r = s % 60; return r ? `${m}′${String(r).padStart(2, '0')}″` : `${m}′`; };
+// Series, minutos por serie y pausa según el día; el total cabe en los minutos del bloque
+function seriesTarea(contenido, min, tipoDia) {
+  if (contenido === 'rondo') { const n = min >= 9 ? 3 : 2; return { n, t: Math.max(1.5, (min - (n - 1) * 0.75) / n), p: 0.75 }; }
+  if (contenido === 'partido') { const p = 2; const n = min >= 18 ? 2 : 1; return { n, t: Math.max(5, (min - (n - 1) * p) / n), p }; }
+  const [n0, t0, p] = TIPOS_DIA[tipoDia]?.series ?? [3, 4, 1.5];
+  let n = Math.max(2, Math.round((min + p) / (t0 + p)));
+  if (contenido === 'posicional' && tipoDia === 'tension') n = Math.min(n, 5);
+  return { n, t: Math.max(1.5, (min - (n - 1) * p) / n), p };
+}
+// Cuántos jugadores debe tener cada tarea con balón según el día (Barça: tensión 3v3-5v5, velocidad 5v5-8v8, duración 7v7-11v11)
+const JUGADORES_DIA = { tension: [6, 13], velocidad: [10, 18], duracion: [14, 24], activacion: [8, 16], recuperacion: [6, 13], tactico: [10, 24] };
+// Temas que encajan con cada tipo de día
+const TEMAS_DIA_TIPO = { tension: ['presion', 'transicion', 'finalizacion'], duracion: ['posesion', 'salida', 'transicion'], velocidad: ['transicion', 'finalizacion'],
+  activacion: ['finalizacion', 'posesion'], recuperacion: ['posesion'], tactico: ['posesion', 'salida', 'defensa', 'presion'] };
+const temaPedidoDe = (peticion) => Object.entries(TEMAS_TACTICOS).find(([, t]) => t.palabras.some((p) => normalizar(peticion ?? '').includes(p)))?.[0] ?? null;
+// La regla que mete el tema del día en cada tarea
+const REGLA_TEMA = {
+  presion: 'Regla: tras perder, 6″ para recuperar; si se roba en ese tiempo, el gol vale doble',
+  transicion: 'Regla: tras robar, gol en menos de 10″ vale doble',
+  posesion: 'Regla: 8 pases seguidos = 1 punto; buscar al tercer hombre',
+  finalizacion: 'Regla: dentro del área, rematar a 1-2 toques',
+  salida: 'Regla: se empieza siempre desde el portero; superar la 1.ª línea de presión = 1 punto',
+  defensa: 'Regla: el que defiende suma 1 punto si roba y sale conduciendo por una línea'
+};
+function dosisTarea(contenido, tarea, min, tipoDia, tema, jugadoresEquipo) {
+  if (contenido === 'calentamiento') contenido = 'rondo';
+  if (!['rondo', 'posicional', 'juego_reducido', 'partido', 'tactica', 'transiciones', 'compensatorio'].includes(contenido)) return {};
+  const c = contenido === 'compensatorio' ? 'juego_reducido' : contenido;
+  const porDefecto = { tension: 11, duracion: 19, velocidad: 13, activacion: 12, recuperacion: 10, tactico: 16 }[tipoDia] ?? 12;
+  const jugadores = jugadoresDelEjercicio(tarea) ?? (c === 'partido' ? Math.min(22, jugadoresEquipo || 18) : c === 'juego_reducido' ? (tipoDia === 'duracion' ? 14 : 10) : porDefecto);
+  const { n, t, p } = seriesTarea(c, min, tipoDia);
+  const esp = c === 'tactica' ? 'Medio campo' : espacioTarea(c, jugadores, tipoDia);
+  const partes = [`${n} × ${minSeg(t)}, ${minSeg(p)} de pausa`, esp];
+  if (c === 'rondo') partes.push('1-2 toques · el que pierde, al centro');
+  if (tipoDia === 'velocidad' && c !== 'rondo') partes.push('a tope: pausa completa entre series');
+  const temaRegla = c === 'posicional' && tema === 'finalizacion' ? 'posesion' : tema;   // en un juego de posición no hay área
+  if (temaRegla && REGLA_TEMA[temaRegla] && c !== 'rondo') partes.push(REGLA_TEMA[temaRegla]);
+  if (contenido === 'compensatorio') partes.unshift('Solo los que jugaron < 60′');
+  return { series: n, tiempo_min: Math.round(min), espacio: esp.split(' (')[0], jugadores, observaciones: partes.join(' · ') };
+}
+
 // El bloque que define cada objetivo cuando se juntan varios (27/12/2026). Antes se cogía el primero de su
 // estructura y «Fuerza + resistencia» se quedaba sin resistencia (cogía la posesión).
 const BLOQUE_CLAVE = {
@@ -140,7 +256,8 @@ function estructuraPara(objetivos, duracion) {
     for (const o of ord) base.push(...BLOQUE_CLAVE[o].slice(0, ord.length >= 3 ? 1 : 2));
     if (!base.some(([c]) => ['partido', 'juego_reducido'].includes(c))) base.push([ord.includes('tecnico_tactica') ? 'partido' : 'juego_reducido', 15]);
     base.push(['vuelta_calma', 5]);
-  } else base = ESTRUCTURA_DEFECTO[lista[0]] ?? ESTRUCTURA_DEFECTO.auto;
+  } else if (MODELO_OBJETIVO[lista[0]]) return estructuraModelo(lista[0], duracion);
+  else base = ESTRUCTURA_DEFECTO[lista[0]] ?? ESTRUCTURA_DEFECTO.auto;
   return ajustarMinutos(base.map(([contenido, min]) => ({ contenido, min })), duracion);
 }
 // Escala los minutos para que sumen la duración (el calentamiento y la calma casi no cambian)
@@ -159,10 +276,10 @@ function ajustarMinutos(bloques, duracion) {
 
 // Progresión de la carga (la pretemporada cambia la fase; una sesión suelta, «desarrollo»)
 const FASES_CARGA = {
-  adaptacion: { series: 3, reps: 10, int: '60-65 % 1RM · RIR 4', rir: 'RIR 4', nordico: 5, saltoSeries: 2, sprints: 5, vift: 90 },
-  desarrollo: { series: 4, reps: 8, int: '70 % 1RM · RIR 3', rir: 'RIR 3', nordico: 6, saltoSeries: 3, sprints: 6, vift: 95 },
-  maxima: { series: 4, reps: 5, int: '80 % 1RM · RIR 2', rir: 'RIR 2', nordico: 8, saltoSeries: 4, sprints: 6, vift: 100 },
-  descarga: { series: 3, reps: 5, int: '75 % 1RM · RIR 3', rir: 'RIR 3', nordico: 5, saltoSeries: 2, sprints: 4, vift: 90 }
+  adaptacion: { series: 3, reps: 10, int: '60-65 % 1RM · RIR 4 · 90″ de pausa', rir: 'RIR 4', nordico: 5, saltoSeries: 2, sprints: 5, vift: 90 },
+  desarrollo: { series: 4, reps: 8, int: '70 % 1RM · RIR 3 · 2′ de pausa', rir: 'RIR 3', nordico: 6, saltoSeries: 3, sprints: 6, vift: 95 },
+  maxima: { series: 4, reps: 5, int: '80 % 1RM · RIR 2 · 2-3′ de pausa', rir: 'RIR 2', nordico: 8, saltoSeries: 4, sprints: 6, vift: 100 },
+  descarga: { series: 3, reps: 5, int: '75 % 1RM · RIR 3 · 2′ de pausa', rir: 'RIR 3', nordico: 5, saltoSeries: 2, sprints: 4, vift: 90 }
 };
 
 // ---------------------------------------------------------------------
@@ -252,7 +369,8 @@ function llenarBloque(ctx, prop, bloque, opciones) {
   let n = C.tt || C.minPorEj >= 99 ? 1 : Math.max(1, Math.min(C.huecos.length, Math.round(min / C.minPorEj)));
   if (bloque.contenido === 'calentamiento') n = min >= 12 ? 2 : 1;
   // Un bloque de balón de 20′ o más se reparte en dos tareas (nadie hace 30′ la misma rueda de pases)
-  const dosConBalon = C.tt && min >= 20 && !['partido', 'rondo'].includes(bloque.contenido);
+  // (en las sesiones modelo cada bloque es una tarea larga con sus series: no se parte)
+  const dosConBalon = !prop.tipoDia && C.tt && min >= 20 && !['partido', 'rondo'].includes(bloque.contenido);
   const huecos = dosConBalon ? [C.huecos[0], C.huecos[0]] : C.huecos.slice(0, n);
   const minPorEj = Math.max(3, Math.floor(min / huecos.length));
   let iHueco = 0;
@@ -261,15 +379,22 @@ function llenarBloque(ctx, prop, bloque, opciones) {
   const puestas = [];
   for (const h of huecos) {
     const segundaConBalon = dosConBalon && k++ === 1;
+    const rango = prop.tipoDia && C.tt && ['posicional', 'juego_reducido', 'partido', 'tactica', 'transiciones', 'compensatorio'].includes(bloque.contenido) ? JUGADORES_DIA[prop.tipoDia] : null;
     const op = { quiere: h.quiere, evita: h.evita ?? [], conNecesidad, necesarias: false, excluir: [...(opciones.excluir ?? [])],
-      tema: C.tt ? prop.tema : null, orientacion: h.orientacion ?? null, uso: h.uso ?? null };
-    let elegido = elegirEjercicios(ctx, prop, h.tipo, 1, { ...op, soloQuiere: true })[0];
+      tema: C.tt ? prop.tema : null, orientacion: h.orientacion ?? null, uso: h.uso ?? null, jugadoresEntre: rango };
+    // Con balón, primero una tarea del tema del día (así toda la sesión tiene un hilo)
+    const conTema = C.tt && prop.tema && !['rondo', 'finalizacion', 'balon_parado', 'tecnica'].includes(bloque.contenido);
+    let elegido = conTema ? elegirEjercicios(ctx, prop, h.tipo, 1, { ...op, soloQuiere: true, soloTema: true })[0] : null;
+    if (!elegido) elegido = elegirEjercicios(ctx, prop, h.tipo, 1, { ...op, soloQuiere: true })[0];
+    if (!elegido && rango) elegido = elegirEjercicios(ctx, prop, h.tipo, 1, { ...op, soloQuiere: true, jugadoresEntre: null })[0];
     if (!elegido && (h.soloUno || segundaConBalon)) continue;   // la segunda tarea de balón solo si encaja de verdad
     if (!elegido) elegido = elegirEjercicios(ctx, prop, h.tipo, 1, { ...op, soloQuiere: false })[0];
     if (!elegido) continue;
     // El primero se lleva los minutos que sobran del reparto (15′ en dos = 8′ + 7′)
     const minEj = bloque.contenido === 'calentamiento' && h.tipo === 'fuerza' ? 4 : minPorEj + (iHueco++ === 0 ? min - minPorEj * huecos.length : 0);
     const carga = { ...h.carga(minEj, fase) };
+    // Sesión modelo: formato, medidas, series × minutos, pausa y regla del tema
+    if (prop.tipoDia && h.tipo === 'tecnico_tactica') Object.assign(carga, dosisTarea(bloque.contenido, elegido, minEj, prop.tipoDia, prop.tema, opciones.jugadores));
     if (h.tipo === 'tecnico_tactica') {
       const grupos = consignaGrupos(elegido, opciones.jugadores);
       if (grupos) carga.observaciones = [carga.observaciones, grupos].filter(Boolean).join(' · ');
@@ -306,6 +431,10 @@ function sesionPorBloques(ctx, bloques, { objetivo = 'auto', duracion, semilla =
   prop.tareas = [];
   prop.duracion = D;
   prop.porBloques = bloques.map((b) => ({ ...b }));
+  // Tipo de día del microciclo (tensión, duración, velocidad…): manda el espacio y las series de las tareas con balón
+  prop.tipoDia = tipoDeDia(objetivo, ctx.diasAlPartido, ctx.diasDesdePartido);
+  if (['activacion', 'recuperacion'].includes(prop.objetivo)) prop.tipoDia = prop.objetivo;
+  if (!temaPedidoDe(peticion) && TEMAS_DIA_TIPO[prop.tipoDia]) { const tt = TEMAS_DIA_TIPO[prop.tipoDia]; prop.tema = tt[(semillaDia % tt.length + tt.length) % tt.length]; }
   const pet = normalizar(peticion ?? '');
   const temaPedido = Object.entries(TEMAS_TACTICOS).find(([, t]) => t.palabras.some((p) => pet.includes(p)))?.[0];
   if (temaPedido) prop.tema = temaPedido;
@@ -314,6 +443,7 @@ function sesionPorBloques(ctx, bloques, { objetivo = 'auto', duracion, semilla =
   const nombres = [...new Set(bloques.filter((b) => CONTENIDOS[b.contenido]?.parte === 'principal').map((b) => CONTENIDOS[b.contenido].nombre.split(' · ')[0]))];
   if (!idea) prop.nombreObjetivo = nombres.slice(0, 3).join(' + ') || prop.nombreObjetivo;   // automática: el nombre del objetivo
   const fisicoMin = bloques.filter((b) => CONTENIDOS[b.contenido] && !CONTENIDOS[b.contenido].tt && !['calentamiento', 'vuelta_calma'].includes(b.contenido)).reduce((a, b) => a + b.min, 0);
+  if (idea && TIPOS_DIA[prop.tipoDia]) idea = `${TIPOS_DIA[prop.tipoDia].idea} Tema del día: ${TEMAS_TACTICOS[prop.tema]?.nombre ?? prop.tema}.`;
   prop.idea = (idea ? idea + ' ' : `Sesión de ${D}′ con la estructura marcada: ${bloques.map((b) => `${CONTENIDOS[b.contenido]?.nombre.toLowerCase()} (${b.min}′)`).join(', ')}. `) +
     (fisicoMin ? `${fisicoMin}′ de trabajo físico.` : '') +
     (idea ? '' : ' Los bloques van en el orden elegido; si hay velocidad, mejor antes que la fuerza y la resistencia.');
@@ -413,6 +543,7 @@ function sesionAutomatica(ctx, opciones = {}) {
   const cambiado = !base.objetivos?.every((o) => reglas.includes(o)) || pedidos.includes('auto');
   const objs = cambiado ? (base.objetivos?.length ? base.objetivos : [base.objetivo ?? 'auto'])
     : [...pedidos].sort((a, b) => ORDEN_FATIGA.indexOf(a) - ORDEN_FATIGA.indexOf(b));   // en orden de fatiga
+  if (ctx.diasAlPartido === 2) base.duracion = Math.min(base.duracion, 75);   // MD-2: 60-75′
   let est = estructuraPara(objs, base.duracion);
   const pet = normalizar(opciones.peticion ?? '');
   const quita = (grupos) => { est = est.filter((b) => !grupos.includes(CONTENIDOS[b.contenido]?.grupo)); };
@@ -421,7 +552,8 @@ function sesionAutomatica(ctx, opciones = {}) {
   if (/sin (sprint|carrera|velocidad)/.test(pet)) quita(['velocidad']);
   if (/mas balon|con balon/.test(pet)) est = est.map((b) => (['intermitente', 'rsa'].includes(b.contenido) ? { ...b, contenido: 'juego_reducido' } : b));
   // Los mínimos de la semana también en una sesión suelta: si no hay fuerza de piernas, preventivo (nórdico y Copenhague)
-  if (typeof completarEstructura === 'function') est = completarEstructura(est, objs.join('+'), 'equilibrada', base.duracion, ctx.diasAlPartido);
+  const tipo = tipoDeDia(objs, ctx.diasAlPartido, ctx.diasDesdePartido);
+  if (typeof completarEstructura === 'function' && !['velocidad', 'activacion', 'recuperacion'].includes(tipo)) est = completarEstructura(est, objs.join('+'), 'equilibrada', base.duracion, ctx.diasAlPartido);
   est = ajustarMinutos(est, base.duracion);
   const reglasFinal = [...new Set(objs.map(paraReglas))];
   const objetivo = reglasFinal.length > 1 ? reglasFinal : reglasFinal[0];
