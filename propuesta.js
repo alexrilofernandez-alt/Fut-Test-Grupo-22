@@ -35,7 +35,7 @@ const TIPOS_OBJETIVO = {
   fuerza: ['fuerza'], salto: ['salto'], velocidad: ['sprint'], cambio_direccion: ['cambio_direccion'],
   resistencia: ['resistencia'], tecnico_tactica: ['tecnico_tactica']
 };
-const LIMITE_IA_DIA = 20;   // usos de Gemini al día en este navegador
+const LIMITE_IA_DIA = 200;   // usos de Gemini al día en este navegador (el límite de verdad lo pone Google)
 
 // ---------------------------------------------------------------------
 // 1. DATOS QUE MIRA EL MOTOR
@@ -731,7 +731,7 @@ async function calcularPropuesta() {
   $('propuesta-pensando').hidden = false;
   try {
     pr.ctx = await contextoPropuesta(ed.fecha, ed.paraQuien === 'elegir' ? ed.elegidos : null);
-    const prop = proponerSesion(pr.ctx, { objetivo: [...pr.objetivos], duracion: pr.duracion, semilla: pr.semilla, peticion: $('propuesta-peticion').value });
+    const prop = proponerSegunOpciones(pr.ctx, { objetivo: [...pr.objetivos], duracion: pr.duracion, semilla: pr.semilla, peticion: $('propuesta-peticion').value });   // sesion-bloques.js
     pr.prop = prop;
     // Primero sale la propuesta del motor (al instante) y luego la revisión de la IA
     prop.iaPensando = true;

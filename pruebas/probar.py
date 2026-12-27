@@ -407,6 +407,24 @@ def sin_internet_guarda_y_envia_al_volver(pg):
     assert pg.evaluate("leerCola().length") == 0
     assert not pg.is_visible('#aviso-conexion')
 
+@prueba
+def proponer_sesion_con_estructura(pg):
+    abrir(pg)
+    pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 3)), [], null)"); pg.wait_for_timeout(400)
+    pg.click('#boton-proponer-sesion'); pg.wait_for_timeout(400)
+    pg.click('[data-objetivo="fuerza"]'); pg.click('#propuesta-duracion .chip-boton:has-text("90")')
+    pg.click('[data-estructura="si"]'); pg.wait_for_timeout(200)
+    assert pg.locator('.estructura-fila').count() >= 4, 'Sale la estructura del objetivo para cambiarla'
+    assert 'de 90' in pg.inner_text('#estructura-suma')
+    pg.evaluate("pr.estructura = [{contenido:'calentamiento',min:15},{contenido:'fuerza_inferior',min:30},{contenido:'posicional',min:20},{contenido:'partido',min:25}]; pintarEstructura()")
+    pg.click('#propuesta-proponer'); pg.wait_for_timeout(1200)
+    tareas = pg.evaluate("pr.prop.tareas.map(t => ({tipo: t.tipo, parte: t.parte, min: t.tiempo_min ?? null, bloque: t._bloque}))")
+    fuerza = [t for t in tareas if t['tipo'] == 'fuerza' and t['parte'] == 'principal']
+    hay = pg.evaluate("estado.catalogo.fuerza.size")
+    assert len(fuerza) >= min(4, hay), '30 minutos de fuerza son varios ejercicios, no uno: %d de %d' % (len(fuerza), hay)
+    assert any(t['bloque'] == 'partido' for t in tareas) and any(t['bloque'] == 'posicional' for t in tareas)
+    assert pg.evaluate("pr.prop.duracion") == 90
+
 def main():
     preparar_pagina()
     srv = servir()

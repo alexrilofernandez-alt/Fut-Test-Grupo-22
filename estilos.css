@@ -3245,3 +3245,17 @@ body.con-guia { overflow: hidden; }
 .crear-ok { font-weight: 600; }
 .seccion-repositorio.modo-catalogo .repo-partes, .seccion-repositorio.modo-catalogo .pista-repo { display: none; }
 
+/* Estructura de la sesión por bloques (sesion-bloques.js) */
+.propuesta-fila-datos { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; }
+.dato-corto { display: grid; gap: .2rem; font-size: .8rem; }
+.dato-corto input { width: 6.5rem; }
+.propuesta-estructura { display: grid; gap: .5rem; }
+.estructura-lista { display: grid; gap: .4rem; }
+.estructura-fila { display: grid; grid-template-columns: auto 1fr 4.2rem auto auto auto auto; gap: .4rem; align-items: center;
+  background: var(--marino-2); border: 1px solid var(--marino-3); border-radius: 12px; padding: .35rem .5rem; }
+.estructura-fila select, .estructura-fila input { min-width: 0; }
+.icono-redondo.pequeno { width: 2rem; height: 2rem; font-size: 1rem; }
+.estructura-pie { display: flex; flex-wrap: wrap; gap: .9rem; align-items: center; }
+.estructura-suma { margin-left: auto; font-weight: 700; }
+.estructura-suma.mal { color: #fbbf24; }
+@media (max-width: 560px) { .estructura-fila { grid-template-columns: auto 1fr 3.6rem auto auto; } .estructura-fila .icono-redondo.pequeno:not(:last-child) { display: none; } }
