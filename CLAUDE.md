@@ -356,6 +356,11 @@ jugador en cada sesión.
   `completarEstructura()` = mínimos: todo día de trabajo sin fuerza de piernas lleva fuerza preventiva (nórdico y
   Copenhague). En cada día: cambiar el foco, «Otra para este día», «Mejorar con IA» (`revisarConIA()`), «Abrir en el editor»
   y «Quitar».
+  **Varios objetivos por día (27/12/2026)**: en «Qué toca cada día» y en la tarjeta de cada día (también en la pretemporada)
+  son chips (`selectorObjetivosDia()`, `OBJETIVOS_DIA`): hasta 3 a la vez (`MAX_OBJETIVOS_DIA`), p. ej. saltos + tren
+  superior + táctica; recuperación y activación van solas. Se guardan unidos con «+» en orden de fatiga (`unirFocos()`;
+  `nombreFoco()` da el nombre). El texto se corta por días, no por comas («martes saltos, tren superior y táctica» = un día).
+  Un día elegido con varios objetivos quita del reparto automático todo lo que ya cubre.
 
 - **`pretemporada-motor.js` (27/12/2026): Crear pretemporada con el motor** (Sesiones → Programar → «Crear pretemporada»;
   misma pantalla `#seccion-propuesta`, `pr.modo = 'pretemporada'`, contenedor `#propuesta-pretemporada`). Se ponen inicio y

@@ -274,7 +274,7 @@ function propuestaDiaPretemporada(d, usados) {
   }
   const prop = sesionPorBloques(d.ctx, bloques, { objetivo: d.foco.split('+')[0], duracion: bloques.reduce((a, b) => a + b.min, 0),
     semilla: pt.semillas[d.fecha] ?? 0, peticion: pt.texto, excluir: [...usados], fase: d.fase });
-  prop.nombreObjetivo = d.tests.length ? 'Test: ' + d.tests.join(', ') + (soloCorto ? ` + ${NOMBRE_FOCO[d.foco] ?? ''}` : '') : `${NOMBRE_FOCO[d.foco] ?? prop.nombreObjetivo} · ${NOMBRE_FASE[d.fase]}`;
+  prop.nombreObjetivo = d.tests.length ? 'Test: ' + d.tests.join(', ') + (soloCorto ? ` + ${nombreFoco(d.foco)}` : '') : `${nombreFoco(d.foco)} · ${NOMBRE_FASE[d.fase]}`;
   // Día de test: la sesión dura lo que los bloques más el tiempo de los test (sin estirar la técnica)
   if (d.tests.length && !soloCorto) prop.duracion = bloques.reduce((a, b) => a + b.min, 0) + d.minTest;
   else if (soloCorto) prop.duracion = dur;
@@ -313,18 +313,18 @@ function tarjetaDiaPretemporada(d) {
   if (d.partido) { cab.appendChild(crear('span', 'semana-objetivo', ` · Partido${d.partido.rival ? ' contra ' + d.partido.rival : ''}`)); tarjeta.classList.add('pt-dia-partido'); tarjeta.appendChild(cab); return tarjeta; }
   if (d.yaHay) { cab.appendChild(crear('span', 'suave', ' · Ya hay sesión: ' + d.yaHay.map((x) => x.objetivo || x.tipo).join(', '))); tarjeta.appendChild(cab); return tarjeta; }
   const p = d.prop;
+  let selPt = null;
   if (p.tests?.length) {
     tarjeta.classList.add('pt-dia-test');
     cab.append(crear('span', 'etiqueta-test', 'TEST'), crear('span', 'semana-objetivo', p.tests.join(' · ')));
   } else {
-    const sel = document.createElement('select'); sel.className = 'semana-objetivo-select'; sel.setAttribute('aria-label', 'Qué toca este día');
-    for (const [v, t] of FOCOS_DIA.filter(([v]) => v !== 'auto')) sel.appendChild(new Option(t, v, false, v === d.foco));
-    sel.addEventListener('change', () => { d.foco = sel.value; rehacerDia(d); });
-    cab.appendChild(sel);
+    cab.appendChild(crear('span', 'semana-objetivo', nombreFoco(d.foco)));
+    selPt = selectorObjetivosDia(d.foco, (f) => { if (f) { d.foco = f; rehacerDia(d); } });
   }
   const md = d.ctx.diasAlPartido;
   cab.appendChild(crear('span', 'suave', ` · ${md != null && md <= 5 ? 'MD-' + md + ' · ' : ''}${p.duracion}′`));
   tarjeta.appendChild(cab);
+  if (selPt) tarjeta.appendChild(selPt);
   if (p.conIA) tarjeta.appendChild(crear('p', 'suave semana-aviso', `Revisada por la IA: ${p.explicacion}`));
   const ejercicios = crear('div', 'semana-ejercicios');
   for (const t of p.tareas) {

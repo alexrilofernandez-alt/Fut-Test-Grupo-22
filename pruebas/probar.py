@@ -447,13 +447,41 @@ def semana_con_texto_y_minimos(pg):
     pg.click('#boton-proponer-semana'); pg.wait_for_timeout(500)
     pg.evaluate("{ let d = sumarDias(new Date(), 40); while (d.getDay() !== 1) d = sumarDias(d, 1); sem.inicio = fechaISO(d); } sem.dias = new Set([0, 2, 4]); sem.partidoDia = 6; pintarSemanaPropuesta()")
     pg.fill('#semana-texto', 'lunes fuerza tren superior, miércoles táctica y saltos'); pg.dispatch_event('#semana-texto', 'change'); pg.wait_for_timeout(300)
-    assert pg.evaluate("sem.focos.get(0)") == 'fuerza_superior' and pg.evaluate("sem.focos.get(2)") == 'tecnico_tactica+salto', 'Entiende la descripción de la semana'
+    assert pg.evaluate("sem.focos.get(0)") == 'fuerza_superior' and pg.evaluate("sem.focos.get(2)") == 'salto+tecnico_tactica', 'Entiende la descripción de la semana: ' + str(pg.evaluate("[...sem.focos]"))
     pg.click('#semana-proponer'); pg.wait_for_selector('.semana-dia', timeout=6000)
     plan = pg.evaluate("sem.plan.filter(d => d.prop).map(d => ({ foco: d.foco, md: d.ctx.diasAlPartido, bloques: d.prop.porBloques.map(b => b.contenido), min: d.prop.duracion }))")
     assert plan[0]['foco'] == 'fuerza_superior' and 'fuerza_superior' in plan[0]['bloques']
     assert plan[2]['foco'] == 'velocidad', 'El viernes (2 días antes del partido) le toca velocidad: ' + plan[2]['foco']
     for d in plan:
         assert 'fuerza_inferior' in d['bloques'] or 'preventivo' in d['bloques'], 'Cada día de trabajo lleva fuerza o preventivo (nórdico y Copenhague)'
+
+@prueba
+def semana_con_varios_objetivos_por_dia(pg):
+    abrir(pg)
+    pg.click('#pestanas [data-pestana="sesion"]'); pg.wait_for_timeout(400)
+    pg.click('#ir-programar'); pg.wait_for_timeout(400)
+    pg.click('#boton-proponer-semana'); pg.wait_for_timeout(500)
+    pg.evaluate("{ let d = sumarDias(new Date(), 40); while (d.getDay() !== 1) d = sumarDias(d, 1); sem.inicio = fechaISO(d); } sem.dias = new Set([0, 2, 4]); sem.partidoDia = 6; sem.focos = new Map(); pintarSemanaPropuesta()")
+    # Lunes: saltos + tren superior + táctica, tocando los chips
+    for o in ['salto', 'fuerza_superior', 'tecnico_tactica']:
+        pg.click(f'.semana-foco[data-dia="0"] [data-objetivo="{o}"]')
+    assert pg.evaluate("sem.focos.get(0)") == 'salto+fuerza_superior+tecnico_tactica', pg.evaluate("sem.focos.get(0)")
+    # Un cuarto no entra (máximo 3)
+    pg.click('.semana-foco[data-dia="0"] [data-objetivo="velocidad"]')
+    assert pg.evaluate("sem.focos.get(0)") == 'salto+fuerza_superior+tecnico_tactica', 'Como mucho 3 objetivos'
+    # Recuperación va sola
+    pg.click('.semana-foco[data-dia="2"] [data-objetivo="velocidad"]'); pg.click('.semana-foco[data-dia="2"] [data-objetivo="recuperacion"]')
+    assert pg.evaluate("sem.focos.get(2)") == 'recuperacion'
+    pg.click('.semana-foco[data-dia="2"] [data-objetivo="auto"]')
+    assert pg.evaluate("sem.focos.has(2)") is False, 'Automático quita la elección'
+    pg.click('#semana-proponer'); pg.wait_for_selector('.semana-dia', timeout=6000)
+    lunes = pg.evaluate("(() => { const d = sem.plan.find(x => x.prop); return { foco: d.foco, nombre: d.prop.nombreObjetivo, bloques: d.prop.porBloques.map(b => b.contenido) }; })()")
+    for b in ['saltos', 'fuerza_superior']:
+        assert b in lunes['bloques'], f'El lunes lleva {b}: {lunes}'
+    assert any(b in lunes['bloques'] for b in ['tecnica', 'tactica', 'posicional']), lunes
+    assert lunes['nombre'] == 'Saltos + Tren superior y core + Técnica y táctica', lunes['nombre']
+    # Por texto también: «miércoles velocidad y tren superior»
+    assert pg.evaluate("focoDeTexto('velocidad y miembro superior')") == 'velocidad+fuerza_superior'
 
 @prueba
 def crear_pretemporada_con_test(pg):
