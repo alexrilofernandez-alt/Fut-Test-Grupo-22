@@ -21,7 +21,7 @@ const H = (tipo, quiere, carga, extra = {}) => ({ tipo, quiere, carga, ...extra 
 const CONTENIDOS = {
   calentamiento: { nombre: 'Calentamiento', icono: 'ti-flame', parte: 'calentamiento', minPorEj: 7, huecos: [
     H('resistencia', ['fifa 11', 'calentamiento'], (m) => ({ tiempo_min: m, prescripcion_intensidad: 'Progresivo · FIFA 11+ (carrera, movilidad y activación)' }), { soloUno: true, uso: 'calentamiento' }),
-    H('tecnico_tactica', ['rondo'], (m) => ({ tiempo_min: m, series: 2, observaciones: `2 × ${Math.max(2, Math.round(m / 2 - 1))}′ · máximo dos toques` }), { evita: ['presion'], uso: 'rondo' }),
+    H('tecnico_tactica', ['rondo'], (m) => ({ tiempo_min: m, series: 2, observaciones: `2 × ${Math.max(2, Math.round(m / 2 - 1))}′ · máximo dos toques` }), { evita: ['presion'], uso: ['rondo', 'calentamiento'] }),
     H('fuerza', ['activacion', 'abduccion', 'gluteo', 'banda'], () => ({ series: 2, repeticiones: 12, prescripcion_intensidad: 'Activación, sin fatiga' }), { evita: ['nordico', 'copenhague'], uso: 'activacion' })
   ] },
   fuerza_inferior: { nombre: 'Fuerza · tren inferior', icono: 'ti-barbell', parte: 'principal', minPorEj: 6, grupo: 'fuerza', huecos: [

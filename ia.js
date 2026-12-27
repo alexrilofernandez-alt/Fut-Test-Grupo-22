@@ -406,7 +406,8 @@ function resumenAutomatico(j) {
   const { fuertes, debiles } = fuertesYDebiles(j.dni);
   const lista = (xs) => xs.slice(0, 3).map((x) => x.test).join(', ').replace(/, ([^,]*)$/, ' y $1');
   const partes = [];
-  partes.push(fuertes.length ? `${nombre} destaca en ${lista(fuertes)} respecto a su equipo.` : `${nombre} está en la media del equipo en sus test.`);
+  partes.push(fuertes.length ? `${nombre} destaca en ${lista(fuertes)}${fuertes.every((f) => f.contra === 'edad') ? ' para su edad' : ' respecto a su equipo'}.` : `${nombre} está en la media en sus test.`);
+  if (typeof fiabilidadJugador === 'function' && fiabilidadJugador(j).nivel === 'baja') partes.push('Aún hay pocas tomas, así que es orientativo.');
   if (debiles.length) partes.push(`Lo que más le falta es ${lista(debiles)}: ahí está su margen de mejora.`);
   const mejoras = [];
   for (const n of nombresConDatos()) {

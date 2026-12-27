@@ -266,7 +266,10 @@ function tarjetaSemaforo() {
 // Mapa de calor: jugadores (filas) × test (columnas), en color
 function tarjetaMapaCalor() {
   const t = crear('div', 'tarjeta tabla-contenedor mapa-calor-tarjeta');
-  const modo = estado.test.modoMapa ?? 'equipo';
+  // Con pocos jugadores por test, la media del equipo engaña: por defecto se compara con su edad
+  const testsConDatos = nombresDeTest().filter((n) => nombresConDatos().includes(n));
+  const equipoPequeno = testsConDatos.length && testsConDatos.filter((n) => equipoCorto(n)).length > testsConDatos.length / 2;
+  const modo = estado.test.modoMapa ?? (equipoPequeno ? 'referencia' : 'equipo');
   const cab = crear('div', 'cabecera-grafica');
   const h = tituloInfo(cab, 'Mapa de test', modo === 'equipo'
     ? 'Cada casilla es la última marca del jugador, en color según el resto del equipo: azul intenso = de lo mejor del equipo, rojo = de lo peor. Pulsa un nombre para ver su ficha o un test para ver su pantalla.'
@@ -284,6 +287,7 @@ function tarjetaMapaCalor() {
   }
   cab.appendChild(seg);
   t.appendChild(cab);
+  if (equipoPequeno) t.appendChild(crear('p', 'aviso-fiabilidad media', `Pocos datos: la mayoría de los test los tienen menos de ${MIN_EQUIPO} jugadores, así que por defecto se compara con su edad. Orientativo.`));
 
   const tests = nombresDeTest().filter((n) => nombresConDatos().includes(n));
   if (!tests.length) {

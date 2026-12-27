@@ -135,6 +135,11 @@ jugador en cada sesión.
   lesión en 12 meses) y rangos posibles de cada test, todo con su fuente (`FUENTES`). Un valor fuera
   del rango posible se marca como raro: se avisa al apuntarlo y no se usa en los análisis.
   El riesgo son factores modificables, no una predicción.
+- **Fiabilidad con pocos datos (27/12/2026, `test.js`)**: `MIN_EQUIPO = 8` y `MIN_TOMAS = 3`. Si un test lo tienen menos de 8
+  jugadores, la media del equipo no sirve y fuertes/débiles y recomendaciones comparan con la referencia de su edad
+  (`comparacionJugador()`: `contra` = 'edad' o 'equipo'); el mapa de test sale por defecto en «Su edad» y lo avisa. En la
+  ficha, `avisoFiabilidad()` («Pocos datos · orientativo · N de M test con menos de 3 tomas») y, si solo algunos test tienen
+  pocas tomas, la etiqueta «pocos datos» en esos (`chipPocosDatos()`). El resumen automático y el PDF «Para él» lo tienen en cuenta.
 - `test.js`: batería de serie, apuntar resultados, pantalla de cada test, gráficas y ficha del
   jugador. La batería se añade sola al catálogo `test` si falta algún test.
 - `lesiones.js`: pestaña Lesiones del cuerpo técnico (lesionados ahora, registrar lesión
@@ -355,7 +360,8 @@ jugador en cada sesión.
   elige por uso cuando el ejercicio lo tiene (`usosDe()`); si no (ejercicio nuevo sin uso), por las palabras como antes.
   Los ejercicios creados llevan su uso en las etiquetas (`uso:<código>`, oculta como `dibujo:`): lo pone el motor de
   «Crear ejercicio» (`usoDeCasillas()`, `USO_DE_FORMATO`) y se cambia con la casilla «Sirve para». Si se añade un
-  ejercicio de serie nuevo, hay que añadirlo también a `USOS_DE_SERIE`.
+  ejercicio de serie nuevo, hay que añadirlo también a `USOS_DE_SERIE`. Técnica y táctica también (los 146 de serie: rondo, técnica, duelo,
+  finalización, posicional, táctica, transiciones, juego reducido, partido, balón parado, porteros, calentamiento y juego).
   Límite de IA subido a 200 usos al día por navegador (el de verdad lo pone Google). Justificación científica de todo:
   `docs/justificacion-cientifica.pdf`.
 
