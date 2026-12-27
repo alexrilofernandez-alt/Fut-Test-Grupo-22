@@ -109,6 +109,7 @@ const CONTENIDOS = {
 // Estructura que sale puesta para cada objetivo (el entrenador la cambia)
 const ESTRUCTURA_DEFECTO = {
   fuerza: [['calentamiento', 15], ['fuerza_inferior', 30], ['posicional', 20], ['partido', 20], ['vuelta_calma', 5]],
+  fuerza_superior: [['calentamiento', 15], ['fuerza_superior', 25], ['posicional', 20], ['partido', 20], ['vuelta_calma', 5]],
   velocidad: [['calentamiento', 15], ['aceleracion', 12], ['velocidad_maxima', 14], ['finalizacion', 15], ['juego_reducido', 15], ['preventivo', 8], ['vuelta_calma', 6]],
   cambio_direccion: [['calentamiento', 15], ['cambio_direccion', 18], ['fuerza_inferior', 18], ['juego_reducido', 20], ['partido', 14], ['vuelta_calma', 5]],
   salto: [['calentamiento', 15], ['saltos', 20], ['fuerza_inferior', 18], ['juego_reducido', 20], ['partido', 12], ['vuelta_calma', 5]],
