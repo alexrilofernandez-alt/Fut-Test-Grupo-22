@@ -425,6 +425,22 @@ def proponer_sesion_con_estructura(pg):
     assert any(t['bloque'] == 'partido' for t in tareas) and any(t['bloque'] == 'posicional' for t in tareas)
     assert pg.evaluate("pr.prop.duracion") == 90
 
+@prueba
+def semana_con_texto_y_minimos(pg):
+    abrir(pg)
+    pg.click('#pestanas [data-pestana="sesion"]'); pg.wait_for_timeout(400)
+    pg.click('#ir-programar'); pg.wait_for_timeout(400)
+    pg.click('#boton-proponer-semana'); pg.wait_for_timeout(500)
+    pg.evaluate("{ let d = sumarDias(new Date(), 40); while (d.getDay() !== 1) d = sumarDias(d, 1); sem.inicio = fechaISO(d); } sem.dias = new Set([0, 2, 4]); sem.partidoDia = 6; pintarSemanaPropuesta()")
+    pg.fill('#semana-texto', 'lunes fuerza tren superior, miércoles táctica y saltos'); pg.dispatch_event('#semana-texto', 'change'); pg.wait_for_timeout(300)
+    assert pg.evaluate("sem.focos.get(0)") == 'fuerza_superior' and pg.evaluate("sem.focos.get(2)") == 'tecnico_tactica+salto', 'Entiende la descripción de la semana'
+    pg.click('#semana-proponer'); pg.wait_for_selector('.semana-dia', timeout=6000)
+    plan = pg.evaluate("sem.plan.filter(d => d.prop).map(d => ({ foco: d.foco, md: d.ctx.diasAlPartido, bloques: d.prop.porBloques.map(b => b.contenido), min: d.prop.duracion }))")
+    assert plan[0]['foco'] == 'fuerza_superior' and 'fuerza_superior' in plan[0]['bloques']
+    assert plan[2]['foco'] == 'velocidad', 'El viernes (2 días antes del partido) le toca velocidad: ' + plan[2]['foco']
+    for d in plan:
+        assert 'fuerza_inferior' in d['bloques'] or 'preventivo' in d['bloques'], 'Cada día de trabajo lleva fuerza o preventivo (nórdico y Copenhague)'
+
 def main():
     preparar_pagina()
     srv = servir()

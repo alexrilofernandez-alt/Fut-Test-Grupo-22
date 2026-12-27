@@ -345,6 +345,18 @@ jugador en cada sesión.
   Límite de IA subido a 200 usos al día por navegador (el de verdad lo pone Google). Justificación científica de todo:
   `docs/justificacion-cientifica.pdf`.
 
+- **Proponer la semana con focos (27/12/2026, `propuesta.js` sección 5)**: además de días y partido, «Enfoque de la semana»
+  (Equilibrada / Más físico / Más táctico), «Qué toca cada día» (`FOCOS_DIA`: un selector por día; Automático o fuerza,
+  fuerza tren superior, fuerza + velocidad, velocidad, cambio de dirección, saltos, resistencia, táctica, táctica + saltos,
+  recuperación, activación) y una pequeña descripción que el motor entiende (`focosDeTexto()`: «lunes fuerza tren inferior,
+  miércoles velocidad», «día 1 fuerza…»). Cada día se hace con `sesionPorBloques()` (`propuestaDelDia()`): los días
+  automáticos se reparten con `REPARTO_SEMANA` según cuántos días de trabajo hay (2-6), quitando lo que ya eligió el
+  entrenador, con la velocidad el día más cercano al partido y nunca fuerza ni resistencia dos días antes; el día después del
+  partido es recuperación y el día antes activación (arreglado: el martes tras el domingo ya no es recuperación).
+  `completarEstructura()` = mínimos: todo día de trabajo sin fuerza de piernas lleva fuerza preventiva (nórdico y
+  Copenhague). En cada día: cambiar el foco, «Otra para este día», «Mejorar con IA» (`revisarConIA()`), «Abrir en el editor»
+  y «Quitar».
+
 - **Instalable y sin internet (22/12/2026)**: `manifest.webmanifest` + iconos en `iconos/` (hechos desde `logo.svg`) y
   `sw.js` (service worker, solo en https: copia de la app —red primero—, librerías de CDN y lecturas de Supabase para
   ver lo último sin red; esto último se borra al cerrar sesión). Si se añade un archivo .js a la página, añadirlo

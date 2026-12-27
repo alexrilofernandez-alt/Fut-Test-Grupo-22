@@ -3259,3 +3259,6 @@ body.con-guia { overflow: hidden; }
 .estructura-suma { margin-left: auto; font-weight: 700; }
 .estructura-suma.mal { color: #fbbf24; }
 @media (max-width: 560px) { .estructura-fila { grid-template-columns: auto 1fr 3.6rem auto auto; } .estructura-fila .icono-redondo.pequeno:not(:last-child) { display: none; } }
+.semana-focos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .5rem; }
+.semana-foco { display: grid; gap: .2rem; font-size: .85rem; }
+.semana-objetivo-select { font-weight: 700; max-width: 16rem; }
