@@ -321,3 +321,114 @@ const USOS_POR_TIPO = {
 };
 // Etiquetas que no se enseñan (las usa la app): «dibujo:…» y «uso:…»
 const etiquetaInterna = (x) => /^(dibujo|uso):/.test(String(x));
+
+// =====================================================================
+// MATERIAL DEL CLUB (27/12/2026)
+// El entrenador marca qué material tiene (Sesiones → Programar → «Crear con el motor» → «Material del club»)
+// y el motor solo propone ejercicios que se puedan hacer con eso. Se guarda en este navegador, por equipo
+// (localStorage «futtest-material:<equipo>»). Sin marcar nada = se supone que hay de todo.
+// El material de cada ejercicio sale de su texto («Barra, discos y rack», «Polea o banda»…):
+// «y» / «,» = hace falta todo; «o» = vale cualquiera; lo que va entre paréntesis es opcional.
+// Lo básico (conos, balones, porterías, petos, pared, banco, esterilla…) se da por hecho.
+// =====================================================================
+const MATERIALES = [
+  ['barra', 'Barra y discos', ['barra', 'discos', 'rack'], 'Gimnasio'],
+  ['mancuernas', 'Mancuernas', ['mancuerna'], 'Gimnasio'],
+  ['kettlebell', 'Kettlebell', ['kettlebell'], 'Gimnasio'],
+  ['maquinas', 'Máquinas (prensa, extensión, femoral)', ['maquina', 'prensa'], 'Gimnasio'],
+  ['polea', 'Polea', ['polea'], 'Gimnasio'],
+  ['dominadas', 'Barra de dominadas o espaldera', ['dominadas', 'espaldera', 'barra baja'], 'Gimnasio'],
+  ['trx', 'TRX', ['trx'], 'Gimnasio'],
+  ['bandas', 'Gomas y bandas elásticas', ['banda', 'goma', 'mini banda'], 'Pequeño material'],
+  ['fitball', 'Fitball', ['fitball'], 'Pequeño material'],
+  ['medicinal', 'Balón medicinal', ['medicinal'], 'Pequeño material'],
+  ['rueda', 'Rueda abdominal', ['rueda abdominal'], 'Pequeño material'],
+  ['deslizadores', 'Deslizadores', ['deslizador'], 'Pequeño material'],
+  ['comba', 'Combas', ['comba'], 'Pequeño material'],
+  ['chaleco', 'Chaleco lastrado', ['chaleco'], 'Pequeño material'],
+  ['cajon', 'Cajón pliométrico', ['cajon'], 'Campo'],
+  ['vallas', 'Vallas', ['valla'], 'Campo'],
+  ['picas', 'Picas', ['pica'], 'Campo'],
+  ['aros', 'Aros', ['aro'], 'Campo'],
+  ['escalera', 'Escalera de coordinación', ['escalera'], 'Campo'],
+  ['trineo', 'Trineo', ['trineo'], 'Campo'],
+  ['cuesta', 'Cuesta', ['cuesta'], 'Campo'],
+  ['miniporterias', 'Miniporterías', ['miniporteria', 'porterias pequenas'], 'Campo'],
+  ['maniquies', 'Maniquíes', ['maniqui'], 'Campo']
+];
+const claveMaterial = () => 'futtest-material:' + (estado.equipoActual ?? '');
+function materialDelClub() {
+  try { const v = JSON.parse(localStorage.getItem(claveMaterial()) ?? 'null'); return Array.isArray(v) ? new Set(v) : null; } catch { return null; }
+}
+function guardarMaterialDelClub(lista) {
+  try { if (lista) localStorage.setItem(claveMaterial(), JSON.stringify([...lista])); else localStorage.removeItem(claveMaterial()); } catch { /* sin almacenamiento */ }
+}
+// Qué piezas pide un texto de material: lista de grupos; en cada grupo vale cualquiera
+function materialNecesario(texto) {
+  const t = normalizar(String(texto ?? '')).replace(/\([^)]*\)/g, ' ');
+  return t.split(/,|\by\b|·|\+/).map((parte) => parte.split(/\bo\b/).map((alt) => {
+    const a = alt.trim();
+    if (!a) return null;
+    // Gana la palabra más larga que coincida («barra baja» es de dominadas, no barra de pesas)
+    let mejor = null, largo = 0;
+    for (const [id, , palabras] of MATERIALES) for (const p of palabras) if (p.length > largo && contienePalabra(a, p)) { mejor = id; largo = p.length; }
+    return mejor ?? 'basico';
+  }).filter(Boolean)).filter((g) => g.length);
+}
+// ¿Se puede hacer este ejercicio con el material del club?
+function materialDisponible(tipo, nombre) {
+  const club = materialDelClub();
+  if (!club) return true;
+  const texto = estado.infoTarea?.get(tipo + '|' + nombre)?.material;
+  if (!texto) return true;
+  return materialNecesario(texto).every((g) => g.some((x) => x === 'basico' || club.has(x)));
+}
+
+// Ventana «Material del club»
+function abrirMaterialDelClub() {
+  let d = $('dialogo-material');
+  if (!d) {
+    d = crear('dialog', 'dialogo');
+    d.id = 'dialogo-material';
+    document.body.appendChild(d);
+  }
+  const club = materialDelClub() ?? new Set(MATERIALES.map(([id]) => id));
+  d.innerHTML = '';
+  const h = crear('h2'); h.append(icono('ti-box'), document.createTextNode(' Material del club'));
+  d.append(h, crear('p', 'suave', 'Marca lo que tenéis. El motor solo propondrá ejercicios que se puedan hacer con esto (conos, balones, porterías y petos se dan por hechos).'));
+  for (const grupo of ['Gimnasio', 'Pequeño material', 'Campo']) {
+    d.appendChild(crear('h3', 'subtitulo-editor', grupo));
+    const caja = crear('div', 'propuesta-chips material-chips');
+    for (const [id, nombre, , g] of MATERIALES) {
+      if (g !== grupo) continue;
+      const b = crear('button', 'chip-boton' + (club.has(id) ? ' activo' : ''), nombre);
+      b.type = 'button'; b.dataset.material = id; b.setAttribute('aria-pressed', String(club.has(id)));
+      b.addEventListener('click', () => {
+        if (club.has(id)) club.delete(id); else club.add(id);
+        b.classList.toggle('activo', club.has(id)); b.setAttribute('aria-pressed', String(club.has(id)));
+      });
+      caja.appendChild(b);
+    }
+    d.appendChild(caja);
+  }
+  const acc = crear('div', 'acciones-dialogo');
+  const todo = crear('button', 'boton secundario', 'Tenemos de todo'); todo.type = 'button';
+  todo.addEventListener('click', () => { guardarMaterialDelClub(null); d.close(); pintarResumenMaterial(); avisoFlotante('El motor usará cualquier material'); });
+  const ok = crear('button', 'boton', 'Guardar'); ok.type = 'button'; ok.id = 'material-guardar';
+  ok.addEventListener('click', () => {
+    guardarMaterialDelClub(club.size === MATERIALES.length ? null : club);
+    d.close(); pintarResumenMaterial();
+    avisoFlotante('Material guardado: el motor lo tendrá en cuenta');
+  });
+  acc.append(todo, ok);
+  d.appendChild(acc);
+  d.showModal();
+}
+function pintarResumenMaterial() {
+  const r = $('resumen-material');
+  if (!r) return;
+  const club = materialDelClub();
+  r.textContent = club ? `${club.size} de ${MATERIALES.length} tipos de material` : 'de todo';
+}
+$('boton-material')?.addEventListener('click', abrirMaterialDelClub);
+$('ir-programar')?.addEventListener('click', () => setTimeout(pintarResumenMaterial, 0));

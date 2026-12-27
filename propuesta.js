@@ -354,6 +354,7 @@ function elegirEjercicios(ctx, prop, tipo, n, { quiere = [], evita = [], necesar
     if (soloQuiere && porUso === false) return false;
     if (soloQuiere && porUso === null && q.length && !q.some((p) => contienePalabra(txt, p))) return false;
     if (orientacion) { const o = estado.infoTarea?.get(tipo + '|' + nombre)?.orientacion; if (o && o !== orientacion && o !== 'mixta') return false; }
+    if (typeof materialDisponible === 'function' && !materialDisponible(tipo, nombre)) return false;   // material del club
     return true;
   });
   const puntua = (nombre) => {
@@ -1021,7 +1022,7 @@ const minusculaInicial = (txt) => /^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]/.test(txt
 function usarPropuesta() {
   const ed = estado.editor;
   const p = pr.prop;
-  ed.tareas = p.tareas.map(({ _para, _porque, _textoIA, _ia, ...t }) => t);
+  ed.tareas = tareasLimpias(p);
   const form = $('form-sesion');
   if (!form.elements.objetivo.value.trim()) form.elements.objetivo.value = p.nombreObjetivo;
   form.elements.duracion_min.value = p.duracion;
@@ -1256,6 +1257,11 @@ function pintarSemanaPropuesta() {
   });
   opciones.appendChild(partido);
   opciones.appendChild(crear('p', 'suave propuesta-nota', 'Si el partido ya está en el calendario, se usa ese. Si no, se cuenta con este día (no se guarda).'));
+  if (typeof selectorCiclo === 'function' && sem.inicio) {
+    opciones.appendChild(crear('h3', 'subtitulo-editor', 'Semana del ciclo'));
+    opciones.appendChild(crear('p', 'suave propuesta-nota', 'La carga sube 3 semanas (introducción → desarrollo → carga máxima) y baja la 4.ª (descarga). Si el equipo va cargado, el motor descarga antes.'));
+    opciones.appendChild(selectorCiclo(sem.inicio, () => { sem.plan = null; }));
+  }
   opciones.appendChild(crear('h3', 'subtitulo-editor', 'Enfoque de la semana'));
   const enf = crear('div', 'propuesta-chips'); enf.id = 'semana-enfoque';
   for (const [v, t] of ENFOQUES_SEMANA) {
@@ -1463,12 +1469,13 @@ function propuestaDelDia(d, usadosSemana) {
   const bloques = completarEstructura(estructuraDeFoco(d.foco, sem.duracion), d.foco, sem.enfoque, sem.duracion, d.ctx.diasAlPartido);
   const excluir = [...usadosSemana];
   const prop = sesionPorBloques(d.ctx, bloques, { objetivo: d.foco.split('+')[0], duracion: sem.duracion, semilla: sem.semillas[d.fecha] ?? 0,
-    peticion: sem.texto, excluir, fase: 'desarrollo' });
+    peticion: sem.texto, excluir });   // fase: la del ciclo de esa semana (faseDelCiclo)
   prop.nombreObjetivo = nombreFoco(d.foco) || prop.nombreObjetivo;
   return prop;
 }
 
-const tareasLimpias = (p) => p.tareas.map(({ _para, _porque, _textoIA, _ia, ...t }) => t);
+// Sin los datos internos del motor (todo lo que empieza por «_»: _para, _porque, _bloque…)
+function tareasLimpias(p) { return p.tareas.map((t) => Object.fromEntries(Object.entries(t).filter(([k]) => !k.startsWith('_')))); }
 
 // Abre un día de la semana en el editor normal con sus ejercicios (se guarda con «Guardar»)
 function abrirDiaEnEditor(d) {

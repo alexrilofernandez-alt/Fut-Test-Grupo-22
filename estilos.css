@@ -3317,3 +3317,9 @@ body.con-guia { overflow: hidden; }
 body.ia-apagada .solo-ia { display: none !important; }
 .interruptor-ia { display: flex; gap: .6rem; align-items: center; font-size: .82rem; cursor: pointer; padding-top: .6rem; border-top: 1px solid var(--marino-3); }
 .interruptor-ia input { width: 2.4rem; height: 1.3rem; accent-color: var(--azul); flex-shrink: 0; }
+
+/* Material del club y ciclo (27/12/2026) */
+.material-club { justify-self: start; font-size: .85rem; }
+.material-chips .chip-boton { font-size: .8rem; }
+#dialogo-material { max-width: 640px; }
+.selector-ciclo .chip-boton { text-transform: none; }

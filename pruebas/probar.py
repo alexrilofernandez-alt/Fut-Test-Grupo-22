@@ -518,6 +518,26 @@ def ia_apagada_no_llama_a_gemini(pg):
     assert pg.is_visible('#pregunta-datos')
 
 @prueba
+def sesiones_excelentes_material_ciclo_y_automatica(pg):
+    abrir(pg)
+    # Material: el texto del ejercicio se entiende («o» = cualquiera, «y» = todo, paréntesis = opcional)
+    assert pg.evaluate("materialNecesario('Barra, discos y rack')") == [['barra'], ['barra'], ['barra']]
+    assert pg.evaluate("materialNecesario('TRX o barra baja')") == [['trx', 'dominadas']]
+    assert pg.evaluate("materialNecesario('Conos (o fotocélulas)')") == [['basico']]
+    # Sin barra en el club, la sentadilla con barra no se propone
+    pg.evaluate("estado.infoTarea.set('fuerza|Sentadilla', { ...(estado.infoTarea.get('fuerza|Sentadilla') ?? {}), material: 'Barra, discos y rack' }); guardarMaterialDelClub(new Set(['bandas']))")
+    assert pg.evaluate("materialDisponible('fuerza', 'Sentadilla')") is False
+    pg.evaluate("guardarMaterialDelClub(null)")
+    assert pg.evaluate("materialDisponible('fuerza', 'Sentadilla')") is True
+    # Ciclo de 4 semanas: cada semana su fase, y se puede cambiar
+    f = pg.evaluate("(() => { const hoy = fechaISO(new Date()); ponerSemanaDelCiclo(hoy, 2); return [semanaDelCiclo(hoy), semanaDelCiclo(fechaISO(sumarDias(new Date(), 7))), faseDelCiclo({ disponibles: [], wellnessMal: [] }, hoy).fase]; })()")
+    assert f == [2, 3, 'maxima'], f
+    assert pg.evaluate("faseDelCiclo({ disponibles: [1], wellnessMal: [], acwrMedio: 1.4 }, fechaISO(new Date())).fase") == 'descarga', 'Carga alta → descarga'
+    # La estructura automática usa los bloques (y lleva el aviso del ciclo)
+    p = pg.evaluate("(async () => { const ctx = await contextoPropuesta(fechaISO(sumarDias(new Date(), 10)), null); pr.conEstructura = false; const p = proponerSegunOpciones(ctx, { objetivo: 'fuerza', duracion: 90, semilla: 0, peticion: '' }); return { bloques: (p.porBloques ?? []).map(b => b.contenido), ciclo: !!p.ciclo, fase: p.fase }; })()")
+    assert 'fuerza_inferior' in p['bloques'] and p['ciclo'] and p['fase'] in ('adaptacion', 'desarrollo', 'maxima', 'descarga'), p
+
+@prueba
 def motor_de_sesiones_sin_fallos_de_palabras(pg):
     abrir(pg)
     # Las palabras tienen que empezar palabra: «tibial» no está en «isquiotibiales»
