@@ -301,7 +301,7 @@ jugador en cada sesión.
     día). «Programar» / «Otro día» (`programarTests()`: los añade a la sesión de ese día o crea «Test: …»). «¿Por qué esos
     días?» = explicación de la IA (o automática).
   - **Por posición** (Test → Equipo): media del último resultado por posición y del equipo; la mejor, en azul.
-  - **Readaptación por fases** (Lesiones → tarjeta del lesionado → «Crear con IA», `#dialogo-readap-ia`): la app arma 4 fases
+  - **Readaptación por fases** (ahora la abre `readaptacion-motor.js`; Lesiones → «Readaptación por fases», `#dialogo-readap-ia`): la app arma 4 fases
     (`FASES_READAP`: proteger/activar → fuerza progresiva → fuerza alta y carrera → vuelta al equipo) con ejercicios del
     catálogo de readaptación de esa zona (`zonasDeEjercicio()`), con criterio para pasar de fase, y marca la que toca por
     los días de baja y el tipo (`DIAS_FASE`). La IA la ajusta a la lesión (solo ejercicios del catálogo; zona, tipo,
@@ -368,6 +368,15 @@ jugador en cada sesión.
   semana sigue teniendo fuerza. Día de test = calentamiento + test + técnica corta + calma. Todo se ve semana a semana y cada
   día se cambia (foco, «Otra», «Mejorar con IA», «Abrir en el editor», «Quitar»); «Guardar la pretemporada» crea partidos,
   sesiones, sus `incluye_*` y sus `incluye_test`. La pretemporada de serie antigua (`pretemporada.js`) sigue oculta.
+
+- **`readaptacion-motor.js` (27/12/2026): readaptación motor → IA → editar** (Lesiones → tarjeta del lesionado →
+  «Readaptación por fases»; sustituye a `abrirReadaptacionIA()` de ia.js, misma ventana `#dialogo-readap-ia`). Dos caminos:
+  **con el motor** (casillas: zona, lado, tipo, gravedad —leve ×0,7, moderada ×1, grave ×1,6 sobre `DIAS_FASE`—, días de
+  baja, días por semana y una pequeña descripción; `planReadaptacionMotor()` usa `planReadaptacionApp()`, completa cada
+  fase hasta 3 ejercicios de la zona o generales y pone la dosis de cada fase `DOSIS_FASE`) o **a mano** (4 fases vacías con
+  su criterio). Después todo se cambia: explicación, objetivo y criterio de cada fase, series y repeticiones, quitar y
+  «+ Añadir ejercicio» (los de la zona con ★) y qué fase toca; «Mejorar con IA» manda el borrador (acción `readaptacion`,
+  sin nombre; solo ejercicios del catálogo, series ≤ 6) y se puede volver a cambiar. «Mandar esta fase» = `mandarFase()`.
 
 - **Instalable y sin internet (22/12/2026)**: `manifest.webmanifest` + iconos en `iconos/` (hechos desde `logo.svg`) y
   `sw.js` (service worker, solo en https: copia de la app —red primero—, librerías de CDN y lecturas de Supabase para

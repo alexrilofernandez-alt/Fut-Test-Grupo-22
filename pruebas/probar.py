@@ -298,11 +298,25 @@ def planificador_de_test(pg):
 def readaptacion_por_fases(pg):
     abrir(pg)
     pg.click('#pestanas [data-pestana="lesiones"]'); pg.wait_for_timeout(1200)
-    if pg.locator('.acciones-lesion button:has-text("Crear con IA")').count() == 0:
-        assert False, "Debe haber un lesionado con el botón «Crear con IA»"
-    pg.locator('.acciones-lesion button:has-text("Crear con IA")').first.click(); pg.wait_for_selector('.readap-fase', timeout=6000)
+    boton = pg.locator('.acciones-lesion button:has-text("Readaptación por fases")')
+    assert boton.count() > 0, "Debe haber un lesionado con el botón «Readaptación por fases»"
+    boton.first.click(); pg.wait_for_selector('#readap-ia-contenido .camino-sesiones', timeout=6000)
+    pg.click('#readap-ia-contenido .camino-sesiones >> nth=0')   # con el motor
+    pg.select_option('#readap-ia-contenido .campo-crear:has-text("Gravedad") select', 'grave')
+    pg.click('#readap-motor'); pg.wait_for_selector('.readap-fase', timeout=6000)
     assert pg.locator('.readap-fase').count() == 4, 'La readaptación debe tener 4 fases'
     assert 'fisioterapeuta' in pg.inner_text('#readap-ia-contenido'), 'Debe avisar de que la revise el fisio o el médico'
+    assert pg.evaluate("R.plan.fase_actual") == 2, 'Grave (×1,6) con 9 días de baja: fase 2, no 3: ' + str(pg.evaluate("R.plan.fase_actual"))
+    # Cambiarlo a mano: series de un ejercicio y añadir otro
+    antes = pg.evaluate("R.plan.fases[0].ejercicios.length")
+    pg.select_option('.readap-fase >> nth=0 >> .readap-anadir', index=1); pg.wait_for_timeout(200)
+    assert pg.evaluate("R.plan.fases[0].ejercicios.length") == antes + 1, 'Se puede añadir un ejercicio'
+    # Mejorar con IA: solo se quedan ejercicios del catálogo
+    nombre = pg.evaluate("R.catalogo[0].nombre_tarea")
+    pg.evaluate("window.RESPUESTA_IA = { fases: [{ fase: 'Fase 1', ejercicios: [{ nombre: %r, series: 9, repeticiones: 10 }, { nombre: 'Inventado', series: 3 }] }, { fase: 'Fase 2', ejercicios: [{ nombre: %r }] }], fase_actual: 1, explicacion: 'Ajustada por la IA' }" % (nombre, nombre))
+    pg.click('#readap-ia-mejorar'); pg.wait_for_timeout(600)
+    assert pg.evaluate("R.plan.origen") == 'ia' and pg.evaluate("R.plan.fases[0].ejercicios.every(e => e.nombre !== 'Inventado')")
+    assert pg.evaluate("R.plan.fases[0].ejercicios[0].series") <= 6, 'Las series se limitan'
 
 @prueba
 def resumen_del_jugador(pg):
