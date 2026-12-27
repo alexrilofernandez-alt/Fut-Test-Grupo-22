@@ -349,6 +349,13 @@ jugador en cada sesión.
   tareas (la segunda solo si encaja). Juego reducido sin 1 vs 1; el bloque de táctica no coge partidos. Recuperación y
   activación, máx. 60′ (`SESION_CORTA`). La fecha entra en la semilla: dos días con el mismo objetivo no repiten
   ejercicios. Para revisar muchas sesiones de golpe: `estructuraPara()` + `sesionPorBloques()` en la consola.
+  **Motor por usos (27/12/2026, `usos-ejercicio.js`)**: cada ejercicio físico de serie (173) tiene escrito para qué sirve
+  (`USOS_DE_SERIE`: bilateral, unilateral, isquios, aductores, gemelo, core, empuje, tracción, vertical, reactivo,
+  aceleración, vmax, cd_cerrado, intermitente…) y cada hueco de `CONTENIDOS` pide un `uso`. `elegirEjercicios(…, { uso })`
+  elige por uso cuando el ejercicio lo tiene (`usosDe()`); si no (ejercicio nuevo sin uso), por las palabras como antes.
+  Los ejercicios creados llevan su uso en las etiquetas (`uso:<código>`, oculta como `dibujo:`): lo pone el motor de
+  «Crear ejercicio» (`usoDeCasillas()`, `USO_DE_FORMATO`) y se cambia con la casilla «Sirve para». Si se añade un
+  ejercicio de serie nuevo, hay que añadirlo también a `USOS_DE_SERIE`.
   Límite de IA subido a 200 usos al día por navegador (el de verdad lo pone Google). Justificación científica de todo:
   `docs/justificacion-cientifica.pdf`.
 
@@ -389,6 +396,13 @@ jugador en cada sesión.
   su criterio). Después todo se cambia: explicación, objetivo y criterio de cada fase, series y repeticiones, quitar y
   «+ Añadir ejercicio» (los de la zona con ★) y qué fase toca; «Mejorar con IA» manda el borrador (acción `readaptacion`,
   sin nombre; solo ejercicios del catálogo, series ≤ 6) y se puede volver a cambiar. «Mandar esta fase» = `mandarFase()`.
+  **Fases escritas (27/12/2026)**: cada ejercicio de `CATALOGO_READAPTACION` lleva `fases` (1-4, `fasesDeEjercicio()`); el
+  motor ya no adivina la fase por el nombre (solo con ejercicios creados a mano) y rellena con los de la zona de esa fase o
+  de la vecina. 23 ejercicios nuevos (53 en total), sobre todo de las fases 3 y 4: trote, progresión de sprint,
+  aceleraciones y frenadas, cambios de dirección a 45° y a 90-180°, saltos a dos piernas y a una, conducción, pases y
+  golpeo progresivos, flexor de cadera, aducción, slider de isquios, sentadilla española, tibial, plancha lateral,
+  flexiones contra la pared, remo con goma, muñeca, cervical y «Entrenar con el grupo sin contacto». Cargados en la base
+  de datos el 27/12/2026 como de serie (`creado_por` null).
 
 - **App simplificada (27/12/2026)**: lo de cada día a la vista y lo demás plegado (nada se ha quitado):
   - Sesiones → Programar: una sola tarjeta **«Crear con el motor»** (`#crear-motor`) con Sesión (abre el editor del día

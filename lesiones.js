@@ -132,46 +132,71 @@ function elegirZonaLesion(zona, lado) {
 // ---------------------------------------------------------------------
 // 2. CATÁLOGO DE READAPTACIÓN DE SERIE
 // zonas: en qué lesiones se propone (vacío = sirve para cualquiera)
+// fases: en qué fase de la readaptación va (1 proteger · 2 fuerza · 3 fuerza alta y carrera · 4 vuelta al equipo)
 // ---------------------------------------------------------------------
 const CATALOGO_READAPTACION = [
   // Isquiotibiales
-  { nombre: 'Puente de isquios a una pierna', zonas: ['Isquiotibiales', 'Glúteo'], material: 'Banco o cajón', explicacion: 'Tumbado boca arriba, talón sobre el banco: subir la cadera con una pierna y bajar despacio.' },
-  { nombre: 'Curl nórdico (asistido)', zonas: ['Isquiotibiales'], material: 'Compañero o anclaje, goma', explicacion: 'De rodillas con los tobillos sujetos, dejarse caer hacia delante frenando con los isquios. Fase final de la readaptación.' },
-  { nombre: 'Peso muerto rumano a una pierna', zonas: ['Isquiotibiales', 'Glúteo', 'Lumbar'], material: 'Mancuerna o kettlebell', explicacion: 'Inclinar el tronco con la espalda recta mientras la otra pierna se va atrás; volver apretando glúteo.' },
-  { nombre: 'Isométrico de isquios en camilla', zonas: ['Isquiotibiales'], material: 'Camilla o banco', explicacion: 'Empujar el talón contra la camilla sin dolor, 30-45 s. Primeros días tras la lesión.' },
-  { nombre: 'Carrera progresiva en línea recta', zonas: ['Isquiotibiales', 'Cuádriceps', 'Gemelo'], material: 'Conos', explicacion: 'Rectas de 40-60 m subiendo del 60 % al 90 % de velocidad según tolerancia.' },
+  { nombre: 'Puente de isquios a una pierna', fases: [2], zonas: ['Isquiotibiales', 'Glúteo'], material: 'Banco o cajón', explicacion: 'Tumbado boca arriba, talón sobre el banco: subir la cadera con una pierna y bajar despacio.' },
+  { nombre: 'Curl nórdico (asistido)', fases: [4], zonas: ['Isquiotibiales'], material: 'Compañero o anclaje, goma', explicacion: 'De rodillas con los tobillos sujetos, dejarse caer hacia delante frenando con los isquios. Fase final de la readaptación.' },
+  { nombre: 'Peso muerto rumano a una pierna', fases: [3], zonas: ['Isquiotibiales', 'Glúteo', 'Lumbar'], material: 'Mancuerna o kettlebell', explicacion: 'Inclinar el tronco con la espalda recta mientras la otra pierna se va atrás; volver apretando glúteo.' },
+  { nombre: 'Isométrico de isquios en camilla', fases: [1], zonas: ['Isquiotibiales'], material: 'Camilla o banco', explicacion: 'Empujar el talón contra la camilla sin dolor, 30-45 s. Primeros días tras la lesión.' },
+  { nombre: 'Carrera progresiva en línea recta', fases: [3], zonas: ['Isquiotibiales', 'Cuádriceps', 'Gemelo'], material: 'Conos', explicacion: 'Rectas de 40-60 m subiendo del 60 % al 90 % de velocidad según tolerancia.' },
   // Cuádriceps y rodilla
-  { nombre: 'Isométrico de cuádriceps en pared', zonas: ['Cuádriceps', 'Rodilla'], material: 'Pared', explicacion: 'Sentadilla apoyado en la pared a 60-90°, mantener 30-45 s.' },
-  { nombre: 'Extensión de rodilla excéntrica', zonas: ['Cuádriceps', 'Rodilla'], material: 'Máquina o lastre de tobillo', explicacion: 'Subir con las dos piernas y bajar en 4 s con la pierna lesionada.' },
-  { nombre: 'Sentadilla búlgara', zonas: ['Cuádriceps', 'Glúteo', 'Rodilla'], material: 'Banco, mancuernas', explicacion: 'Pie de atrás en el banco, bajar la rodilla de atrás hacia el suelo controlando la de delante.' },
-  { nombre: 'Step-down lateral', zonas: ['Rodilla', 'Cuádriceps'], material: 'Cajón bajo', explicacion: 'Desde un cajón, bajar el talón de la otra pierna al suelo sin que la rodilla se meta hacia dentro.' },
-  { nombre: 'Equilibrio monopodal en superficie inestable', zonas: ['Rodilla', 'Tobillo'], material: 'Bosu o cojín', explicacion: 'A una pierna 30 s; añadir pases de balón o ojos cerrados para hacerlo más difícil.' },
+  { nombre: 'Isométrico de cuádriceps en pared', fases: [1], zonas: ['Cuádriceps', 'Rodilla'], material: 'Pared', explicacion: 'Sentadilla apoyado en la pared a 60-90°, mantener 30-45 s.' },
+  { nombre: 'Extensión de rodilla excéntrica', fases: [2], zonas: ['Cuádriceps', 'Rodilla'], material: 'Máquina o lastre de tobillo', explicacion: 'Subir con las dos piernas y bajar en 4 s con la pierna lesionada.' },
+  { nombre: 'Sentadilla búlgara', fases: [3], zonas: ['Cuádriceps', 'Glúteo', 'Rodilla'], material: 'Banco, mancuernas', explicacion: 'Pie de atrás en el banco, bajar la rodilla de atrás hacia el suelo controlando la de delante.' },
+  { nombre: 'Step-down lateral', fases: [2, 3], zonas: ['Rodilla', 'Cuádriceps'], material: 'Cajón bajo', explicacion: 'Desde un cajón, bajar el talón de la otra pierna al suelo sin que la rodilla se meta hacia dentro.' },
+  { nombre: 'Equilibrio monopodal en superficie inestable', fases: [2, 3], zonas: ['Rodilla', 'Tobillo'], material: 'Bosu o cojín', explicacion: 'A una pierna 30 s; añadir pases de balón o ojos cerrados para hacerlo más difícil.' },
   // Aductores e ingle
-  { nombre: 'Copenhagen corto', zonas: ['Ingle', 'Cadera'], material: 'Banco', explicacion: 'Plancha lateral con la rodilla de arriba apoyada en el banco; mantener o subir y bajar la cadera.' },
-  { nombre: 'Isométrico de aductores con balón', zonas: ['Ingle'], material: 'Balón', explicacion: 'Tumbado con las rodillas dobladas, apretar el balón entre las rodillas 5-10 s.' },
-  { nombre: 'Desplazamientos laterales progresivos', zonas: ['Ingle', 'Cadera', 'Tobillo'], material: 'Conos', explicacion: 'Pasos laterales y cambios de dirección suaves, subiendo la intensidad cada día.' },
+  { nombre: 'Copenhagen corto', fases: [2, 3], zonas: ['Ingle', 'Cadera'], material: 'Banco', explicacion: 'Plancha lateral con la rodilla de arriba apoyada en el banco; mantener o subir y bajar la cadera.' },
+  { nombre: 'Isométrico de aductores con balón', fases: [1], zonas: ['Ingle'], material: 'Balón', explicacion: 'Tumbado con las rodillas dobladas, apretar el balón entre las rodillas 5-10 s.' },
+  { nombre: 'Desplazamientos laterales progresivos', fases: [3], zonas: ['Ingle', 'Cadera', 'Tobillo'], material: 'Conos', explicacion: 'Pasos laterales y cambios de dirección suaves, subiendo la intensidad cada día.' },
   // Gemelo y Aquiles
-  { nombre: 'Elevación de talones a una pierna', zonas: ['Gemelo', 'Tendón de Aquiles', 'Tobillo'], material: 'Escalón', explicacion: 'Subir de puntillas con una pierna y bajar despacio por debajo del escalón.' },
-  { nombre: 'Elevación de talones sentado (sóleo)', zonas: ['Gemelo', 'Tendón de Aquiles'], material: 'Banco y peso en las rodillas', explicacion: 'Sentado con la rodilla doblada, subir talones con carga.' },
-  { nombre: 'Isométrico de gemelo', zonas: ['Gemelo', 'Tendón de Aquiles'], material: 'Pared', explicacion: 'De puntillas a media altura, mantener 30-45 s sin dolor.' },
-  { nombre: 'Saltos de comba suaves', zonas: ['Gemelo', 'Tendón de Aquiles', 'Tobillo', 'Pie'], material: 'Comba', explicacion: 'Saltos bajos y rápidos; fase final antes de volver a correr fuerte.' },
+  { nombre: 'Elevación de talones a una pierna', fases: [2, 3], zonas: ['Gemelo', 'Tendón de Aquiles', 'Tobillo'], material: 'Escalón', explicacion: 'Subir de puntillas con una pierna y bajar despacio por debajo del escalón.' },
+  { nombre: 'Elevación de talones sentado (sóleo)', fases: [2], zonas: ['Gemelo', 'Tendón de Aquiles'], material: 'Banco y peso en las rodillas', explicacion: 'Sentado con la rodilla doblada, subir talones con carga.' },
+  { nombre: 'Isométrico de gemelo', fases: [1], zonas: ['Gemelo', 'Tendón de Aquiles'], material: 'Pared', explicacion: 'De puntillas a media altura, mantener 30-45 s sin dolor.' },
+  { nombre: 'Saltos de comba suaves', fases: [3, 4], zonas: ['Gemelo', 'Tendón de Aquiles', 'Tobillo', 'Pie'], material: 'Comba', explicacion: 'Saltos bajos y rápidos; fase final antes de volver a correr fuerte.' },
   // Tobillo y pie
-  { nombre: 'Alfabeto con el tobillo', zonas: ['Tobillo'], material: '—', explicacion: 'Sentado, "escribir" las letras con la punta del pie para recuperar movilidad.' },
-  { nombre: 'Movilidad de tobillo en pared', zonas: ['Tobillo', 'Tendón de Aquiles'], material: 'Pared', explicacion: 'Pie a un palmo de la pared, llevar la rodilla a tocarla sin levantar el talón.' },
-  { nombre: 'Eversión e inversión con goma', zonas: ['Tobillo', 'Pie'], material: 'Goma elástica', explicacion: 'Girar el pie hacia fuera y hacia dentro contra la goma.' },
-  { nombre: 'Agarre con los dedos del pie (toalla)', zonas: ['Pie'], material: 'Toalla', explicacion: 'Arrastrar una toalla con los dedos del pie para fortalecer la planta.' },
+  { nombre: 'Alfabeto con el tobillo', fases: [1], zonas: ['Tobillo'], material: '—', explicacion: 'Sentado, "escribir" las letras con la punta del pie para recuperar movilidad.' },
+  { nombre: 'Movilidad de tobillo en pared', fases: [1], zonas: ['Tobillo', 'Tendón de Aquiles'], material: 'Pared', explicacion: 'Pie a un palmo de la pared, llevar la rodilla a tocarla sin levantar el talón.' },
+  { nombre: 'Eversión e inversión con goma', fases: [2], zonas: ['Tobillo', 'Pie'], material: 'Goma elástica', explicacion: 'Girar el pie hacia fuera y hacia dentro contra la goma.' },
+  { nombre: 'Agarre con los dedos del pie (toalla)', fases: [1, 2], zonas: ['Pie'], material: 'Toalla', explicacion: 'Arrastrar una toalla con los dedos del pie para fortalecer la planta.' },
   // Cadera, glúteo y lumbar
-  { nombre: 'Puente de glúteo', zonas: ['Glúteo', 'Lumbar', 'Cadera', 'Isquiotibiales'], material: '—', explicacion: 'Boca arriba, rodillas dobladas, subir la cadera apretando glúteos y bajar despacio.' },
-  { nombre: 'Abducción de cadera con goma', zonas: ['Cadera', 'Glúteo', 'Rodilla'], material: 'Minibanda', explicacion: 'Pasos laterales o apertura de rodillas con la goma por encima de las rodillas.' },
-  { nombre: 'Plancha frontal', zonas: ['Lumbar', 'Abdomen', 'Espalda (dorsal)'], material: '—', explicacion: 'Apoyado en antebrazos y puntas, cuerpo recto, 30-45 s.' },
-  { nombre: 'Bird-dog (cuadrupedia)', zonas: ['Lumbar', 'Espalda (dorsal)'], material: '—', explicacion: 'A cuatro patas, estirar brazo y pierna contrarios sin mover la espalda.' },
-  { nombre: 'Dead bug', zonas: ['Lumbar', 'Abdomen'], material: '—', explicacion: 'Boca arriba, bajar brazo y pierna contrarios manteniendo la zona lumbar pegada al suelo.' },
+  { nombre: 'Puente de glúteo', fases: [1, 2], zonas: ['Glúteo', 'Lumbar', 'Cadera', 'Isquiotibiales'], material: '—', explicacion: 'Boca arriba, rodillas dobladas, subir la cadera apretando glúteos y bajar despacio.' },
+  { nombre: 'Abducción de cadera con goma', fases: [2], zonas: ['Cadera', 'Glúteo', 'Rodilla'], material: 'Minibanda', explicacion: 'Pasos laterales o apertura de rodillas con la goma por encima de las rodillas.' },
+  { nombre: 'Plancha frontal', fases: [1, 2], zonas: ['Lumbar', 'Abdomen', 'Espalda (dorsal)'], material: '—', explicacion: 'Apoyado en antebrazos y puntas, cuerpo recto, 30-45 s.' },
+  { nombre: 'Bird-dog (cuadrupedia)', fases: [1], zonas: ['Lumbar', 'Espalda (dorsal)'], material: '—', explicacion: 'A cuatro patas, estirar brazo y pierna contrarios sin mover la espalda.' },
+  { nombre: 'Dead bug', fases: [1, 2], zonas: ['Lumbar', 'Abdomen'], material: '—', explicacion: 'Boca arriba, bajar brazo y pierna contrarios manteniendo la zona lumbar pegada al suelo.' },
   // Hombro
-  { nombre: 'Rotación externa de hombro con goma', zonas: ['Hombro'], material: 'Goma elástica', explicacion: 'Codo pegado al cuerpo a 90°, abrir el antebrazo hacia fuera contra la goma.' },
-  { nombre: 'Elevaciones en Y-T-W', zonas: ['Hombro', 'Espalda (dorsal)'], material: 'Mancuernas ligeras', explicacion: 'Tumbado boca abajo en banco inclinado, levantar los brazos formando Y, T y W.' },
+  { nombre: 'Rotación externa de hombro con goma', fases: [1, 2], zonas: ['Hombro'], material: 'Goma elástica', explicacion: 'Codo pegado al cuerpo a 90°, abrir el antebrazo hacia fuera contra la goma.' },
+  { nombre: 'Elevaciones en Y-T-W', fases: [2, 3], zonas: ['Hombro', 'Espalda (dorsal)'], material: 'Mancuernas ligeras', explicacion: 'Tumbado boca abajo en banco inclinado, levantar los brazos formando Y, T y W.' },
+  // --- Nuevos (27/12/2026): sobre todo para las fases 3 y 4 (carrera, cambios de dirección, saltos y balón) y zonas que faltaban ---
+  { nombre: 'Trote suave en recta (vuelta a correr)', fases: [2], zonas: ['Isquiotibiales', 'Cuádriceps', 'Gemelo', 'Tendón de Aquiles', 'Tobillo', 'Rodilla', 'Tibia', 'Ingle', 'Cadera', 'Pie'], material: 'Conos', explicacion: 'Primer paso para volver a correr: 6-10 rectas de 50-60 m a ritmo suave (60 %), andando de vuelta. Solo si caminar rápido ya no molesta.' },
+  { nombre: 'Progresión de sprint (70 → 80 → 90 %)', fases: [4], zonas: ['Isquiotibiales', 'Cuádriceps', 'Gemelo', 'Ingle', 'Cadera'], material: 'Conos', explicacion: 'Rectas de 30-40 m subiendo un escalón de velocidad cada sesión: 70 %, 80 % y 90 %. No se pasa al siguiente si queda molestia al día siguiente.' },
+  { nombre: 'Aceleraciones y frenadas de 10 m', fases: [4], zonas: ['Isquiotibiales', 'Cuádriceps', 'Rodilla', 'Tobillo', 'Ingle', 'Gemelo'], material: 'Conos', explicacion: 'Arrancar fuerte, frenar en 3-4 pasos cortos dentro de una zona de 2 m y volver andando. Primero a media intensidad y después al máximo.' },
+  { nombre: 'Cambios de dirección a 45°', fases: [3], zonas: ['Rodilla', 'Tobillo', 'Ingle', 'Cadera', 'Isquiotibiales'], material: 'Conos', explicacion: 'Zigzag suave entre conos a 5 m, apoyando el pie de fuera y con la rodilla alineada con el pie. Velocidad moderada.' },
+  { nombre: 'Cambios de dirección a 90° y 180°', fases: [4], zonas: ['Rodilla', 'Tobillo', 'Ingle', 'Cadera', 'Isquiotibiales'], material: 'Conos', explicacion: 'Cambios cerrados (giros de 90° y vueltas de 180°, como el 505) a intensidad creciente. Es la última prueba antes de entrenar con el grupo.' },
+  { nombre: 'Saltos a dos piernas con caída controlada', fases: [3], zonas: ['Rodilla', 'Tobillo', 'Gemelo', 'Tendón de Aquiles', 'Cuádriceps'], material: 'Cajón bajo', explicacion: 'Saltar y caer con los dos pies, aguantando la caída 2 s con las rodillas por fuera, sin que se metan hacia dentro. Pocos saltos y muy limpios.' },
+  { nombre: 'Saltos a una pierna (adelante y lateral)', fases: [4], zonas: ['Rodilla', 'Tobillo', 'Gemelo', 'Tendón de Aquiles'], material: 'Líneas o conos', explicacion: 'Saltos cortos a una pierna hacia delante y de lado, cayendo estable 2 s. Comparar con la otra pierna: tiene que salir parecido.' },
+  { nombre: 'Conducción de balón progresiva', fases: [3], zonas: [], material: 'Balón, conos', explicacion: 'Conducir el balón en recta y en curva, de trote a velocidad media. Vuelta al gesto con balón sin oposición.' },
+  { nombre: 'Pases y golpeo progresivo (corto → largo)', fases: [3, 4], zonas: ['Ingle', 'Cuádriceps', 'Cadera'], material: 'Balones, compañero', explicacion: 'Pases de 5-10 m con el interior, después a 20 m y por último envíos largos. Subir la distancia solo si no duele al golpear.' },
+  { nombre: 'Golpeo a portería progresivo', fases: [4], zonas: ['Ingle', 'Cuádriceps', 'Cadera'], material: 'Balones, portería', explicacion: 'Tiros al 50 %, 75 % y 100 % de potencia, primero con balón parado y después tras conducción. Imprescindible antes del alta en lesiones de aductor o cuádriceps.' },
+  { nombre: 'Isométrico de flexor de cadera', fases: [1], zonas: ['Cadera', 'Ingle'], material: 'Pared o compañero', explicacion: 'De pie o tumbado, empujar la rodilla hacia arriba contra la mano o la pared, sin dolor, 20-30 s.' },
+  { nombre: 'Elevación de rodilla con goma (flexor de cadera)', fases: [2, 3], zonas: ['Cadera', 'Ingle', 'Cuádriceps'], material: 'Goma elástica', explicacion: 'De pie con la goma en el tobillo, subir la rodilla hasta la cadera y bajar despacio. Después, más rápido, como en la carrera.' },
+  { nombre: 'Aducción de cadera con goma', fases: [2], zonas: ['Ingle', 'Cadera'], material: 'Goma elástica', explicacion: 'De pie con la goma en el tobillo, cerrar la pierna hacia la otra y volver despacio.' },
+  { nombre: 'Puente isométrico de isquios con pierna estirada', fases: [1, 2], zonas: ['Isquiotibiales'], material: 'Banco o cajón', explicacion: 'Talón sobre el banco con la rodilla casi estirada, subir la cadera y mantener 20-30 s. Calienta el isquio sin estirarlo de golpe.' },
+  { nombre: 'Deslizamiento de isquios (slider)', fases: [3], zonas: ['Isquiotibiales'], material: 'Toalla o deslizadores', explicacion: 'Boca arriba con la cadera levantada, alejar los talones despacio frenando con los isquios y volver. Paso previo al nórdico.' },
+  { nombre: 'Sentadilla española con goma', fases: [1, 2], zonas: ['Rodilla', 'Cuádriceps'], material: 'Goma gruesa atada a un poste', explicacion: 'Goma detrás de las rodillas, sentarse hacia atrás con la tibia vertical y mantener 30-45 s. Calma el dolor del tendón rotuliano.' },
+  { nombre: 'Tibial anterior con goma', fases: [2], zonas: ['Tibia', 'Tobillo'], material: 'Goma elástica', explicacion: 'Sentado, tirar de la punta del pie hacia arriba contra la goma y volver despacio.' },
+  { nombre: 'Plancha lateral', fases: [2, 3], zonas: ['Lumbar', 'Abdomen', 'Cadera', 'Ingle'], material: '—', explicacion: 'De lado apoyado en el antebrazo, cuerpo recto, 20-40 s por lado. Con la pierna de arriba levantada es más difícil.' },
+  { nombre: 'Flexiones contra la pared', fases: [2, 3], zonas: ['Hombro', 'Pecho', 'Brazo'], material: 'Pared', explicacion: 'Manos en la pared a la altura del pecho, bajar el pecho y empujar. Después, en un banco y en el suelo.' },
+  { nombre: 'Remo con goma', fases: [2, 3], zonas: ['Hombro', 'Espalda (dorsal)', 'Brazo'], material: 'Goma elástica', explicacion: 'Tirar de la goma hacia el ombligo juntando las escápulas y volver despacio.' },
+  { nombre: 'Extensión y flexión de muñeca con goma', fases: [1, 2], zonas: ['Mano y muñeca', 'Codo y antebrazo'], material: 'Goma elástica o botella', explicacion: 'Antebrazo apoyado, subir y bajar la mano despacio contra la goma; con la palma hacia arriba y hacia abajo.' },
+  { nombre: 'Movilidad cervical y escapular', fases: [1], zonas: ['Cuello', 'Cervicales', 'Hombro', 'Espalda (dorsal)'], material: '—', explicacion: 'Girar e inclinar el cuello despacio y hacer círculos con los hombros, sin llegar al dolor.' },
+  { nombre: 'Entrenar con el grupo sin contacto', fases: [4], zonas: [], material: '—', explicacion: 'Hacer el entrenamiento del equipo salvo los duelos y los juegos con contacto. Si 2 sesiones van bien, entrenamiento completo.' },
   // Generales
-  { nombre: 'Bicicleta estática suave', zonas: [], material: 'Bicicleta', explicacion: 'Mantener la forma sin carga de impacto. 15-30 min a ritmo cómodo.' },
-  { nombre: 'Rondos y control de balón sin oposición', zonas: [], material: 'Balón', explicacion: 'Vuelta progresiva al trabajo con balón antes de entrenar con el grupo.' },
+  { nombre: 'Bicicleta estática suave', fases: [1, 2], zonas: [], material: 'Bicicleta', explicacion: 'Mantener la forma sin carga de impacto. 15-30 min a ritmo cómodo.' },
+  { nombre: 'Rondos y control de balón sin oposición', fases: [3, 4], zonas: [], material: 'Balón', explicacion: 'Vuelta progresiva al trabajo con balón antes de entrenar con el grupo.' },
 ];
 
 let catalogoListo = false;
@@ -184,6 +209,8 @@ async function prepararCatalogoReadaptacion() {
 }
 
 const zonasDeEjercicio = (nombre) => CATALOGO_READAPTACION.find((e) => e.nombre === nombre)?.zonas ?? null;
+// En qué fases va un ejercicio (null = no se sabe: ejercicio creado por el entrenador → se miran las palabras)
+const fasesDeEjercicio = (nombre) => CATALOGO_READAPTACION.find((e) => e.nombre === nombre)?.fases ?? null;
 
 // ---------------------------------------------------------------------
 // 3. LESIONADOS AHORA
