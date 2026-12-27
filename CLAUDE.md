@@ -262,7 +262,7 @@ jugador en cada sesión.
     sesión iniciada). Lee el secreto `GEMINI_API_KEY` (Edge Functions → Secrets; también vale otro nombre con «gemini», como el actual «Api Gemini», o cualquier valor que empiece por «AIza»; opcional `GEMINI_MODEL`, por defecto
     `gemini-flash-latest`). Recibe la propuesta y datos **sin nombres** (J + dorsal), explica y puede cambiar hasta 3
     ejercicios **solo por candidatos del repositorio**; la app vuelve a poner la carga y las reglas. Sin llave o si falla:
-    «Explicación automática». La propuesta del motor sale al instante y la revisión de la IA llega después (Gemini piensa poco, `thinkingLevel: low`; como mucho 25 s por modelo y 55 s en total en la función, 60 s en la app; si un modelo está saturado (503) o tarda, prueba el siguiente: gemini-flash-latest → gemini-flash-lite-latest → 2.5-flash → 2.5-flash-lite; si ninguno, «La IA ha tardado demasiado» o «Gemini está saturado»). Límite de 20 usos al día por navegador (`localStorage`). `accion: 'estado'` dice si hay llave.
+    «Explicación automática». La propuesta del motor sale al instante y la revisión de la IA llega después (Gemini piensa poco, `thinkingLevel: low`; como mucho 25 s por modelo y 55 s en total en la función, 60 s en la app; si un modelo está saturado (503) o tarda, prueba el siguiente: gemini-flash-latest → gemini-flash-lite-latest → 2.5-flash → 2.5-flash-lite; si ninguno, «La IA ha tardado demasiado» o «Gemini está saturado»). Límite de usos al día por navegador (`LIMITE_IA_DIA`, `localStorage`). `accion: 'estado'` dice si hay llave.
   - No guarda nada: «Usar esta sesión» pasa los ejercicios al editor y se guarda con «Guardar». No cambia las tablas.
   - **Sesiones de calidad (22/12/2026)**: `PLANTILLAS` en `propuesta.js`, una por día de la semana (periodización
     táctica): fuerza/tensión (MD-4: activación, fuerza bilateral, unilateral, preventivo nórdico/Copenhague, salto y
@@ -332,6 +332,18 @@ jugador en cada sesión.
   Técnicamente otro entrenador podría leerlos; hacerlo privado de verdad (columna de equipo + RLS) necesita migración.
   `ejercicios.js` sustituye algunas funciones de app.js y animaciones.js (`cargarCatalogo`, `abrirRepositorio`,
   `cerrarRepositorio`, `anadirDesdeRepo`, `munecoDe`, `esquemaDeEjercicio`) guardando la original y llamándola.
+
+- **`sesion-bloques.js` (27/12/2026): sesiones por bloques.** En Proponer sesión, «Estructura»: Automática (como antes) o
+  «La marco yo»: una lista de bloques (contenido + minutos, ↑ ↓ ✕, «Añadir bloque», «Cuadrar con la duración», suma
+  N′ de D′), que sale ya puesta según el objetivo (`ESTRUCTURA_DEFECTO`, `estructuraPara()`). También duración a medida y
+  nº de jugadores. `CONTENIDOS` = cada tipo de bloque con sus huecos en orden (p. ej. fuerza de tren inferior: bilateral,
+  unilateral, nórdico, Copenhague, gemelo, core), minutos por ejercicio (30′ de fuerza ≈ 5 ejercicios) y carga según la
+  fase (`FASES_CARGA`: adaptación, desarrollo, máxima, descarga; la pretemporada la cambiará). `sesionPorBloques()` usa las
+  reglas fijas de `proponerSesion()` (avisos, factor, tema) y cambia los ejercicios por los de los bloques; en los juegos
+  añade cuántos campos salen con los jugadores (`consignaGrupos()`). La llama `proponerSegunOpciones()` desde
+  `calcularPropuesta()`. ¡Ojo con los trozos de palabra en `quiere`!: «tibial» está en «isquiotibiales».
+  Límite de IA subido a 200 usos al día por navegador (el de verdad lo pone Google). Justificación científica de todo:
+  `docs/justificacion-cientifica.pdf`.
 
 - **Instalable y sin internet (22/12/2026)**: `manifest.webmanifest` + iconos en `iconos/` (hechos desde `logo.svg`) y
   `sw.js` (service worker, solo en https: copia de la app —red primero—, librerías de CDN y lecturas de Supabase para

@@ -1,0 +1,330 @@
+// =====================================================================
+// sesion-bloques.js · Fut-Test (Grupo 22) · 27/12/2026
+// EL MOTOR POR BLOQUES: el entrenador marca la estructura de la sesión
+// (p. ej. 15′ de calentamiento, 30′ de fuerza de tren inferior, 20′ de
+// posicional y el resto partido) y el motor la llena con ejercicios del
+// repositorio y una carga realista para esos minutos.
+//
+//  · CONTENIDOS: cada tipo de bloque, con sus «huecos» (qué ejercicios lleva
+//    y en qué orden), cuántos minutos ocupa cada ejercicio y su carga.
+//    Ej.: 30′ de fuerza de tren inferior = 5 ejercicios (bilateral, unilateral,
+//    isquios, aductores y gemelo), 4 × 5-8 con su RIR.
+//  · ESTRUCTURA_DEFECTO: la estructura que sale ya puesta para cada objetivo.
+//  · sesionPorBloques(): usa las reglas fijas de proponerSesion() (partido
+//    cerca, carga, wellness, lesionados) y cambia sus ejercicios por los de
+//    los bloques. La semana y la pretemporada usan esta misma función.
+// La justificación (FIFA 11+, nórdico, Copenhague, RIR, juegos reducidos,
+// VIFT…) está en docs/justificacion-cientifica.pdf, apartado 11.
+// =====================================================================
+
+const H = (tipo, quiere, carga, extra = {}) => ({ tipo, quiere, carga, ...extra });
+const CONTENIDOS = {
+  calentamiento: { nombre: 'Calentamiento', icono: 'ti-flame', parte: 'calentamiento', minPorEj: 7, huecos: [
+    H('resistencia', ['fifa 11', 'calentamiento'], (m) => ({ tiempo_min: m, prescripcion_intensidad: 'Progresivo · FIFA 11+ (carrera, movilidad y activación)' }), { soloUno: true }),
+    H('tecnico_tactica', ['rondo'], (m) => ({ tiempo_min: m, series: 2, observaciones: `2 × ${Math.max(2, Math.round(m / 2 - 1))}′ · máximo dos toques` }), { evita: ['presion'] }),
+    H('fuerza', ['activacion', 'abduccion', 'gluteo', 'banda'], () => ({ series: 2, repeticiones: 12, prescripcion_intensidad: 'Activación, sin fatiga' }), { evita: ['nordico', 'copenhague'] })
+  ] },
+  fuerza_inferior: { nombre: 'Fuerza · tren inferior', icono: 'ti-barbell', parte: 'principal', minPorEj: 6, grupo: 'fuerza', huecos: [
+    H('fuerza', ['sentadilla', 'peso muerto', 'hip thrust', 'prensa', 'bilateral'], (m, f) => ({ series: f.series, repeticiones: f.reps, prescripcion_intensidad: f.int + ' · 2′ de pausa' }), { evita: ['pica', 'tecnica', 'isometric', 'una pierna', 'salto'] }),
+    H('fuerza', ['bulgara', 'zancada', 'step', 'unilateral', 'una pierna'], (m, f) => ({ series: Math.max(3, f.series - 1), repeticiones: f.reps, prescripcion_intensidad: 'Cada pierna · ' + f.rir }), { evita: ['zancada lateral', 'equilibrio', 'pases', 'peso muerto'] }),
+    H('fuerza', ['nordico'], (m, f) => ({ series: 3, repeticiones: f.nordico, prescripcion_intensidad: 'Bajada lenta (3-4 s)' }), { evita: ['asistido'] }),
+    H('fuerza', ['copenhague', 'aductor'], () => ({ series: 3, repeticiones: 8, prescripcion_intensidad: 'Cada lado' }), { evita: ['corto'] }),
+    H('fuerza', ['gemelo', 'soleo'], () => ({ series: 3, repeticiones: 12, prescripcion_intensidad: 'Controlado, 2″ arriba' }), { evita: ['isquio'] }),
+    H('fuerza', ['pallof', 'plancha', 'dead bug', 'core'], () => ({ series: 3, prescripcion_intensidad: '3 × 30″ o 10 por lado' }))
+  ] },
+  fuerza_superior: { nombre: 'Fuerza · tren superior y core', icono: 'ti-barbell', parte: 'principal', minPorEj: 5, grupo: 'fuerza', huecos: [
+    H('fuerza', ['press', 'flexiones', 'empuje'], (m, f) => ({ series: f.series, repeticiones: f.reps + 2, prescripcion_intensidad: f.rir })),
+    H('fuerza', ['remo', 'dominadas', 'traccion', 'tiron'], (m, f) => ({ series: f.series, repeticiones: f.reps + 2, prescripcion_intensidad: f.rir })),
+    H('fuerza', ['pallof', 'antirrotacion'], () => ({ series: 3, repeticiones: 10, prescripcion_intensidad: 'Cada lado, 2″ de pausa' })),
+    H('fuerza', ['plancha', 'dead bug', 'bird dog', 'rueda abdominal'], () => ({ series: 3, prescripcion_intensidad: '3 × 30-45″' })),
+    H('fuerza', ['paseo del granjero', 'press militar'], (m, f) => ({ series: 3, repeticiones: f.reps, prescripcion_intensidad: f.rir }))
+  ] },
+  preventivo: { nombre: 'Fuerza preventiva', icono: 'ti-shield-check', parte: 'principal', minPorEj: 4, grupo: 'fuerza', huecos: [
+    H('fuerza', ['nordico'], (m, f) => ({ series: 3, repeticiones: f.nordico, prescripcion_intensidad: 'Bajada lenta (3-4 s)' })),
+    H('fuerza', ['copenhague'], () => ({ series: 3, repeticiones: 8, prescripcion_intensidad: 'Cada lado' })),
+    H('fuerza', ['gemelo', 'soleo'], () => ({ series: 3, repeticiones: 12, prescripcion_intensidad: 'Bajada lenta' }), { evita: ['isquio'] }),
+    H('fuerza', ['tibial anterior', 'equilibrio'], () => ({ series: 2, repeticiones: 12, prescripcion_intensidad: 'Controlado' }), { evita: ['isquio'] })
+  ] },
+  core: { nombre: 'Core', icono: 'ti-body-scan', parte: 'principal', minPorEj: 4, grupo: 'fuerza', huecos: [
+    H('fuerza', ['plancha'], () => ({ series: 3, prescripcion_intensidad: '3 × 30-45″' })),
+    H('fuerza', ['pallof'], () => ({ series: 3, repeticiones: 10, prescripcion_intensidad: 'Cada lado' })),
+    H('fuerza', ['dead bug', 'bird dog'], () => ({ series: 3, repeticiones: 10, prescripcion_intensidad: 'Controlado' })),
+    H('fuerza', ['rueda abdominal', 'plancha lateral'], () => ({ series: 3, prescripcion_intensidad: '3 × 8-10' }))
+  ] },
+  saltos: { nombre: 'Saltos (pliometría)', icono: 'ti-jump-rope', parte: 'principal', minPorEj: 5, grupo: 'salto', huecos: [
+    H('salto', ['cajon', 'cmj', 'contramovimiento', 'vertical'], (m, f) => ({ series: f.saltoSeries, repeticiones: 5 }), { evita: ['comba', 'pogo'] }),
+    H('salto', ['horizontal', 'longitud', 'triple', 'rana', 'zancada'], (m, f) => ({ series: f.saltoSeries, repeticiones: 4 }), { evita: ['comba'] }),
+    H('salto', ['drop', 'reactiv', 'vallas', 'rebote'], (m, f) => ({ series: Math.max(2, f.saltoSeries - 1), repeticiones: 5 }), { evita: ['comba'] }),
+    H('salto', ['una pierna', 'unipodal', 'lateral'], () => ({ series: 3, repeticiones: 4 }))
+  ] },
+  aceleracion: { nombre: 'Velocidad · aceleración', icono: 'ti-bolt', parte: 'principal', minPorEj: 6, grupo: 'velocidad', huecos: [
+    H('sprint', ['aceleracion', '10 m', '5 m', 'salida'], (m, f) => ({ repeticiones: f.sprints, distancia_m: 15, descanso_seg: 90 }), { evita: ['lanzado', 'repetido', 'rsa'] }),
+    H('sprint', ['reactiv', 'senal', 'reaccion'], (m, f) => ({ repeticiones: f.sprints, distancia_m: 10, descanso_seg: 75 })),
+    H('sprint', ['trineo', 'resistido', 'goma', 'cuesta'], () => ({ repeticiones: 5, distancia_m: 15, descanso_seg: 120 }))
+  ] },
+  velocidad_maxima: { nombre: 'Velocidad · máxima', icono: 'ti-bolt', parte: 'principal', minPorEj: 7, grupo: 'velocidad', huecos: [
+    H('sprint', ['lanzado', 'velocidad maxima', '30 m', '40 m'], () => ({ repeticiones: 4, distancia_m: 30, descanso_seg: 180 }), { evita: ['repetido', 'rsa'] }),
+    H('sprint', ['cambio de ritmo', 'curva', 'conduccion'], () => ({ repeticiones: 4, distancia_m: 30, descanso_seg: 150 }))
+  ] },
+  cambio_direccion: { nombre: 'Cambio de dirección', icono: 'ti-arrows-shuffle', parte: 'principal', minPorEj: 6, grupo: 'cambio_direccion', huecos: [
+    H('cambio_direccion', ['505', 'giro', '180'], () => ({ repeticiones: 6, descanso_seg: 60 })),
+    H('cambio_direccion', ['zigzag', '45', 'illinois'], () => ({ repeticiones: 6, descanso_seg: 60 })),
+    H('cambio_direccion', ['reactiv', 'senal', 'espejo'], () => ({ repeticiones: 6, descanso_seg: 60 }))
+  ] },
+  intermitente: { nombre: 'Resistencia · intermitente', icono: 'ti-heartbeat', parte: 'principal', minPorEj: 99, grupo: 'resistencia', huecos: [
+    H('resistencia', ['15-15', '30-30', '10-20', 'intermitente'], (m, f) => ({ tiempo_min: m, prescripcion_intensidad: `${Math.max(2, Math.round(m / 7))} × 5′ de 15″-15″ al ${f.vift} % VIFT · 2′ de pausa` }), { evita: ['regenerativ', 'continua'] })
+  ] },
+  rsa: { nombre: 'Resistencia · sprint repetido', icono: 'ti-heartbeat', parte: 'principal', minPorEj: 99, grupo: 'resistencia', huecos: [
+    H('resistencia', ['rsa', 'sprint repetido'], (m) => ({ tiempo_min: m, prescripcion_intensidad: `${Math.max(2, Math.round(m / 6))} series de 6 × 30 m, 20″ de pausa · 4′ entre series` }))
+  ] },
+  rondo: { nombre: 'Rondo', icono: 'ti-circle-dot', parte: 'principal', tt: 'rondo', huecos: [
+    H('tecnico_tactica', ['rondo'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 4)), observaciones: `${Math.max(2, Math.round(m / 4))} × 3′, 1′ de pausa · el que pierde, dentro` }))
+  ] },
+  tecnica: { nombre: 'Técnica (pase, control, conducción)', icono: 'ti-ball-football', parte: 'principal', tt: 'tecnica', huecos: [
+    H('tecnico_tactica', ['rueda', 'pase', 'control', 'conduccion', 'tecnica'], (m) => ({ tiempo_min: m, series: 1, observaciones: 'Ritmo alto · corregir el detalle técnico' }), { evita: ['rondo', 'partido', 'vs'], orientacion: 'tecnica' })
+  ] },
+  posicional: { nombre: 'Posesión / juego de posición', icono: 'ti-chess-knight', parte: 'principal', tt: 'posicional', huecos: [
+    H('tecnico_tactica', ['posesion', 'juego de posicion', 'posicional', 'comodin', 'conservar'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 6.5)), observaciones: `${Math.max(2, Math.round(m / 6.5))} × 5′, 1′30″ de pausa · espacio medio` }), { evita: ['rondo', '1 vs 1'] })
+  ] },
+  finalizacion: { nombre: 'Finalización', icono: 'ti-target-arrow', parte: 'principal', tt: 'finalizacion', huecos: [
+    H('tecnico_tactica', ['finalizacion', 'tiro', 'remate', 'centro'], (m) => ({ tiempo_min: m, series: 1, observaciones: 'Muchas repeticiones · rematar en menos de 6″' }), { evita: ['rondo', 'posesion'] })
+  ] },
+  transiciones: { nombre: 'Transiciones', icono: 'ti-arrows-exchange', parte: 'principal', tt: 'transiciones', huecos: [
+    H('tecnico_tactica', ['transicion', 'contraataque', 'tras robo', 'tras perdida'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 6)), observaciones: `${Math.max(2, Math.round(m / 6))} × 4′, 2′ de pausa · gol en 8″ tras robo vale doble` }))
+  ] },
+  tactica: { nombre: 'Táctica (ataque contra defensa)', icono: 'ti-chess', parte: 'principal', tt: 'tactica', huecos: [
+    H('tecnico_tactica', ['ataque contra defensa', 'salida de balon', 'presion', 'defensa', 'basculacion', 'superioridad'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 7)), observaciones: 'Repeticiones de 4-5′ · parar y corregir lo justo' }), { evita: ['rondo'], orientacion: 'tactica' })
+  ] },
+  juego_reducido: { nombre: 'Juego reducido', icono: 'ti-soccer-field', parte: 'principal', tt: 'reducido', huecos: [
+    H('tecnico_tactica', ['3 vs 3', '4 vs 4', '5 vs 5', '2 vs 2', 'juego reducido', 'miniporterias'], (m) => ({ tiempo_min: m, series: Math.max(3, Math.round(m / 5)), observaciones: `${Math.max(3, Math.round(m / 5))} × 3′, 2′ de pausa · espacio pequeño (≈ 30 × 20 m)` }), { evita: ['rondo', '11 vs', '10 vs', '9 vs', '8 vs'] })
+  ] },
+  partido: { nombre: 'Partido', icono: 'ti-soccer-field', parte: 'principal', tt: 'partido', huecos: [
+    H('tecnico_tactica', ['partido', '7 vs 7', '8 vs 8', '9 vs 9', '11 vs 11', 'condicionado'], (m) => ({ tiempo_min: m, series: 2, observaciones: `2 × ${Math.max(5, Math.round(m / 2 - 1))}′, 2′ de pausa · campo grande` }), { evita: ['rondo', '1 vs 1', '2 vs 2'] })
+  ] },
+  vuelta_calma: { nombre: 'Vuelta a la calma', icono: 'ti-leaf', parte: 'vuelta_calma', minPorEj: 99, huecos: [
+    H('resistencia', ['regenerativ'], (m) => ({ tiempo_min: m, prescripcion_intensidad: '60-70 % FCmáx + estiramientos suaves' }))
+  ] }
+};
+
+// Estructura que sale puesta para cada objetivo (el entrenador la cambia)
+const ESTRUCTURA_DEFECTO = {
+  fuerza: [['calentamiento', 15], ['fuerza_inferior', 30], ['posicional', 20], ['partido', 20], ['vuelta_calma', 5]],
+  velocidad: [['calentamiento', 15], ['aceleracion', 12], ['velocidad_maxima', 14], ['finalizacion', 15], ['juego_reducido', 15], ['preventivo', 8], ['vuelta_calma', 6]],
+  cambio_direccion: [['calentamiento', 15], ['cambio_direccion', 18], ['fuerza_inferior', 18], ['juego_reducido', 20], ['partido', 14], ['vuelta_calma', 5]],
+  salto: [['calentamiento', 15], ['saltos', 20], ['fuerza_inferior', 18], ['juego_reducido', 20], ['partido', 12], ['vuelta_calma', 5]],
+  resistencia: [['calentamiento', 15], ['posicional', 18], ['intermitente', 14], ['partido', 22], ['preventivo', 8], ['vuelta_calma', 6]],
+  tecnico_tactica: [['calentamiento', 12], ['tecnica', 12], ['tactica', 20], ['posicional', 18], ['partido', 20], ['vuelta_calma', 6]],
+  recuperacion: [['calentamiento', 12], ['core', 12], ['tecnica', 15], ['vuelta_calma', 15]],
+  activacion: [['calentamiento', 12], ['aceleracion', 8], ['finalizacion', 12], ['posicional', 10], ['vuelta_calma', 5]],
+  auto: [['calentamiento', 15], ['fuerza_inferior', 25], ['posicional', 20], ['partido', 25], ['vuelta_calma', 5]]
+};
+function estructuraPara(objetivos, duracion) {
+  const lista = [...objetivos];
+  let base;
+  if (lista.length > 1) {
+    // Varios objetivos: calentamiento, el bloque principal de cada uno en orden de fatiga, juego y calma
+    const ord = lista.filter((o) => ESTRUCTURA_DEFECTO[o]).sort((a, b) => ORDEN_FATIGA.indexOf(a) - ORDEN_FATIGA.indexOf(b));
+    base = [['calentamiento', 15]];
+    for (const o of ord) {
+      const principal = ESTRUCTURA_DEFECTO[o].filter(([c]) => !['calentamiento', 'vuelta_calma', 'partido', 'preventivo'].includes(c));
+      base.push(...principal.slice(0, o === 'tecnico_tactica' ? 2 : 1).map(([c, m]) => [c, Math.min(m, 22)]));
+    }
+    if (!base.some(([c]) => ['partido', 'juego_reducido'].includes(c))) base.push(['partido', 15]);
+    base.push(['vuelta_calma', 5]);
+  } else base = ESTRUCTURA_DEFECTO[lista[0]] ?? ESTRUCTURA_DEFECTO.auto;
+  return ajustarMinutos(base.map(([contenido, min]) => ({ contenido, min })), duracion);
+}
+// Escala los minutos para que sumen la duración (el calentamiento y la calma casi no cambian)
+function ajustarMinutos(bloques, duracion) {
+  const fijos = (b) => ['calentamiento', 'vuelta_calma'].includes(b.contenido);
+  const suma = bloques.reduce((a, b) => a + b.min, 0);
+  const sumaVar = bloques.filter((b) => !fijos(b)).reduce((a, b) => a + b.min, 0);
+  if (!sumaVar || suma === duracion) return bloques;
+  const k = Math.max(0.4, (duracion - (suma - sumaVar)) / sumaVar);
+  const out = bloques.map((b) => (fijos(b) ? { ...b } : { ...b, min: Math.max(5, Math.round(b.min * k)) }));
+  const dif = duracion - out.reduce((a, b) => a + b.min, 0);
+  const ultimo = [...out].reverse().find((b) => !fijos(b));
+  if (ultimo) ultimo.min = Math.max(5, ultimo.min + dif);
+  return out;
+}
+
+// Progresión de la carga (la pretemporada cambia la fase; una sesión suelta, «desarrollo»)
+const FASES_CARGA = {
+  adaptacion: { series: 3, reps: 10, int: '60-65 % 1RM · RIR 4', rir: 'RIR 4', nordico: 5, saltoSeries: 2, sprints: 5, vift: 90 },
+  desarrollo: { series: 4, reps: 8, int: '70 % 1RM · RIR 3', rir: 'RIR 3', nordico: 6, saltoSeries: 3, sprints: 6, vift: 95 },
+  maxima: { series: 4, reps: 5, int: '80 % 1RM · RIR 2', rir: 'RIR 2', nordico: 8, saltoSeries: 4, sprints: 6, vift: 100 },
+  descarga: { series: 3, reps: 5, int: '75 % 1RM · RIR 3', rir: 'RIR 3', nordico: 5, saltoSeries: 2, sprints: 4, vift: 90 }
+};
+
+// Cuántos jugadores juegan en un ejercicio («4 vs 4 + 2 comodines con porteros» = 12)
+function jugadoresDelEjercicio(nombre) {
+  const m = normalizar(nombre).match(/(\d+)\s*(?:vs|contra|c)\s*(\d+)(?:\s*\+\s*(\d+))?/);
+  if (!m) return null;
+  let n = Number(m[1]) + Number(m[2]) + Number(m[3] ?? 0);
+  if (/portero/.test(normalizar(nombre))) n += 2;
+  return n;
+}
+function consignaGrupos(nombre, jugadores) {
+  const n = jugadoresDelEjercicio(nombre);
+  if (!n || !jugadores || jugadores < n) return null;
+  const campos = Math.floor(jugadores / n), sobran = jugadores - campos * n;
+  if (campos < 2 && !sobran) return null;
+  return `${jugadores} jugadores: ${campos === 1 ? 'un campo' : campos + ' campos a la vez'}${sobran ? `, ${sobran} ${sobran === 1 ? 'entra' : 'entran'} como comodín o rota${sobran === 1 ? '' : 'n'}` : ''}`;
+}
+
+// Llena un bloque con ejercicios del repositorio
+function llenarBloque(ctx, prop, bloque, opciones) {
+  const C = CONTENIDOS[bloque.contenido];
+  if (!C) return;
+  const fase = FASES_CARGA[opciones.fase ?? 'desarrollo'];
+  const min = bloque.min;
+  const fisico = !C.tt && C.minPorEj < 99;
+  // Nº de ejercicios: los minutos entre lo que ocupa cada uno (mínimo 1, como mucho los huecos que hay)
+  let n = C.tt || C.minPorEj >= 99 ? 1 : Math.max(1, Math.min(C.huecos.length, Math.round(min / C.minPorEj)));
+  if (bloque.contenido === 'calentamiento') n = min >= 12 ? 2 : 1;
+  const huecos = C.huecos.slice(0, n);
+  const minPorEj = Math.max(3, Math.floor(min / huecos.length));
+  let iHueco = 0;
+  const conNecesidad = C.parte === 'principal' && fisico;
+  for (const h of huecos) {
+    const op = { quiere: h.quiere, evita: h.evita ?? [], conNecesidad, necesarias: false, excluir: [...(opciones.excluir ?? [])],
+      tema: C.tt ? prop.tema : null };
+    let elegido = elegirEjercicios(ctx, prop, h.tipo, 1, { ...op, soloQuiere: true })[0];
+    if (!elegido && h.soloUno) continue;
+    if (!elegido) elegido = elegirEjercicios(ctx, prop, h.tipo, 1, { ...op, soloQuiere: false })[0];
+    if (!elegido) continue;
+    // El primero se lleva los minutos que sobran del reparto (15′ en dos = 8′ + 7′)
+    const minEj = bloque.contenido === 'calentamiento' && h.tipo === 'fuerza' ? 4 : minPorEj + (iHueco++ === 0 ? min - minPorEj * huecos.length : 0);
+    const carga = { ...h.carga(minEj, fase) };
+    if (h.tipo === 'tecnico_tactica') {
+      const grupos = consignaGrupos(elegido, opciones.jugadores);
+      if (grupos) carga.observaciones = [carga.observaciones, grupos].filter(Boolean).join(' · ');
+    }
+    const t = anadir(prop, h.tipo, elegido, C.parte, C.nombre, ctx, carga);
+    if (t) {
+      t._bloque = bloque.contenido;
+      if (C.tt && t.tipo === 'tecnico_tactica' && !t.contenido && ['posicional', 'tactica', 'transiciones', 'partido', 'juego_reducido'].includes(bloque.contenido)) {
+        t.contenido = TEMAS_TACTICOS[prop.tema]?.nombre ?? null;
+      }
+    }
+  }
+}
+
+// La sesión entera a partir de los bloques
+function sesionPorBloques(ctx, bloques, { objetivo = 'auto', duracion, semilla = 0, peticion = '', jugadores = null, fase = 'desarrollo', excluir = [] } = {}) {
+  const D = duracion ?? bloques.reduce((a, b) => a + b.min, 0);
+  // Las reglas fijas (avisos, factor de carga, tema táctico, resumen) salen de proponerSesion
+  const prop = proponerSesion(ctx, { objetivo, duracion: D, semilla, peticion });
+  prop.tareas = [];
+  prop.duracion = D;
+  prop.porBloques = bloques.map((b) => ({ ...b }));
+  const pet = normalizar(peticion ?? '');
+  const temaPedido = Object.entries(TEMAS_TACTICOS).find(([, t]) => t.palabras.some((p) => pet.includes(p)))?.[0];
+  if (temaPedido) prop.tema = temaPedido;
+  for (const b of bloques) llenarBloque(ctx, prop, b, { jugadores: jugadores ?? ctx.disponibles?.length, fase, excluir });
+  // Nombre y explicación según lo que hay de verdad en la sesión
+  const nombres = [...new Set(bloques.filter((b) => CONTENIDOS[b.contenido]?.parte === 'principal').map((b) => CONTENIDOS[b.contenido].nombre.split(' · ')[0]))];
+  prop.nombreObjetivo = nombres.slice(0, 3).join(' + ') || prop.nombreObjetivo;
+  const fisicoMin = bloques.filter((b) => CONTENIDOS[b.contenido] && !CONTENIDOS[b.contenido].tt && !['calentamiento', 'vuelta_calma'].includes(b.contenido)).reduce((a, b) => a + b.min, 0);
+  prop.idea = `Sesión de ${D}′ con la estructura marcada: ${bloques.map((b) => `${CONTENIDOS[b.contenido]?.nombre.toLowerCase()} (${b.min}′)`).join(', ')}.` +
+    (fisicoMin ? ` ${fisicoMin}′ de trabajo físico.` : '') +
+    ' Los bloques van en el orden elegido; si hay velocidad, mejor antes que la fuerza y la resistencia.';
+  prop.explicacion = explicacionAutomatica(ctx, prop);
+  prop.duracionReal = D;
+  return prop;
+}
+
+// ---------------------------------------------------------------------
+// PANTALLA: «Estructura» dentro de Proponer sesión
+// ---------------------------------------------------------------------
+// pr (de propuesta.js) guarda: pr.conEstructura (true/false), pr.estructura ([{contenido, min}]), pr.jugadores
+function pintarEstructura() {
+  const caja = $('propuesta-estructura');
+  if (!caja) return;
+  caja.innerHTML = '';
+  const seg = crear('div', 'propuesta-chips');
+  for (const [v, t, ic] of [[false, 'Automática', 'ti-wand'], [true, 'La marco yo', 'ti-list-details']]) {
+    const b = crear('button', 'chip-boton' + (!!pr.conEstructura === v ? ' activo' : ''), ' ' + t);
+    b.type = 'button'; b.prepend(icono(ic)); b.setAttribute('aria-pressed', String(!!pr.conEstructura === v));
+    b.dataset.estructura = v ? 'si' : 'no';
+    b.addEventListener('click', () => {
+      pr.conEstructura = v;
+      if (v && !pr.estructura?.length) pr.estructura = estructuraPara(pr.objetivos, pr.duracion);
+      pintarEstructura();
+    });
+    seg.appendChild(b);
+  }
+  caja.appendChild(seg);
+  if (!pr.conEstructura) {
+    caja.appendChild(crear('p', 'suave propuesta-nota', 'El motor reparte el tiempo según el objetivo y el día.'));
+    return;
+  }
+  const lista = crear('div', 'estructura-lista');
+  pr.estructura.forEach((b, i) => {
+    const fila = crear('div', 'estructura-fila');
+    const sel = document.createElement('select');
+    sel.setAttribute('aria-label', 'Contenido del bloque ' + (i + 1));
+    for (const [k, c] of Object.entries(CONTENIDOS)) sel.appendChild(new Option(c.nombre, k, false, k === b.contenido));
+    sel.addEventListener('change', () => { b.contenido = sel.value; pintarEstructura(); });
+    const min = document.createElement('input');
+    min.type = 'number'; min.min = 3; min.max = 90; min.value = b.min; min.inputMode = 'numeric';
+    min.setAttribute('aria-label', 'Minutos del bloque ' + (i + 1));
+    min.addEventListener('input', () => { if (min.value) { b.min = Math.max(3, Math.min(90, Number(min.value))); pintarSumaEstructura(); } });
+    const boton = (ic, titulo, fn) => { const x = crear('button', 'icono-redondo pequeno'); x.type = 'button'; x.title = titulo; x.setAttribute('aria-label', titulo); x.appendChild(icono(ic)); x.addEventListener('click', fn); return x; };
+    fila.append(icono(CONTENIDOS[b.contenido]?.icono ?? 'ti-point'), sel, min, crear('span', 'suave', '′'),
+      boton('ti-arrow-up', 'Subir', () => { if (i) { [pr.estructura[i - 1], pr.estructura[i]] = [pr.estructura[i], pr.estructura[i - 1]]; pintarEstructura(); } }),
+      boton('ti-arrow-down', 'Bajar', () => { if (i < pr.estructura.length - 1) { [pr.estructura[i + 1], pr.estructura[i]] = [pr.estructura[i], pr.estructura[i + 1]]; pintarEstructura(); } }),
+      boton('ti-x', 'Quitar', () => { pr.estructura.splice(i, 1); pintarEstructura(); }));
+    lista.appendChild(fila);
+  });
+  caja.appendChild(lista);
+  const pie = crear('div', 'estructura-pie');
+  const mas = crear('button', 'enlace-texto', '+ Añadir bloque'); mas.type = 'button';
+  mas.addEventListener('click', () => { pr.estructura.splice(Math.max(0, pr.estructura.length - 1), 0, { contenido: 'juego_reducido', min: 15 }); pintarEstructura(); });
+  const repartir = crear('button', 'enlace-texto', 'Cuadrar con la duración'); repartir.type = 'button';
+  repartir.addEventListener('click', () => { pr.estructura = ajustarMinutos(pr.estructura, pr.duracion); pintarEstructura(); });
+  const deNuevo = crear('button', 'enlace-texto', 'Volver a la del objetivo'); deNuevo.type = 'button';
+  deNuevo.addEventListener('click', () => { pr.estructura = estructuraPara(pr.objetivos, pr.duracion); pintarEstructura(); });
+  const suma = crear('span', 'estructura-suma'); suma.id = 'estructura-suma';
+  pie.append(mas, repartir, deNuevo, suma);
+  caja.appendChild(pie);
+  pintarSumaEstructura();
+}
+function pintarSumaEstructura() {
+  const s = $('estructura-suma');
+  if (!s || !pr.estructura) return;
+  const total = pr.estructura.reduce((a, b) => a + b.min, 0);
+  s.textContent = `Suma: ${total}′ de ${pr.duracion}′`;
+  s.classList.toggle('mal', total !== pr.duracion);
+}
+
+// Lo llama calcularPropuesta() de propuesta.js
+function proponerSegunOpciones(ctx, opciones) {
+  if (pr.conEstructura && pr.estructura?.length) {
+    return sesionPorBloques(ctx, pr.estructura, { ...opciones, duracion: pr.estructura.reduce((a, b) => a + b.min, 0), jugadores: pr.jugadores || null });
+  }
+  return proponerSesion(ctx, opciones);
+}
+
+// Las opciones de la pantalla se repintan con la estructura; al cambiar objetivo o duración se ajusta
+const pintarOpcionesPropuestaOriginal = pintarOpcionesPropuesta;
+pintarOpcionesPropuesta = function () {
+  pintarOpcionesPropuestaOriginal();
+  const clave = [...pr.objetivos].sort().join('+') + '|' + pr.duracion;
+  if (pr.conEstructura && pr._claveEstructura && pr._claveEstructura !== clave) {
+    const mismoObjetivo = pr._claveEstructura.split('|')[0] === clave.split('|')[0];
+    pr.estructura = mismoObjetivo ? ajustarMinutos(pr.estructura, pr.duracion) : estructuraPara(pr.objetivos, pr.duracion);
+  }
+  pr._claveEstructura = clave;
+  // Duración a medida
+  const otra = $('propuesta-duracion-otra');
+  if (otra && document.activeElement !== otra) otra.value = [60, 75, 90].includes(pr.duracion) ? '' : pr.duracion;
+  const jug = $('propuesta-jugadores');
+  if (jug && document.activeElement !== jug) jug.value = pr.jugadores ?? '';
+  pintarEstructura();
+};
+$('propuesta-duracion-otra')?.addEventListener('change', (e) => {
+  const v = Number(e.target.value);
+  if (v >= 30 && v <= 150) { pr.duracion = v; pintarOpcionesPropuesta(); }
+});
+$('propuesta-jugadores')?.addEventListener('input', (e) => { pr.jugadores = e.target.value ? Math.max(2, Math.min(40, Number(e.target.value))) : null; });

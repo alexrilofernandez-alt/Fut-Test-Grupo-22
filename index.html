@@ -366,10 +366,16 @@
           <p class="suave propuesta-nota">Según los test, la carga, el wellness y el calendario.</p>
           <h3 class="subtitulo-editor">Objetivo <span class="suave">· puedes marcar varios</span></h3>
           <div class="propuesta-chips" id="propuesta-objetivos"></div>
-          <h3 class="subtitulo-editor">Duración</h3>
-          <div class="propuesta-chips" id="propuesta-duracion"></div>
-          <label><span><i class="ti ti-message" aria-hidden="true"></i> Pídele algo (opcional)</span>
-            <input type="text" id="propuesta-peticion" maxlength="300" placeholder="Ej.: vienen cansados, que sea con balón">
+          <h3 class="subtitulo-editor">Duración y jugadores</h3>
+          <div class="propuesta-fila-datos">
+            <div class="propuesta-chips" id="propuesta-duracion"></div>
+            <label class="dato-corto"><span>Otra (min)</span><input type="number" id="propuesta-duracion-otra" min="30" max="150" inputmode="numeric" placeholder="–"></label>
+            <label class="dato-corto"><span>Jugadores</span><input type="number" id="propuesta-jugadores" min="2" max="40" inputmode="numeric" placeholder="todos"></label>
+          </div>
+          <h3 class="subtitulo-editor">Estructura</h3>
+          <div id="propuesta-estructura" class="propuesta-estructura"></div>
+          <label><span><i class="ti ti-message" aria-hidden="true"></i> Pequeña descripción (opcional)</span>
+            <input type="text" id="propuesta-peticion" maxlength="300" placeholder="Ej.: tema presión tras pérdida, que sea con balón">
           </label>
           <p class="suave propuesta-nota">La petición la entiende la IA (Gemini). Los jugadores le llegan sin nombre. Nada se guarda hasta que pulses «Guardar» en el editor.</p>
         </div>
@@ -1350,6 +1356,7 @@
   <script src="perfil-fv.js"></script>
   <script src="plan-test.js"></script>
   <script src="propuesta.js"></script>
+  <script src="sesion-bloques.js"></script>
   <script src="ia.js"></script>
   <script src="informes.js"></script>
   <script src="video-salto.js"></script>
