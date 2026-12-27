@@ -173,23 +173,34 @@ async function pintarVistaEquipo(caja) {
     caja.append(cab, tarjetaMapaCalor());
     return;
   }
-  // Cuándo hacer los test (ia.js): arriba del todo
+  // Lo de cada día a la vista (27/12/2026): cuándo hacer los test, el semáforo y los datos raros (si hay).
+  // Todo lo demás, plegado en «Más análisis» (se recuerda abierto mientras no se cierre).
   if (typeof tarjetaPlanificador === 'function') caja.appendChild(tarjetaPlanificador());
-  if (typeof tarjetaPregunta === 'function') caja.appendChild(tarjetaPregunta());
   caja.appendChild(tarjetaSemaforo());
+  const raros = tarjetaDatosRaros();
+  if (raros) caja.appendChild(raros);
+  const mas = crear('details', 'mas-analisis');
+  mas.id = 'mas-analisis';
+  mas.open = !!estado.test.masAnalisis;
+  mas.addEventListener('toggle', () => { estado.test.masAnalisis = mas.open; });
+  const sum = crear('summary');
+  sum.append(icono('ti-chart-dots-3'), crear('strong', null, ' Más análisis'), crear('span', 'suave', ' · mapa de test, por posición, pregunta a tus datos, informe del mes y fuentes'));
+  mas.appendChild(sum);
+  const dentro = crear('div', 'mas-analisis-dentro');
   const abrir = crear('button', 'tarjeta boton-abrir-mapa');
   abrir.type = 'button';
   const textos = crear('span', 'abrir-mapa-textos');
   textos.append(crear('strong', null, 'Abrir mapa de test'), crear('span', 'suave', 'Jugadores × test, en color'));
   abrir.append(icono('ti-table', 'abrir-mapa-icono'), textos, icono('ti-chevron-right', 'abrir-mapa-flecha'));
   abrir.addEventListener('click', () => { estado.test.mapaAbierto = true; pintarVistaTest(); window.scrollTo({ top: 0 }); });
-  caja.appendChild(abrir);
+  dentro.appendChild(abrir);
   const porPosicion = typeof tarjetaPorPosicion === 'function' ? tarjetaPorPosicion() : null;
-  if (porPosicion) caja.appendChild(porPosicion);
-  if (typeof tarjetaInforme === 'function') caja.appendChild(tarjetaInforme());
-  const raros = tarjetaDatosRaros();
-  if (raros) caja.appendChild(raros);
-  caja.appendChild(tarjetaFuentes());
+  if (porPosicion) dentro.appendChild(porPosicion);
+  if (typeof tarjetaPregunta === 'function') dentro.appendChild(tarjetaPregunta());
+  if (typeof tarjetaInforme === 'function') dentro.appendChild(tarjetaInforme());
+  dentro.appendChild(tarjetaFuentes());
+  mas.appendChild(dentro);
+  caja.appendChild(mas);
 }
 
 // Semáforo: un botón por jugador, primero los rojos

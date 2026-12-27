@@ -261,21 +261,17 @@ function pintarLesionados() {
     }
 
     const acciones = crear('div', 'acciones-lesion');
-    // Verbos claros: aquí es donde se mandan los ejercicios de readaptación
-    const bReadap = crear('button', 'boton', p.length ? ' Cambiar ejercicios' : ' Mandar ejercicios');
-    bReadap.prepend(icono(p.length ? 'ti-pencil' : 'ti-plus'));
-    bReadap.type = 'button';
-    bReadap.addEventListener('click', () => abrirReadaptacion(l));
     const bAlta = crear('button', 'boton secundario', ' Dar el alta');
     bAlta.prepend(icono('ti-circle-check'));
     bAlta.type = 'button';
     bAlta.addEventListener('click', () => darAlta(l));
-    // Readaptación por fases: motor o a mano, después IA y cambiarlo todo (readaptacion-motor.js)
-    const bIA = crear('button', 'boton secundario', ' Readaptación por fases');
+    // Un solo camino (27/12/2026): «Readaptación por fases» (motor o a mano, después IA y cambiarlo todo,
+    // readaptacion-motor.js). Lo ya mandado se cambia desde ahí («Cambiar lo mandado»).
+    const bIA = crear('button', 'boton', ' Readaptación por fases');
     bIA.prepend(icono('ti-stairs-up'));
     bIA.type = 'button';
     bIA.addEventListener('click', () => abrirReadaptacionIA(l));
-    acciones.append(bReadap, bIA, bAlta);
+    acciones.append(bIA, bAlta);
 
     t.append(cuerpo, info, baja, readap, acciones);
     caja.appendChild(t);
@@ -444,7 +440,7 @@ $('form-ejercicio').addEventListener('submit', async (e) => {
 $('dialogo-readaptacion').addEventListener('close', () => { if (estado.pestana === 'lesiones') pintarLesionados(); });
 
 // ---------------------------------------------------------------------
-// 5. WELLNESS DEL EQUIPO (se abre desde Inicio)
+// 5. WELLNESS: niveles e iconos (los usa la vista Plantilla de app.js)
 // ---------------------------------------------------------------------
 const ITEMS_WELLNESS = [['sueno', 'Sueño'], ['fatiga', 'Fatiga'], ['dolor_muscular', 'Dolor'], ['estres', 'Estrés']];
 // Icono de cada pregunta del wellness (cuadritos del móvil y su leyenda)
@@ -452,124 +448,3 @@ const ICONOS_ITEM_WELLNESS = { sueno: 'ti-moon', fatiga: 'ti-battery-2', dolor_m
 const nivelItem = (v) => (v == null ? 'nada' : v >= UMBRALES.itemMalo ? 'alto' : v >= 4 ? 'medio' : 'bien');
 const nivelHooper = (h) => (h == null ? 'nada' : h >= UMBRALES.hooperAlto ? 'alto' : h >= UMBRALES.hooperMedio ? 'medio' : 'bien');
 
-async function abrirWellness() {
-  const filas = estado.filasEquipo ?? [];
-  const hoy = new Date();
-  const hoyISO = fechaISO(hoy);
-  const dias = Array.from({ length: 7 }, (_, n) => fechaISO(sumarDias(hoy, n - 6)));   // de hace 6 días a hoy
-  $('wellness-fecha').textContent = hoy.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-  const caja = $('wellness-contenido');
-  caja.innerHTML = '';
-  caja.appendChild(crear('p', 'suave', 'Cargando…'));
-  $('dialogo-wellness').showModal();
-
-  const dnis = filas.map((f) => f.dni);
-  const { data, error } = dnis.length
-    ? await db.from('bienestar').select('dni, fecha, sueno, fatiga, dolor_muscular, estres, horas_sueno').in('dni', dnis).gte('fecha', dias[0]).lte('fecha', hoyISO)
-    : { data: [], error: null };
-  caja.innerHTML = '';
-  if (error) return caja.appendChild(crear('p', 'mensaje', explicarError(error)));
-
-  const porJugador = new Map();
-  for (const b of data) {
-    if (!porJugador.has(b.dni)) porJugador.set(b.dni, new Map());
-    porJugador.get(b.dni).set(b.fecha, b);
-  }
-  const hooperDe = (b) => (b ? b.sueno + b.fatiga + b.dolor_muscular + b.estres : null);
-
-  // Orden: primero los peores de hoy y luego los que faltan (los lesionados también lo rellenan)
-  const ordenadas = [...filas].sort((a, b) => {
-    const pa = hooperDe(porJugador.get(a.dni)?.get(hoyISO)) == null ? 2 : 1;
-    const pb = hooperDe(porJugador.get(b.dni)?.get(hoyISO)) == null ? 2 : 1;
-    if (pa !== pb) return pa - pb;
-    return (hooperDe(porJugador.get(b.dni)?.get(hoyISO)) ?? 0) - (hooperDe(porJugador.get(a.dni)?.get(hoyISO)) ?? 0);
-  });
-
-  const disponibles = filas;
-  const faltan = disponibles.filter((f) => !porJugador.get(f.dni)?.get(hoyISO));
-  const malos = disponibles.filter((f) => nivelHooper(hooperDe(porJugador.get(f.dni)?.get(hoyISO))) === 'alto');
-  const resumen = $('wellness-resumen');
-  resumen.innerHTML = '';
-  const hechos = crear('span', 'resumen-dato');
-  hechos.append(icono('ti-checks'), document.createTextNode(` ${disponibles.length - faltan.length}/${disponibles.length} rellenado`));
-  resumen.appendChild(hechos);
-  if (malos.length) {
-    const m = crear('span', 'resumen-dato alto');
-    m.append(icono('ti-mood-sad'), document.createTextNode(` ${malos.length} mal`));
-    resumen.appendChild(m);
-  }
-  // Qué es cada cuadrito (en el móvil no hay cabeceras de columna)
-  const ley = crear('span', 'leyenda-iconos solo-movil');
-  for (const [k, n] of ITEMS_WELLNESS) {
-    const e = crear('span', 'leyenda-icono');
-    e.append(icono(ICONOS_ITEM_WELLNESS[k] ?? 'ti-point'), document.createTextNode(' ' + n));
-    ley.appendChild(e);
-  }
-  resumen.appendChild(ley);
-
-  const tabla = crear('table', 'tabla-wellness');
-  const cab = crear('tr');
-  cab.append(crear('th', null, 'Jugador'));
-  for (const [, nombre] of ITEMS_WELLNESS) cab.appendChild(crear('th', 'item-col', nombre));
-  cab.append(crear('th', 'item-col', 'Horas'), crear('th', null, 'Hooper'), crear('th', 'semana-col', 'Últimos 7 días'));
-  const thead = crear('thead'); thead.appendChild(cab); tabla.appendChild(thead);
-  const tbody = crear('tbody');
-
-  for (const f of ordenadas) {
-    const tr = crear('tr');
-    const hoyB = porJugador.get(f.dni)?.get(hoyISO);
-    const tdNombre = crear('td', 'w-nombre');
-    tdNombre.appendChild(crear('strong', null, (f.dorsal ? f.dorsal + ' · ' : '') + f.nombre_apellidos));
-    if (f.lesion) { const l = icono('ti-first-aid-kit', 'marca-lesion'); l.title = 'Lesionado'; tdNombre.appendChild(l); }
-    // En el móvil las 4 respuestas van debajo del nombre
-    if (hoyB) {
-      // Cuatro cuadritos con icono y color (1 = muy bien, 7 = muy mal)
-      const items = crear('span', 'w-items-movil');
-      for (const [k, n] of ITEMS_WELLNESS) {
-        const c = crear('span', 'w-item ' + nivelItem(hoyB[k]));
-        c.title = `${n}: ${hoyB[k]}`;
-        c.append(icono(ICONOS_ITEM_WELLNESS[k] ?? 'ti-point'), document.createTextNode(hoyB[k]));
-        items.appendChild(c);
-      }
-      tdNombre.appendChild(items);
-    } else {
-      const e = etiqueta('', 'medio');
-      e.appendChild(icono('ti-alert-circle'));
-      e.title = 'Sin rellenar';
-      tdNombre.appendChild(e);
-    }
-    tr.appendChild(tdNombre);
-
-    for (const [k] of ITEMS_WELLNESS) {
-      const td = crear('td', 'item-col');
-      if (hoyB) td.appendChild(crear('span', 'valor-item ' + nivelItem(hoyB[k]), hoyB[k]));
-      tr.appendChild(td);
-    }
-    tr.appendChild(crear('td', 'item-col', hoyB?.horas_sueno != null ? String(hoyB.horas_sueno).replace('.', ',') : ''));
-    const h = hooperDe(hoyB);
-    const tdH = crear('td');
-    if (h != null) tdH.appendChild(crear('span', 'valor-hooper ' + nivelHooper(h), h));
-    tr.appendChild(tdH);
-
-    const tdSemana = crear('td', 'semana-col');
-    const tira = crear('span', 'tira-semana');
-    for (const d of dias) {
-      const hd = hooperDe(porJugador.get(f.dni)?.get(d));
-      const cuadro = crear('span', 'dia-w ' + nivelHooper(hd));
-      cuadro.title = aFecha(d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }) + (hd == null ? ': sin rellenar' : `: Hooper ${hd}`);
-      tira.appendChild(cuadro);
-    }
-    tdSemana.appendChild(tira);
-    tr.appendChild(tdSemana);
-    tbody.appendChild(tr);
-  }
-  tabla.appendChild(tbody);
-  const envoltorio = crear('div', 'tabla-desplazable');
-  envoltorio.appendChild(tabla);
-  caja.appendChild(envoltorio);
-  if (!filas.length) caja.appendChild(crear('p', 'suave', 'Este equipo no tiene jugadores.'));
-
-  const recordar = $('wellness-recordar');
-  recordar.hidden = !faltan.length;
-  recordar.href = 'https://wa.me/?text=' + encodeURIComponent(`Buenos días. Recordad rellenar hoy el wellness en Fut-Test. Faltan: ${faltan.map((f) => f.nombre_apellidos).join(', ')}.`);
-}

@@ -63,6 +63,11 @@ function pintarReadaptacionMotor() {
         explicacion: 'Readaptación escrita a mano.', origen: 'mano' };
       RM.paso = 'resultado'; pintarReadaptacionMotor();
     });
+    // Lo que ya tiene mandado se cambia aquí mismo (antes era otro botón en la tarjeta)
+    const mandados = R.l?.se_prescribe?.length ?? 0;
+    if (mandados) camino('ti-list-check', 'Cambiar lo mandado', `Ahora tiene ${mandados} ${mandados === 1 ? 'ejercicio' : 'ejercicios'}: cambiar series, quitar o añadir`, () => {
+      $('dialogo-readap-ia').close(); abrirReadaptacion(R.l);
+    });
     caja.appendChild(rej);
     return;
   }

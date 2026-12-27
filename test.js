@@ -1541,6 +1541,25 @@ function contenidoFicha(j, paraImprimir) {
   tarjeta.appendChild(tabla);
   rendimiento.push(tarjeta);
 
+  // En pantalla (27/12/2026): primero «Sus test»; test cruzados y fuerza-velocidad, plegados en «Más análisis».
+  // En el PDF técnico sale todo.
+  if (!paraImprimir) {
+    const otros = rendimiento.filter((x) => x !== tarjeta);
+    rendimiento.length = 0;
+    rendimiento.push(tarjeta);
+    if (otros.length) {
+      const mas = crear('details', 'mas-analisis');
+      mas.open = !!estado.test.masFicha;
+      mas.addEventListener('toggle', () => { estado.test.masFicha = mas.open; });
+      const sum = crear('summary');
+      sum.append(icono('ti-chart-dots-3'), crear('strong', null, ' Más análisis'), crear('span', 'suave', ' · test cruzados y perfil fuerza-velocidad'));
+      const dentro = crear('div', 'mas-analisis-dentro');
+      dentro.append(...otros);
+      mas.append(sum, dentro);
+      rendimiento.push(mas);
+    }
+  }
+
   // En el PDF sale todo seguido; en pantalla, una sección cada vez
   if (paraImprimir) { cont.append(...resumen, ...rendimiento, ...plan); return cont; }
   const secciones = { resumen: ['Resumen', 'ti-layout-dashboard', resumen], rendimiento: ['Rendimiento', 'ti-chart-histogram', rendimiento], plan: ['Plan', 'ti-calendar-plus', plan] };
