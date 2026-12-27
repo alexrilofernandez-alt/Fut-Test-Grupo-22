@@ -3305,3 +3305,10 @@ body.con-guia { overflow: hidden; }
 .mas-analisis { margin-top: .8rem; }
 .mas-analisis > summary { padding: .8rem 1rem; border-radius: 12px; background: var(--marino); border: 1px dashed var(--marino-3); }
 .mas-analisis-dentro { display: grid; gap: 1rem; margin-top: .8rem; }
+
+/* Fiabilidad con pocos datos (27/12/2026) */
+.aviso-fiabilidad { margin: 0 0 .8rem; padding: .55rem .8rem; border-radius: 10px; font-size: .85rem; background: var(--marino); border-left: 3px solid var(--celeste); color: var(--texto); }
+.aviso-fiabilidad.baja { border-left-color: #f59e0b; }
+.chip-pocos-datos { display: inline-block; justify-self: start; width: max-content; margin-left: .4rem; padding: .05rem .4rem; border-radius: 999px; font-size: .68rem; font-weight: 600;
+  background: rgba(245, 158, 11, .15); color: #fbbf24; vertical-align: middle; }
+.nota-fiabilidad { font-size: .78rem; margin-top: .5rem; }

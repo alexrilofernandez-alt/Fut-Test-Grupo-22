@@ -107,7 +107,7 @@ async function imprimirInformeJugador(j) {
   for (const f of fuertes.slice(0, 3)) {
     const def = definicionTest(f.test);
     const p = crear('p', 'informe-item');
-    p.append(crear('strong', null, `${f.test}: ${conUnidad(f.valor, def)}`), document.createTextNode(` — ${queMide(f.test)}, mejor que la media del equipo (${conUnidad(f.media, def)}).`));
+    p.append(crear('strong', null, `${f.test}: ${conUnidad(f.valor, def)}`), document.createTextNode(` — ${queMide(f.test)}, ${f.contra === 'edad' ? 'por encima de lo normal a tu edad' + (f.media != null ? ` (${conUnidad(f.media, def)})` : '') : `mejor que la media del equipo (${conUnidad(f.media, def)})`}.`));
     fuertesT.appendChild(p);
   }
   const debilesT = crear('div', 'tarjeta informe-mejorar');

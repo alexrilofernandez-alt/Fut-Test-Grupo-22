@@ -1229,16 +1229,59 @@ function indicadoresSimples(j) {
   return out;
 }
 
-// Puntos fuertes y débiles: z ≥ 0,5 fuerte; z ≤ −0,5 débil
+// ---------------------------------------------------------------------
+// Fiabilidad (27/12/2026): con pocos datos los análisis engañan.
+//  · Menos de MIN_EQUIPO jugadores con un test → la media del equipo no sirve:
+//    se compara con la referencia de su edad (referencias.js), si la hay.
+//  · Menos de MIN_TOMAS tomas de un jugador en un test → «pocos datos · orientativo».
+const MIN_EQUIPO = 8, MIN_TOMAS = 3;
+const jugadoresConTest = (nombre) => estado.test.jugadores.filter((j) => ultimaToma(nombre, j.dni)).length;
+const tomasDe = (nombre, dni) => new Set(estado.test.tomas.filter((t) => t.test === nombre && t.dni === dni && t.valor != null && !t.sospechosa).map((t) => t.fecha)).size;
+const pocasTomas = (nombre, dni) => tomasDe(nombre, dni) < MIN_TOMAS;
+const equipoCorto = (nombre) => jugadoresConTest(nombre) < MIN_EQUIPO;
+// Cómo está un jugador en un test: contra el equipo o, si el equipo tiene pocos datos, contra su edad
+function comparacionJugador(nombre, j) {
+  const ult = ultimaToma(nombre, j.dni);
+  if (!ult) return null;
+  if (equipoCorto(nombre)) {
+    const cat = categoriaJugador(j, ult.fecha);
+    const ref = referenciaTest(nombre, cat);
+    const c = compararConReferencia(ult.valor, nombre, cat);
+    if (c) {
+      const z = c.z ?? (c.nivel === 'debajo' ? -1 : c.nivel === 'encima' ? 1 : 0);
+      return { z, contra: 'edad', media: ref?.media ?? null, textoRef: c.texto, valor: ult.valor };
+    }
+  }
+  const pz = puntuacionesZ(nombre);
+  const z = pz?.z.get(j.dni);
+  return z == null ? null : { z, contra: 'equipo', media: pz.media, valor: ult.valor, equipoCorto: equipoCorto(nombre) };
+}
+// Resumen de fiabilidad de un jugador: cuántos de sus test tienen menos de 3 tomas
+function fiabilidadJugador(j) {
+  const suyos = nombresConDatos().filter((n) => ultimaToma(n, j.dni));
+  const pocos = suyos.filter((n) => pocasTomas(n, j.dni));
+  return { total: suyos.length, pocos: pocos.length, nivel: !suyos.length ? 'sin' : pocos.length === suyos.length ? 'baja' : pocos.length ? 'media' : 'alta' };
+}
+function avisoFiabilidad(j) {
+  const f = fiabilidadJugador(j);
+  if (f.nivel === 'alta' || f.nivel === 'sin') return null;
+  const p = crear('p', 'aviso-fiabilidad ' + f.nivel);
+  p.append(icono('ti-alert-circle'), crear('strong', null, f.nivel === 'baja' ? ' Pocos datos · orientativo' : ' Fiabilidad media'),
+    document.createTextNode(` · ${f.pocos} de ${f.total} test con menos de ${MIN_TOMAS} tomas. Con más tomas las comparaciones y las recomendaciones serán más seguras.`));
+  return p;
+}
+function chipPocosDatos() { const c = crear('span', 'chip-pocos-datos', 'pocos datos'); c.title = `Menos de ${MIN_TOMAS} tomas: orientativo`; return c; }
+
+// Puntos fuertes y débiles: z ≥ 0,5 fuerte; z ≤ −0,5 débil (contra el equipo o contra su edad)
 function fuertesYDebiles(dni) {
   const fuertes = [], debiles = [];
+  const j = estado.test.jugadores.find((x) => x.dni === dni) ?? { dni };
   for (const nombre of nombresConDatos()) {
-    const pz = puntuacionesZ(nombre);
-    const z = pz?.z.get(dni);
-    if (z == null) continue;
-    const item = { test: nombre, z, valor: ultimaToma(nombre, dni).valor, media: pz.media };
-    if (z >= 0.5) fuertes.push(item);
-    else if (z <= -0.5) debiles.push(item);
+    const c = comparacionJugador(nombre, j);
+    if (!c) continue;
+    const item = { test: nombre, z: c.z, valor: c.valor, media: c.media, contra: c.contra, textoRef: c.textoRef, pocos: pocasTomas(nombre, dni) };
+    if (c.z >= 0.5) fuertes.push(item);
+    else if (c.z <= -0.5) debiles.push(item);
   }
   fuertes.sort((a, b) => b.z - a.z);
   debiles.sort((a, b) => a.z - b.z);
@@ -1272,7 +1315,7 @@ function recomendaciones(j) {
   }
   const { debiles } = fuertesYDebiles(j.dni);
   for (const d of debiles) {
-    if (EJERCICIOS_POR_DEBILIDAD[d.test]) recs.push({ motivo: `${d.test} por debajo del equipo`, tests: [d.test], ejercicios: EJERCICIOS_POR_DEBILIDAD[d.test] });
+    if (EJERCICIOS_POR_DEBILIDAD[d.test]) recs.push({ motivo: `${d.test} por debajo ${d.contra === 'edad' ? 'de su edad' : 'del equipo'}`, tests: [d.test], ejercicios: EJERCICIOS_POR_DEBILIDAD[d.test], pocos: d.pocos });
   }
   for (const ind of indicadoresJugador(j)) {
     if (ind.nivel === 'bien' || ind.nivel === 'neutro') continue;
@@ -1464,16 +1507,22 @@ function contenidoFicha(j, paraImprimir) {
     for (const it of items) {
       const def = definicionTest(it.test);
       const li = crear('li', clase);
-      li.append(crear('strong', null, it.test), crear('span', null, `${conUnidad(it.valor, def)} · media ${conUnidad(it.media, def)}`));
+      const contra = it.contra === 'edad' ? (it.media != null ? `ref. su edad ${conUnidad(it.media, def)}` : `su edad: ${it.textoRef?.toLowerCase() ?? ''}`) : `media ${conUnidad(it.media, def)}`;
+      li.append(crear('strong', null, it.test), crear('span', null, `${conUnidad(it.valor, def)} · ${contra}`));
+      if (it.pocos && fiabilidadJugador(j).nivel === 'media') li.appendChild(chipPocosDatos());
       ul.appendChild(li);
     }
     return ul;
   };
-  lista.append(crear('h4', null, 'Fuertes'), pinta(fd.fuertes, 'fuerte', 'Ninguno claramente por encima del equipo.'),
-    crear('h4', null, 'A mejorar'), pinta(fd.debiles, 'debil', 'Ninguno claramente por debajo del equipo.'));
+  lista.append(crear('h4', null, 'Fuertes'), pinta(fd.fuertes, 'fuerte', 'Ninguno claramente por encima.'),
+    crear('h4', null, 'A mejorar'), pinta(fd.debiles, 'debil', 'Ninguno claramente por debajo.'));
+  if ([...fd.fuertes, ...fd.debiles].some((x) => x.contra === 'edad'))
+    lista.appendChild(crear('p', 'suave nota-fiabilidad', `Donde el equipo tiene menos de ${MIN_EQUIPO} jugadores con el test, se compara con futbolistas de su edad (la media de pocos jugadores engaña).`));
 
   const fila1 = crear('div', 'rejilla-graficas');
   fila1.append(perfil, lista);
+  const aviso = avisoFiabilidad(j);
+  if (aviso) resumen.push(aviso);
   resumen.push(fila1);
 
   // Indicadores cruzados
@@ -1528,7 +1577,9 @@ function contenidoFicha(j, paraImprimir) {
     const ult = ultimaToma(n, j.dni);
     const pz = puntuacionesZ(n);
     const tr = document.createElement('tr');
-    tr.append(crear('td', 'jugador-nombre', n), crear('td', 'numero', conUnidad(ult.valor, def)));
+    const tdN = crear('td', 'jugador-nombre', n);
+    if (pocasTomas(n, j.dni) && fiabilidadJugador(j).nivel === 'media') tdN.appendChild(chipPocosDatos());
+    tr.append(tdN, crear('td', 'numero', conUnidad(ult.valor, def)));
     const evo = crear('td', 'celda-mini');
     evo.appendChild(miniEvolucion(tomasPorJugador(n).get(j.dni) ?? [], def));
     tr.appendChild(evo);

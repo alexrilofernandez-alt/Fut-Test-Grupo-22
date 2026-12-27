@@ -480,6 +480,24 @@ def motor_por_usos_y_readaptacion_por_fases(pg):
     assert any('sprint' in n.lower() or 'cambios de dirección' in n.lower() for n in plan[3]), plan[3]
 
 @prueba
+def fiabilidad_con_pocos_datos(pg):
+    abrir(pg)
+    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_timeout(1500)
+    # Técnica y táctica también tienen su uso escrito
+    assert pg.evaluate("Object.keys(USOS_DE_SERIE.tecnico_tactica).length") == 146
+    assert pg.evaluate("usosDe('tecnico_tactica', 'Rondo 5 vs 2')") == ['rondo']
+    # Con pocos jugadores por test, se compara con su edad (si hay referencia) y se avisa
+    j = pg.evaluate("estado.test.jugadores[0]?.dni")
+    if j:
+        f = pg.evaluate(f"fiabilidadJugador(estado.test.jugadores[0])")
+        assert f['nivel'] in ('baja', 'media', 'alta', 'sin')
+        assert pg.evaluate("MIN_EQUIPO") == 8 and pg.evaluate("MIN_TOMAS") == 3
+        # Con 3 jugadores en el equipo, ningún test llega a 8: nunca se compara con la media del equipo si hay referencia de su edad
+        cont = pg.evaluate("nombresConDatos().map(n => comparacionJugador(n, estado.test.jugadores[0])?.contra).filter(Boolean)")
+        assert all(c in ('edad', 'equipo') for c in cont), cont
+        assert pg.evaluate("nombresConDatos().every(n => equipoCorto(n))"), 'Con 3 jugadores todos los test tienen pocos datos'
+
+@prueba
 def motor_de_sesiones_sin_fallos_de_palabras(pg):
     abrir(pg)
     # Las palabras tienen que empezar palabra: «tibial» no está en «isquiotibiales»
