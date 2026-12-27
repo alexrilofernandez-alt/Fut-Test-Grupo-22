@@ -401,7 +401,7 @@ function objetivoDelDia(ctx, objetivo, semilla) {
   if (md === 0 || md === 1) return objetivo === 'recuperacion' ? objetivo : 'activacion';
   if (Array.isArray(objetivo)) return objetivo;
   if (objetivo !== 'auto') return objetivo;
-  if (mdMas === 1 || (mdMas === 2 && md != null && md >= 5)) return 'recuperacion';
+  if (mdMas === 1) return 'recuperacion';   // solo el día después del partido (27/12/2026)
   const porCalendario = md === 2 ? 'velocidad' : md === 3 ? 'resistencia' : md === 4 || md === 5 ? 'fuerza' : null;
   // Necesidad de los test: el grupo de tipos con más puntos
   const puntos = {};
@@ -1006,7 +1006,86 @@ $('propuesta-usar').addEventListener('click', usarPropuesta);
 // → velocidad → activación; recuperación tras el partido), sin repetir ejercicios en la
 // semana. Cada día se puede cambiar o abrir en el editor; «Guardar la semana» las crea todas.
 const LETRAS_SEMANA = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-const sem = { inicio: null, dias: new Set(), duracion: 75, plan: null, semillas: {}, partidoDia: null };
+const sem = { inicio: null, dias: new Set(), duracion: 75, plan: null, semillas: {}, partidoDia: null, focos: new Map(), enfoque: 'equilibrada', texto: '' };
+
+// Qué puede tocar cada día (27/12/2026). «auto» = el motor lo decide con los mínimos de la semana.
+const FOCOS_DIA = [
+  ['auto', 'Automático'], ['fuerza', 'Fuerza (tren inferior)'], ['fuerza_superior', 'Fuerza (tren superior y core)'],
+  ['fuerza+velocidad', 'Fuerza + velocidad'], ['velocidad', 'Velocidad'], ['cambio_direccion', 'Cambio de dirección'],
+  ['salto', 'Saltos'], ['resistencia', 'Resistencia'], ['fuerza+resistencia', 'Fuerza + resistencia'],
+  ['tecnico_tactica', 'Técnica y táctica'], ['tecnico_tactica+salto', 'Táctica + saltos'],
+  ['recuperacion', 'Recuperación'], ['activacion', 'Activación']
+];
+const NOMBRE_FOCO = Object.fromEntries(FOCOS_DIA);
+// Reparto automático según cuántos días de trabajo hay (sin contar el día después ni el día antes del partido).
+// Garantiza cada semana al menos 2 estímulos de fuerza (uno puede ser preventivo), velocidad, resistencia y balón.
+const REPARTO_SEMANA = {
+  1: ['fuerza+velocidad'],
+  2: ['fuerza+resistencia', 'velocidad'],
+  3: ['fuerza', 'resistencia', 'velocidad'],
+  4: ['fuerza', 'resistencia', 'tecnico_tactica+salto', 'velocidad'],
+  5: ['fuerza', 'resistencia', 'tecnico_tactica', 'fuerza_superior', 'velocidad'],
+  6: ['fuerza', 'resistencia', 'tecnico_tactica', 'cambio_direccion', 'fuerza_superior', 'velocidad']
+};
+const ENFOQUES_SEMANA = [['equilibrada', 'Equilibrada'], ['fisico', 'Más físico'], ['tactico', 'Más táctico']];
+
+// Entiende frases como «lunes fuerza tren inferior, miércoles velocidad, viernes táctica»
+// o «día 1 fuerza, día 2 velocidad». Devuelve Map(índice de día de la semana o 'n1'… -> foco)
+const DIAS_TEXTO = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
+function focoDeTexto(t) {
+  const x = normalizar(t);
+  const tiene = (...p) => p.some((w) => x.includes(w));
+  if (tiene('recuper', 'regenera')) return 'recuperacion';
+  if (tiene('activacion', 'prepartido')) return 'activacion';
+  const fuerza = tiene('fuerza', 'gimnasio', 'pesas'), vel = tiene('velocidad', 'sprint'), sal = tiene('salto', 'pliometr'),
+    res = tiene('resistencia', 'aerobic', 'intermitente'), tt = tiene('tactic', 'tecnic', 'balon', 'posicional', 'presion', 'posesion'),
+    cd = tiene('cambio de direccion', 'agilidad');
+  if (fuerza && tiene('superior', 'core', 'brazos')) return 'fuerza_superior';
+  if (fuerza && vel) return 'fuerza+velocidad';
+  if (fuerza && res) return 'fuerza+resistencia';
+  if (tt && sal) return 'tecnico_tactica+salto';
+  if (fuerza) return 'fuerza';
+  if (vel) return 'velocidad';
+  if (cd) return 'cambio_direccion';
+  if (sal) return 'salto';
+  if (res) return 'resistencia';
+  if (tt) return 'tecnico_tactica';
+  return null;
+}
+function focosDeTexto(texto) {
+  const out = new Map();
+  for (const trozo of String(texto ?? '').split(/[,;.\n]+| y (?=(?:el |la )?(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|d[ií]a|primer|segundo|tercer|cuarto|quinto))/i)) {
+    const n = normalizar(trozo);
+    const foco = focoDeTexto(trozo);
+    if (!foco) continue;
+    const d = DIAS_TEXTO.findIndex((w) => n.includes(w));
+    if (d >= 0) { out.set(d, foco); continue; }
+    const m = n.match(/dia\s*(\d)|(primer|segundo|tercer|cuarto|quinto|sexto)/);
+    if (m) out.set('n' + (m[1] ? Number(m[1]) : ['primer', 'segundo', 'tercer', 'cuarto', 'quinto', 'sexto'].indexOf(m[2]) + 1), foco);
+  }
+  return out;
+}
+
+// Estructura de bloques de un foco (sesion-bloques.js)
+function estructuraDeFoco(foco, duracion) {
+  if (foco === 'fuerza_superior') return estructuraPara(['fuerza'], duracion).map((b) => (b.contenido === 'fuerza_inferior' ? { ...b, contenido: 'fuerza_superior' } : b));
+  return estructuraPara(foco.split('+'), duracion);
+}
+// Mínimos de la semana: si un día de trabajo no lleva fuerza de piernas, lleva fuerza preventiva (nórdico y Copenhague);
+// con «Más físico» se añade también un bloque físico; con «Más táctico», más tiempo de balón
+function completarEstructura(bloques, foco, enfoque, duracion, md) {
+  let b = bloques.map((x) => ({ ...x }));
+  const trabajo = !['recuperacion', 'activacion'].includes(foco) && md !== 1;
+  const hay = (c) => b.some((x) => x.contenido === c);
+  const meter = (contenido, min) => { const i = b.findIndex((x) => x.contenido === 'vuelta_calma'); b.splice(i < 0 ? b.length : i, 0, { contenido, min }); };
+  if (trabajo && !hay('fuerza_inferior') && !hay('preventivo')) meter('preventivo', 8);
+  if (enfoque === 'fisico' && trabajo) {
+    if (!hay('saltos') && !hay('fuerza_inferior')) meter('saltos', 10);
+    else if (!hay('core')) meter('core', 8);
+  }
+  if (enfoque === 'tactico' && trabajo && !hay('tactica')) { const i = b.findIndex((x) => x.contenido === 'partido'); b.splice(i < 0 ? b.length - 1 : i, 0, { contenido: 'tactica', min: 15 }); }
+  return ajustarMinutos(b, duracion);
+}
 
 function modoPantallaPropuesta() {
   const semana = pr.modo === 'semana';
@@ -1063,7 +1142,7 @@ function pintarSemanaPropuesta() {
   LETRAS_SEMANA.forEach((d, i) => {
     const b = crear('button', 'chip-boton' + (sem.dias.has(i) ? ' activo' : ''), d);
     b.type = 'button'; b.dataset.dia = i; b.setAttribute('aria-pressed', String(sem.dias.has(i)));
-    b.addEventListener('click', () => { sem.dias.has(i) ? sem.dias.delete(i) : sem.dias.add(i); sem.plan = null; pintarSemanaPropuesta(); });
+    b.addEventListener('click', () => { if (sem.dias.has(i)) { sem.dias.delete(i); sem.focos.delete(i); } else sem.dias.add(i); sem.plan = null; pintarSemanaPropuesta(); });
     dias.appendChild(b);
   });
   opciones.appendChild(dias);
@@ -1077,6 +1156,43 @@ function pintarSemanaPropuesta() {
   });
   opciones.appendChild(partido);
   opciones.appendChild(crear('p', 'suave propuesta-nota', 'Si el partido ya está en el calendario, se usa ese. Si no, se cuenta con este día (no se guarda).'));
+  opciones.appendChild(crear('h3', 'subtitulo-editor', 'Enfoque de la semana'));
+  const enf = crear('div', 'propuesta-chips'); enf.id = 'semana-enfoque';
+  for (const [v, t] of ENFOQUES_SEMANA) {
+    const x = crear('button', 'chip-boton' + (sem.enfoque === v ? ' activo' : ''), t);
+    x.type = 'button'; x.setAttribute('aria-pressed', String(sem.enfoque === v));
+    x.addEventListener('click', () => { sem.enfoque = v; sem.plan = null; pintarSemanaPropuesta(); });
+    enf.appendChild(x);
+  }
+  opciones.appendChild(enf);
+  opciones.appendChild(crear('h3', 'subtitulo-editor', 'Qué toca cada día'));
+  const focos = crear('div', 'semana-focos'); focos.id = 'semana-focos';
+  for (const i of [...sem.dias].sort((a, b) => a - b)) {
+    const l = crear('label', 'semana-foco');
+    l.appendChild(crear('span', null, ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'][i]));
+    const sel = document.createElement('select'); sel.dataset.dia = i;
+    for (const [v, t] of FOCOS_DIA) sel.appendChild(new Option(t, v, false, (sem.focos.get(i) ?? 'auto') === v));
+    sel.addEventListener('change', () => { if (sel.value === 'auto') sem.focos.delete(i); else sem.focos.set(i, sel.value); sem.plan = null; });
+    l.appendChild(sel);
+    focos.appendChild(l);
+  }
+  opciones.appendChild(focos);
+  const texto = crear('label');
+  texto.appendChild(crear('span', null, 'Pequeña descripción (opcional)'));
+  const area = crear('textarea'); area.rows = 2; area.maxLength = 500; area.id = 'semana-texto'; area.value = sem.texto;
+  area.placeholder = 'Ej.: lunes fuerza de tren inferior, miércoles velocidad, jueves táctica de presión';
+  area.addEventListener('change', () => {
+    sem.texto = area.value;
+    const leidos = focosDeTexto(area.value);
+    const ordenados = [...sem.dias].sort((a, b) => a - b);
+    for (const [k, f] of leidos) {
+      const d = typeof k === 'number' ? k : ordenados[Number(k.slice(1)) - 1];
+      if (d != null && sem.dias.has(d)) sem.focos.set(d, f);
+    }
+    if (leidos.size) { sem.plan = null; pintarSemanaPropuesta(); avisoFlotante(`Entendido: ${leidos.size} ${leidos.size === 1 ? 'día' : 'días'} con su contenido`); }
+  });
+  texto.appendChild(area);
+  opciones.appendChild(texto);
   opciones.appendChild(crear('h3', 'subtitulo-editor', 'Duración de cada sesión'));
   const dur = crear('div', 'propuesta-chips');
   for (const m of [60, 75, 90]) {
@@ -1131,19 +1247,32 @@ async function calcularSemana() {
     }
     const plan = [];
     const usadosSemana = new Set();
-    let anteriorObj = null;
+    // Días de trabajo (ni el día después ni el día antes del partido) y su foco automático
+    const infos = dias.map((fecha) => ({ fecha, ctx: contextoDelDia(base, fecha, new Set()) }));
+    const trabajo = infos.filter((x) => x.ctx.diasAlPartido !== 1 && x.ctx.diasAlPartido !== 0 && x.ctx.diasDesdePartido !== 1);
+    // Los días que el entrenador ya ha elegido se quitan del reparto; el resto, en orden, y la velocidad el más cercano al partido
+    const elegidos = trabajo.map((x) => sem.focos.get(diaSemanaDe(x.fecha))).filter(Boolean);
+    const pool = [...(REPARTO_SEMANA[Math.min(6, Math.max(1, trabajo.length))] ?? [])];
+    for (const e of elegidos) { const k = pool.findIndex((f) => f === e || f.split('+').some((x) => e.split('+').includes(x))); if (k >= 0) pool.splice(k, 1); }
+    const libres = trabajo.filter((x) => !sem.focos.has(diaSemanaDe(x.fecha)));
+    const focoAuto = new Map();
+    const iVel = pool.indexOf('velocidad');
+    if (iVel >= 0 && libres.length) { focoAuto.set(libres[libres.length - 1].fecha, 'velocidad'); pool.splice(iVel, 1); }
+    for (const x of libres) if (!focoAuto.has(x.fecha)) focoAuto.set(x.fecha, pool.shift() ?? 'tecnico_tactica');
+    // Dos días antes del partido, nada de fuerza pesada ni resistencia larga
+    for (const x of libres) if (x.ctx.diasAlPartido === 2 && /fuerza|resistencia/.test(focoAuto.get(x.fecha))) focoAuto.set(x.fecha, 'tecnico_tactica');
     for (const fecha of dias) {
       const yaHay = base.sesiones.filter((s) => s.fecha === fecha);
       if (yaHay.some((s) => s.tipo === 'partido')) { plan.push({ fecha, partido: true }); continue; }
       if (yaHay.length) { plan.push({ fecha, yaHay }); continue; }
       const ctx = contextoDelDia(base, fecha, usadosSemana);
-      let semilla = sem.semillas[fecha] ?? 0;
-      let prop = proponerSesion(ctx, { objetivo: 'auto', duracion: sem.duracion, semilla });
-      // Sin partido cerca: no repetir el mismo objetivo dos días seguidos
-      if (prop.objetivo === anteriorObj && ctx.diasAlPartido == null) prop = proponerSesion(ctx, { objetivo: 'auto', duracion: sem.duracion, semilla: semilla + 1 });
-      anteriorObj = prop.objetivo;
-      prop.tareas.forEach((t) => usadosSemana.add(t.nombre_tarea));
-      plan.push({ fecha, prop, ctx });
+      const elegido = sem.focos.get(diaSemanaDe(fecha));
+      const md = ctx.diasAlPartido;
+      const foco = elegido ?? (ctx.diasDesdePartido === 1 ? 'recuperacion' : md === 1 ? 'activacion' : focoAuto.get(fecha) ?? 'tecnico_tactica');
+      const d = { fecha, ctx, foco, elegido: !!elegido };
+      d.prop = propuestaDelDia(d, usadosSemana);
+      d.prop.tareas.filter((t) => t.tipo === 'tecnico_tactica').forEach((t) => usadosSemana.add(t.nombre_tarea));
+      plan.push(d);
     }
     sem.plan = plan;
     sem.base = base;
@@ -1168,8 +1297,17 @@ function pintarPlanSemana(caja) {
     }
     const p = d.prop;
     const md = d.ctx.diasAlPartido;
-    cab.append(crear('span', 'semana-objetivo', p.nombreObjetivo), crear('span', 'suave', ` · ${md != null ? 'MD-' + md + ' · ' : ''}≈${p.duracionReal}′`));
+    const selFoco = document.createElement('select'); selFoco.className = 'semana-objetivo-select'; selFoco.setAttribute('aria-label', 'Qué toca este día');
+    for (const [v, t] of FOCOS_DIA.filter(([v]) => v !== 'auto')) selFoco.appendChild(new Option(t, v, false, v === d.foco));
+    selFoco.addEventListener('change', () => {
+      d.foco = selFoco.value; d.elegido = true;
+      const usados = new Set(sem.plan.filter((x) => x !== d && x.prop).flatMap((x) => x.prop.tareas.filter((t) => t.tipo === 'tecnico_tactica').map((t) => t.nombre_tarea)));
+      d.prop = propuestaDelDia(d, usados);
+      const y = window.scrollY; pintarSemanaPropuesta(); window.scrollTo({ top: y });
+    });
+    cab.append(selFoco, crear('span', 'suave', ` · ${md != null ? 'MD-' + md + ' · ' : ''}${p.duracionReal}′`));
     tarjeta.appendChild(cab);
+    if (p.conIA) tarjeta.appendChild(crear('p', 'suave semana-aviso', `Revisada por la IA (${p.cambiosIA ? p.cambiosIA + ' ' + (p.cambiosIA === 1 ? 'cambio' : 'cambios') : 'sin cambios'}): ${p.explicacion}`));
     if (p.avisos.some((a) => a.nivel !== 'info')) tarjeta.appendChild(crear('p', 'suave semana-aviso', p.avisos.filter((a) => a.nivel !== 'info').map((a) => a.texto).join(' ')));
     const ejercicios = crear('div', 'semana-ejercicios');
     for (const t of p.tareas) {
@@ -1185,14 +1323,22 @@ function pintarPlanSemana(caja) {
       sem.semillas[d.fecha] = (sem.semillas[d.fecha] ?? 0) + 1;
       const usados = new Set(sem.plan.filter((x) => x !== d && x.prop).flatMap((x) => x.prop.tareas.map((t) => t.nombre_tarea)));
       d.ctx = contextoDelDia(sem.base, d.fecha, usados);
-      d.prop = proponerSesion(d.ctx, { objetivo: 'auto', duracion: sem.duracion, semilla: sem.semillas[d.fecha] });
+      d.prop = propuestaDelDia(d, new Set([...usados].filter((n) => tipoDeEjercicio(n) === 'tecnico_tactica')));
+      const y = window.scrollY; pintarSemanaPropuesta(); window.scrollTo({ top: y });
+    });
+    const ia = crear('button', 'enlace-texto', ' Mejorar con IA'); ia.type = 'button'; ia.prepend(icono('ti-sparkles'));
+    ia.addEventListener('click', async () => {
+      ia.disabled = true; ia.lastChild.textContent = ' La IA lo está mirando…';
+      const r = await revisarConIA(d.ctx, d.prop, sem.texto || `Día de ${NOMBRE_FOCO[d.foco]}`);
+      ia.disabled = false;
+      if (!r.ok) { ia.lastChild.textContent = ' Mejorar con IA'; return avisoFlotante(r.motivo); }
       const y = window.scrollY; pintarSemanaPropuesta(); window.scrollTo({ top: y });
     });
     const editar = crear('button', 'enlace-texto', ' Abrir en el editor'); editar.type = 'button'; editar.prepend(icono('ti-pencil'));
     editar.addEventListener('click', () => abrirDiaEnEditor(d));
     const quitar = crear('button', 'enlace-texto', ' Quitar este día'); quitar.type = 'button'; quitar.prepend(icono('ti-x'));
     quitar.addEventListener('click', () => { sem.plan = sem.plan.filter((x) => x !== d); const y = window.scrollY; pintarSemanaPropuesta(); window.scrollTo({ top: y }); });
-    acciones.append(otra, editar, quitar);
+    acciones.append(otra, ia, editar, quitar);
     tarjeta.appendChild(acciones);
     lista.appendChild(tarjeta);
   }
@@ -1205,6 +1351,16 @@ function pintarPlanSemana(caja) {
     const pie = crear('div', 'propuesta-acciones'); pie.appendChild(guardar);
     caja.appendChild(pie);
   }
+}
+
+// La sesión de un día de la semana: los bloques de su foco + los mínimos de la semana
+function propuestaDelDia(d, usadosSemana) {
+  const bloques = completarEstructura(estructuraDeFoco(d.foco, sem.duracion), d.foco, sem.enfoque, sem.duracion, d.ctx.diasAlPartido);
+  const excluir = [...usadosSemana];
+  const prop = sesionPorBloques(d.ctx, bloques, { objetivo: d.foco.split('+')[0], duracion: sem.duracion, semilla: sem.semillas[d.fecha] ?? 0,
+    peticion: sem.texto, excluir, fase: 'desarrollo' });
+  prop.nombreObjetivo = NOMBRE_FOCO[d.foco] ?? prop.nombreObjetivo;
+  return prop;
 }
 
 const tareasLimpias = (p) => p.tareas.map(({ _para, _porque, _textoIA, _ia, ...t }) => t);
