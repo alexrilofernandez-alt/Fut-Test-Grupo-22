@@ -3270,3 +3270,12 @@ body.con-guia { overflow: hidden; }
 .pt-dia-partido { opacity: .85; }
 .etiqueta-test { background: var(--celeste); color: #04223a; font-weight: 800; font-size: .7rem; border-radius: 6px; padding: .1rem .4rem; margin: 0 .4rem; }
 .dato-corto input[type=date] { width: auto; min-width: 9.5rem; }
+/* Readaptación editable (readaptacion-motor.js) */
+.readap-explicacion { width: 100%; }
+.readap-input { width: 100%; margin: .3rem 0; }
+.readap-toca { display: inline-flex; gap: .3rem; align-items: center; font-size: .8rem; margin-left: .5rem; }
+.readap-ejercicios-edit { display: grid; gap: .3rem; margin: .4rem 0; }
+.readap-ej { display: grid; grid-template-columns: 1fr 4.4rem auto 4.4rem auto; gap: .35rem; align-items: center; }
+.readap-ej input { min-width: 0; }
+.readap-anadir { width: 100%; margin: .2rem 0 .4rem; }
+.readap-criterio { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: .3rem; }
