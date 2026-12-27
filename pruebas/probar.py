@@ -220,6 +220,7 @@ def proponer_sesion_con_ia_solo_usa_el_repositorio(pg):
     pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 3)), [], null)"); pg.wait_for_timeout(400)
     pg.click('#boton-proponer-sesion')
     pg.click('#propuesta-objetivos [data-objetivo="tecnico_tactica"]')
+    pg.click('#propuesta-ajustes > summary')
     pg.fill('#propuesta-peticion', 'más juego')
     pg.click('#propuesta-proponer'); pg.wait_for_selector('#propuesta-resultado:not([hidden])', timeout=6000)
     texto = pg.inner_text('#propuesta-resultado')
@@ -389,7 +390,8 @@ def ejercicios_de_otros_equipos_no_se_ven(pg):
 def preguntar_a_los_datos_sin_nombres(pg):
     abrir(pg)
     pg.evaluate("window.RESPUESTA_IA = { respuesta: 'El que más ha mejorado es J9.', tabla: { columnas: ['Jugador', 'CMJ'], filas: [['J9', '36']] } }")
-    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_selector('#pregunta-datos', timeout=6000)
+    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_selector('#mas-analisis > summary', timeout=6000)
+    pg.click('#mas-analisis > summary'); pg.wait_for_selector('#pregunta-datos', state='visible')
     pg.fill('#pregunta-datos', '¿Quién ha mejorado más en CMJ?'); pg.press('#pregunta-datos', 'Enter')
     pg.wait_for_selector('#pregunta-respuesta table', timeout=6000)
     txt = pg.inner_text('#pregunta-respuesta')
@@ -401,7 +403,8 @@ def preguntar_a_los_datos_sin_nombres(pg):
 def informe_del_mes(pg):
     abrir(pg)
     pg.evaluate("window.print = () => { window.IMPRESO = true; }")
-    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_selector('.informe-mes button', timeout=6000)
+    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_selector('#mas-analisis > summary', timeout=6000)
+    pg.click('#mas-analisis > summary'); pg.wait_for_selector('.informe-mes button', state='visible')
     pg.click('.informe-mes button'); pg.wait_for_timeout(2500)
     assert pg.evaluate("!!window.IMPRESO"), 'Debe abrir la impresión del informe'
     assert 'Informe del equipo' in pg.inner_text('#informe-imprimir')
@@ -427,6 +430,7 @@ def proponer_sesion_con_estructura(pg):
     pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 3)), [], null)"); pg.wait_for_timeout(400)
     pg.click('#boton-proponer-sesion'); pg.wait_for_timeout(400)
     pg.click('[data-objetivo="fuerza"]'); pg.click('#propuesta-duracion .chip-boton:has-text("90")')
+    pg.click('#propuesta-ajustes > summary')
     pg.click('[data-estructura="si"]'); pg.wait_for_timeout(200)
     assert pg.locator('.estructura-fila').count() >= 4, 'Sale la estructura del objetivo para cambiarla'
     assert 'de 90' in pg.inner_text('#estructura-suma')
@@ -438,6 +442,24 @@ def proponer_sesion_con_estructura(pg):
     assert len(fuerza) >= min(4, hay), '30 minutos de fuerza son varios ejercicios, no uno: %d de %d' % (len(fuerza), hay)
     assert any(t['bloque'] == 'partido' for t in tareas) and any(t['bloque'] == 'posicional' for t in tareas)
     assert pg.evaluate("pr.prop.duracion") == 90
+
+@prueba
+def app_simplificada(pg):
+    abrir(pg)
+    # Sesiones → Programar: una sola tarjeta «Crear con el motor» con sesión, semana y pretemporada
+    pg.click('#pestanas [data-pestana="sesion"]'); pg.wait_for_timeout(400)
+    pg.click('#ir-programar'); pg.wait_for_timeout(400)
+    assert pg.locator('#crear-motor .crear-motor-opcion').count() == 3
+    pg.click('#boton-crear-sesion-motor'); pg.wait_for_selector('#seccion-propuesta:not([hidden])', timeout=5000)
+    assert pg.is_visible('#propuesta-objetivos') and not pg.is_visible('#propuesta-peticion'), 'Proponer sesión: solo objetivo y duración a la vista'
+    # Lesiones: un solo botón de readaptación
+    pg.click('#pestanas [data-pestana="lesiones"]'); pg.wait_for_timeout(1200)
+    assert pg.locator('.acciones-lesion button:has-text("Mandar ejercicios"), .acciones-lesion button:has-text("Cambiar ejercicios")').count() == 0
+    # Test → Equipo: el mapa y la pregunta, plegados en «Más análisis»
+    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_selector('#mas-analisis', timeout=6000)
+    assert not pg.is_visible('#pregunta-datos'), 'La pregunta a tus datos va plegada'
+    # Ya no está la pretemporada de serie (ni dos botones con el mismo id)
+    assert pg.locator('#dialogo-pretemporada').count() == 0 and pg.locator('#boton-crear-pretemporada').count() == 1
 
 @prueba
 def motor_de_sesiones_sin_fallos_de_palabras(pg):

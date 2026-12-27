@@ -303,10 +303,16 @@
             <div id="programar-ya-hay" class="programar-ya-hay"></div>
             <button type="button" class="boton grande" id="boton-programar"><i class="ti ti-plus" aria-hidden="true"></i> Programar</button>
           </div>
-          <button type="button" class="tarjeta semana-acceso" id="boton-proponer-semana"><i class="ti ti-sparkles" aria-hidden="true"></i>
-            <span><strong>Proponer la semana</strong><span class="suave">Una sesión para cada día de entreno, según el partido y los datos</span></span></button>
-          <button type="button" class="tarjeta semana-acceso" id="boton-crear-pretemporada"><i class="ti ti-calendar-event" aria-hidden="true"></i>
-            <span><strong>Crear pretemporada</strong><span class="suave">Fechas, días, partidos y test: el motor hace todas las sesiones</span></span></button>
+          <!-- Crear con el motor (27/12/2026): una sola entrada para sesión, semana y pretemporada -->
+          <div class="tarjeta crear-motor" id="crear-motor">
+            <div class="crear-motor-cab"><i class="ti ti-sparkles" aria-hidden="true"></i>
+              <span><strong>Crear con el motor</strong><span class="suave">La app lo arma con tus datos; después lo cambias o lo mejoras con IA</span></span></div>
+            <div class="crear-motor-opciones">
+              <button type="button" class="crear-motor-opcion" id="boton-crear-sesion-motor"><i class="ti ti-ball-football" aria-hidden="true"></i><strong>Sesión</strong><span class="suave">El día elegido arriba</span></button>
+              <button type="button" class="crear-motor-opcion" id="boton-proponer-semana"><i class="ti ti-calendar-week" aria-hidden="true"></i><strong>Semana</strong><span class="suave">Un día de entreno tras otro</span></button>
+              <button type="button" class="crear-motor-opcion" id="boton-crear-pretemporada"><i class="ti ti-calendar-event" aria-hidden="true"></i><strong>Pretemporada</strong><span class="suave">De fecha a fecha, con test</span></button>
+            </div>
+          </div>
           <h3 class="subtitulo-lista"><i class="ti ti-calendar-time" aria-hidden="true"></i> Próximas 3 semanas</h3>
           <div id="programar-proximas" class="programar-proximas"></div>
         </div>
@@ -368,18 +374,21 @@
           <p class="suave propuesta-nota">Según los test, la carga, el wellness y el calendario.</p>
           <h3 class="subtitulo-editor">Objetivo <span class="suave">· puedes marcar varios</span></h3>
           <div class="propuesta-chips" id="propuesta-objetivos"></div>
-          <h3 class="subtitulo-editor">Duración y jugadores</h3>
-          <div class="propuesta-fila-datos">
-            <div class="propuesta-chips" id="propuesta-duracion"></div>
-            <label class="dato-corto"><span>Otra (min)</span><input type="number" id="propuesta-duracion-otra" min="30" max="150" inputmode="numeric" placeholder="–"></label>
-            <label class="dato-corto"><span>Jugadores</span><input type="number" id="propuesta-jugadores" min="2" max="40" inputmode="numeric" placeholder="todos"></label>
-          </div>
-          <h3 class="subtitulo-editor">Estructura</h3>
-          <div id="propuesta-estructura" class="propuesta-estructura"></div>
-          <label><span><i class="ti ti-message" aria-hidden="true"></i> Pequeña descripción (opcional)</span>
-            <input type="text" id="propuesta-peticion" maxlength="300" placeholder="Ej.: tema presión tras pérdida, que sea con balón">
-          </label>
-          <p class="suave propuesta-nota">La petición la entiende la IA (Gemini). Los jugadores le llegan sin nombre. Nada se guarda hasta que pulses «Guardar» en el editor.</p>
+          <h3 class="subtitulo-editor">Duración</h3>
+          <div class="propuesta-chips" id="propuesta-duracion"></div>
+          <details class="propuesta-ajustes" id="propuesta-ajustes">
+            <summary><i class="ti ti-adjustments" aria-hidden="true"></i> Ajustes <span class="suave">· otra duración, jugadores, estructura y descripción</span></summary>
+            <div class="propuesta-fila-datos">
+              <label class="dato-corto"><span>Otra (min)</span><input type="number" id="propuesta-duracion-otra" min="30" max="150" inputmode="numeric" placeholder="–"></label>
+              <label class="dato-corto"><span>Jugadores</span><input type="number" id="propuesta-jugadores" min="2" max="40" inputmode="numeric" placeholder="todos"></label>
+            </div>
+            <h3 class="subtitulo-editor">Estructura</h3>
+            <div id="propuesta-estructura" class="propuesta-estructura"></div>
+            <label><span><i class="ti ti-message" aria-hidden="true"></i> Pequeña descripción (opcional)</span>
+              <input type="text" id="propuesta-peticion" maxlength="300" placeholder="Ej.: tema presión tras pérdida, que sea con balón">
+            </label>
+            <p class="suave propuesta-nota">La petición la entiende la IA (Gemini). Los jugadores le llegan sin nombre. Nada se guarda hasta que pulses «Guardar» en el editor.</p>
+          </details>
         </div>
         <p class="suave propuesta-pensando" id="propuesta-pensando" hidden><i class="ti ti-loader-2 girar" aria-hidden="true"></i> Pensando la sesión…</p>
         <div id="propuesta-resultado" class="propuesta-resultado" hidden></div>
@@ -447,7 +456,6 @@
               <span class="suave"><i class="ti ti-template" aria-hidden="true"></i> Empezar desde</span>
               <button type="button" class="chip-boton chip-ia" id="boton-proponer-sesion"><i class="ti ti-sparkles" aria-hidden="true"></i> Proponer sesión</button>
               <button type="button" class="chip-boton" id="boton-copiar-sesion"><i class="ti ti-copy" aria-hidden="true"></i> Una sesión anterior</button>
-              <button type="button" class="chip-boton" id="boton-pretemporada" hidden><i class="ti ti-calendar-week" aria-hidden="true"></i> Pretemporada de serie</button>
             </div>
             <div class="segmentado tipo-sesion" id="tipo-sesion">
               <label><input type="radio" name="tipo" value="entrenamiento" checked><span><i class="ti ti-run" aria-hidden="true"></i> Entrenamiento</span></label>
@@ -656,58 +664,6 @@
   </dialog>
 
   <!-- Pretemporada de serie: 4 semanas × 4 días -->
-  <dialog id="dialogo-pretemporada" class="dialogo ancho">
-    <form id="form-pretemporada" method="dialog">
-      <div class="dialogo-cabecera">
-        <div>
-          <p class="suave">4 semanas · <span id="pretemporada-cuantos">4</span> días por semana</p>
-          <h2>Pretemporada <button type="button" class="boton-info" data-info="info-pretemporada" aria-label="Cómo está hecha"><i class="ti ti-info-circle" aria-hidden="true"></i></button></h2>
-        </div>
-        <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
-      </div>
-      <p class="info-texto" id="info-pretemporada" hidden>
-        Carga progresiva (adaptación → desarrollo → máxima carga → descarga), prevención de lesiones
-        (FIFA 11+, nórdico y Copenhague) y los mismos test al principio y al final.
-      </p>
-      <ol class="pasos" aria-hidden="true"><li class="activo">1</li><li>2</li></ol>
-      <div class="paso" data-paso="1">
-      <div class="campo">
-        <span class="etiqueta-campo"><i class="ti ti-calendar-repeat" aria-hidden="true"></i> Días por semana <span id="pretemporada-para-quien" hidden></span></span>
-        <div class="segmentado" id="pretemporada-plantilla">
-          <label><input type="radio" name="plantilla" value="3"><span>3 días</span></label>
-          <label><input type="radio" name="plantilla" value="4" checked><span>4 días</span></label>
-          <label><input type="radio" name="plantilla" value="5"><span>5 días</span></label>
-        </div>
-      </div>
-      <div class="rejilla-2">
-        <label><span><i class="ti ti-flag" aria-hidden="true"></i> Primer día</span>
-          <input type="date" name="inicio" id="pretemporada-inicio" required>
-        </label>
-        <div class="campo">
-          <span class="etiqueta-campo"><i class="ti ti-calendar-week" aria-hidden="true"></i> Qué días</span>
-          <div class="dias-semana" id="pretemporada-dias"></div>
-        </div>
-      </div>
-      <label class="interruptor">
-        <input type="checkbox" name="visible_jugadores" id="pretemporada-visible">
-        <span class="pista-interruptor"></span>
-        <i class="ti ti-eye" aria-hidden="true"></i> Visible para los jugadores
-      </label>
-      </div>
-      <div class="paso" data-paso="2" hidden>
-        <p class="aviso-suave" id="aviso-pretemporada" hidden></p>
-        <div id="vista-pretemporada" class="vista-pretemporada"></div>
-      </div>
-      <p class="mensaje" id="mensaje-pretemporada"></p>
-      <div class="dialogo-acciones">
-        <button type="button" class="boton secundario" id="pretemporada-atras" hidden><i class="ti ti-arrow-left" aria-hidden="true"></i> Atrás</button>
-        <span class="hueco"></span>
-        <button type="button" class="boton secundario" data-cerrar>Cancelar</button>
-        <button type="button" class="boton" id="pretemporada-siguiente">Ver sesiones <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
-        <button type="submit" class="boton" id="boton-crear-pretemporada" hidden>Crear</button>
-      </div>
-    </form>
-  </dialog>
 
   <!-- Apuntar resultados de un test: una fila por jugador -->
   <dialog id="dialogo-apuntar" class="dialogo ancho">
@@ -1087,19 +1043,6 @@
     </form>
   </dialog>
 
-  <dialog id="dialogo-wellness" class="dialogo ancho">
-    <div class="dialogo-cabecera">
-      <div>
-        <p class="suave" id="wellness-fecha"></p>
-        <h2>Wellness <button type="button" class="boton-info" data-info="info-wellness" aria-label="Cómo se lee"><i class="ti ti-info-circle" aria-hidden="true"></i></button></h2>
-      </div>
-      <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
-    </div>
-    <p class="info-texto" id="info-wellness" hidden>Cada respuesta va de 1 (muy bien) a 7 (muy mal). El índice de Hooper es la suma de las cuatro (de 4 a 28): cuanto más alto, peor.</p>
-    <p class="resumen-wellness" id="wellness-resumen"></p>
-    <div id="wellness-contenido"></div>
-    <a class="boton secundario" id="wellness-recordar" target="_blank" rel="noopener" hidden><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Recordar a los que faltan</a>
-  </dialog>
 
   <!-- Aviso breve que aparece abajo al guardar algo -->
   <div class="aviso-flotante" id="aviso-flotante" role="status" aria-live="polite"></div>
@@ -1347,7 +1290,6 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
-  <script src="pretemporada.js"></script>
   <script src="app.js"></script>
   <script src="sin-internet.js"></script>
   <script src="pizarra.js"></script>

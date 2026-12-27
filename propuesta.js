@@ -1493,3 +1493,12 @@ async function guardarSemana() {
 }
 
 $('boton-proponer-semana').addEventListener('click', abrirSemana);
+// Crear con el motor → Sesión: abre el editor del día elegido en Programar y, encima, «Proponer sesión»
+$('boton-crear-sesion-motor')?.addEventListener('click', async () => {
+  const dia = diaProgramar();
+  if (dia < fechaISO(new Date())) return avisoFlotante('Elige hoy o un día que viene.');
+  estado.diaSesion = dia;
+  const { data } = await db.from('sesion').select(CONSULTA_SESION).eq('id_equipo', estado.equipoActual).eq('fecha', dia).order('id_sesion');
+  await abrirEditor(dia, data ?? [], null);
+  abrirPropuesta();
+});

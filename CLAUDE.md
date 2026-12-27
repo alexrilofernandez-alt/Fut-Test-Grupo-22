@@ -26,10 +26,10 @@ jugador en cada sesión.
   fusiona un Pull Request en `main`, Vercel publica la nueva versión automáticamente
   en la URL de producción. Cada Pull Request abierto recibe además una URL de
   vista previa para probar los cambios antes de aprobarlos.
-- Archivos de la página: `index.html` (estructura), `estilos.css` (diseño),
-  `app.js` (lógica y conexión a Supabase) y `pretemporada.js` (plantillas de las
-  pretemporadas de serie: 4 semanas con 3, 4 o 5 días de entreno; se cambian editando
-  ese archivo). La justificación de las plantillas está en `docs/pretemporadas.pdf`.
+- Archivos de la página: `index.html` (estructura), `estilos.css` (diseño) y
+  `app.js` (lógica y conexión a Supabase), más los archivos de cada parte que se explican abajo.
+  (La pretemporada de serie antigua, `pretemporada.js`, se borró el 27/12/2026: la sustituye
+  `pretemporada-motor.js`. `docs/pretemporadas.pdf` queda como documento.)
 - Cada cosa tiene UN sitio (simplificación del 06/12/2026): RPE de cada sesión → Sesiones (lo
   ponen los jugadores en su app); wellness y cargas de cada jugador → Plantilla; lesiones y
   ejercicios de readaptación → Lesiones; test → Test. Inicio solo resume y lleva a esos sitios.
@@ -47,7 +47,7 @@ jugador en cada sesión.
   Día vacío = descanso con «Programar sesión». Debajo, «Añadir otra sesión este día» y la readaptación.
 - Editor (una pantalla, simplificado el 11/12/2026): se abre directamente, sin el paso «¿Qué es?»;
   arriba Entrenamiento / Partido y, solo en una sesión nueva, «Empezar desde: Una sesión anterior ·
-  Pretemporada de serie» (plantillas). Edita UNA sesión: otra sesión el mismo día se crea con «Añadir
+  Proponer sesión». Edita UNA sesión: otra sesión el mismo día se crea con «Añadir
   otra sesión este día» en Sesiones. Los ejercicios van por partes, plegados en una línea; un solo
   botón «+ Añadir ejercicio» abre el repositorio, donde se elige la parte (Calentamiento / Principal /
   Vuelta a la calma), se busca y se filtra por tipo (si no existe, «Crear»). Las partes vacías solo
@@ -139,9 +139,9 @@ jugador en cada sesión.
   jugador. La batería se añade sola al catálogo `test` si falta algún test.
 - `lesiones.js`: pestaña Lesiones del cuerpo técnico (lesionados ahora, registrar lesión
   tocando un muñeco del cuerpo, readaptación con catálogo de ejercicios de serie que se
-  añade solo a `tarea_readaptacion`; los ejercicios se mandan con «Mandar/Cambiar ejercicios» en
-  la tarjeta de cada lesionado). También está la ventana de wellness del equipo (`abrirWellness()`),
-  que ya no se abre desde ningún sitio: el wellness se mira en Plantilla. La readaptación de cada lesionado sale también en la
+  añade solo a `tarea_readaptacion`; la tarjeta de cada lesionado tiene un solo botón, «Readaptación por
+  fases», y desde ahí «Cambiar lo mandado» abre la lista de siempre, `abrirReadaptacion()`). La ventana de
+  wellness del equipo (`abrirWellness()`) se borró el 27/12/2026: el wellness se mira en Plantilla. La readaptación de cada lesionado sale también en la
   pestaña Sesión (debajo de las sesiones del día) y en la sesión del jugador lesionado
   (los mismos ejercicios todos los días; no depende de la sesión).
 - `jugador.js`: app del jugador (inicio con «Para rellenar» —wellness y RPE pendientes, lo
@@ -173,7 +173,7 @@ jugador en cada sesión.
   pregunta a pregunta (`abrirWellnessJugador()` en `jugador.js`).
 
 - **Base de la app (21/12/2026, antes de meter la IA)**:
-  - Pretemporada de serie **oculta** (botones con `hidden`; el código sigue en `pretemporada.js` y la sección 9 de `app.js`).
+  - Pretemporada de serie: estuvo oculta y se **borró** el 27/12/2026 (archivo, ventana y sección 9 de `app.js`).
   - `confirmar()` en `app.js` (`#dialogo-confirmar`): ventana propia de la app en vez de `confirm()` del navegador.
   - Test → Equipo: botón «Abrir mapa de test»; el mapa es una pantalla aparte (`estado.test.mapaAbierto`, `riesgo.js`).
   - Plantilla: el wellness «sin rellenar» también se pulsa: enseña el último rellenado y una barrita por día (14 días).
@@ -379,7 +379,7 @@ jugador en cada sesión.
   sprint 10 m dentro de una sesión normal. Los días de batería completa no cuentan para el reparto (`REPARTO_SEMANA`), así la
   semana sigue teniendo fuerza. Día de test = calentamiento + test + técnica corta + calma. Todo se ve semana a semana y cada
   día se cambia (foco, «Otra», «Mejorar con IA», «Abrir en el editor», «Quitar»); «Guardar la pretemporada» crea partidos,
-  sesiones, sus `incluye_*` y sus `incluye_test`. La pretemporada de serie antigua (`pretemporada.js`) sigue oculta.
+  sesiones, sus `incluye_*` y sus `incluye_test`.
 
 - **`readaptacion-motor.js` (27/12/2026): readaptación motor → IA → editar** (Lesiones → tarjeta del lesionado →
   «Readaptación por fases»; sustituye a `abrirReadaptacionIA()` de ia.js, misma ventana `#dialogo-readap-ia`). Dos caminos:
@@ -389,6 +389,19 @@ jugador en cada sesión.
   su criterio). Después todo se cambia: explicación, objetivo y criterio de cada fase, series y repeticiones, quitar y
   «+ Añadir ejercicio» (los de la zona con ★) y qué fase toca; «Mejorar con IA» manda el borrador (acción `readaptacion`,
   sin nombre; solo ejercicios del catálogo, series ≤ 6) y se puede volver a cambiar. «Mandar esta fase» = `mandarFase()`.
+
+- **App simplificada (27/12/2026)**: lo de cada día a la vista y lo demás plegado (nada se ha quitado):
+  - Sesiones → Programar: una sola tarjeta **«Crear con el motor»** (`#crear-motor`) con Sesión (abre el editor del día
+    elegido y encima «Proponer sesión»), Semana y Pretemporada.
+  - Proponer sesión: a la vista solo objetivo y duración; otra duración, jugadores, estructura y descripción en
+    **«Ajustes»** (`#propuesta-ajustes`, se abre solo si ya se usa alguno).
+  - Test → Equipo: a la vista «Cuándo hacer los test», el semáforo y los datos raros (si hay); mapa, por posición,
+    pregunta a tus datos, informe del mes y fuentes en **«Más análisis»** (`#mas-analisis`, `estado.test.masAnalisis`).
+  - Ficha del jugador → Rendimiento: «Sus test» a la vista; test cruzados y fuerza-velocidad en «Más análisis»
+    (`estado.test.masFicha`). En el PDF técnico sale todo.
+  - Lesiones: un solo botón «Readaptación por fases» (ver `lesiones.js`).
+  - Borrado el código que no se usaba: pretemporada de serie (que además repetía el id `boton-crear-pretemporada`) y
+    la ventana de wellness del equipo.
 
 - **Instalable y sin internet (22/12/2026)**: `manifest.webmanifest` + iconos en `iconos/` (hechos desde `logo.svg`) y
   `sw.js` (service worker, solo en https: copia de la app —red primero—, librerías de CDN y lecturas de Supabase para

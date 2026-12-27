@@ -348,6 +348,9 @@ pintarOpcionesPropuesta = function () {
   const jug = $('propuesta-jugadores');
   if (jug && document.activeElement !== jug) jug.value = pr.jugadores ?? '';
   pintarEstructura();
+  // Los ajustes van plegados; se abren solos si ya se usa alguno
+  const aj = $('propuesta-ajustes');
+  if (aj && (pr.conEstructura || pr.jugadores || ![60, 75, 90].includes(pr.duracion) || $('propuesta-peticion')?.value)) aj.open = true;
 };
 $('propuesta-duracion-otra')?.addEventListener('change', (e) => {
   const v = Number(e.target.value);
