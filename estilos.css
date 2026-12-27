@@ -3312,3 +3312,8 @@ body.con-guia { overflow: hidden; }
 .chip-pocos-datos { display: inline-block; justify-self: start; width: max-content; margin-left: .4rem; padding: .05rem .4rem; border-radius: 999px; font-size: .68rem; font-weight: 600;
   background: rgba(245, 158, 11, .15); color: #fbbf24; vertical-align: middle; }
 .nota-fiabilidad { font-size: .78rem; margin-top: .5rem; }
+
+/* IA apagada por defecto (27/12/2026) */
+body.ia-apagada .solo-ia { display: none !important; }
+.interruptor-ia { display: flex; gap: .6rem; align-items: center; font-size: .82rem; cursor: pointer; padding-top: .6rem; border-top: 1px solid var(--marino-3); }
+.interruptor-ia input { width: 2.4rem; height: 1.3rem; accent-color: var(--azul); flex-shrink: 0; }

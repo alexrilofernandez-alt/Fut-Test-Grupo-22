@@ -335,7 +335,7 @@ function tarjetaDiaPretemporada(d) {
   }
   tarjeta.appendChild(ejercicios);
   const acciones = crear('div', 'propuesta-mini-acciones');
-  const b = (ic, txt, fn) => { const x = crear('button', 'enlace-texto', ' ' + txt); x.type = 'button'; x.prepend(icono(ic)); x.addEventListener('click', () => fn(x)); acciones.appendChild(x); return x; };
+  const b = (ic, txt, fn) => { const x = crear('button', 'enlace-texto' + (/con IA/.test(txt) ? ' solo-ia' : ''), ' ' + txt); x.type = 'button'; x.prepend(icono(ic)); x.addEventListener('click', () => fn(x)); acciones.appendChild(x); return x; };
   b('ti-refresh', 'Otra para este día', () => { pt.semillas[d.fecha] = (pt.semillas[d.fecha] ?? 0) + 1; rehacerDia(d); });
   b('ti-sparkles', 'Mejorar con IA', async (x) => {
     x.disabled = true; x.lastChild.textContent = ' La IA lo está mirando…';

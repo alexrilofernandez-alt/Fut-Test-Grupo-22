@@ -306,12 +306,14 @@
           <!-- Crear con el motor (27/12/2026): una sola entrada para sesión, semana y pretemporada -->
           <div class="tarjeta crear-motor" id="crear-motor">
             <div class="crear-motor-cab"><i class="ti ti-sparkles" aria-hidden="true"></i>
-              <span><strong>Crear con el motor</strong><span class="suave">La app lo arma con tus datos; después lo cambias o lo mejoras con IA</span></span></div>
+              <span><strong>Crear con el motor</strong><span class="suave">La app lo arma con tus datos; después lo cambias como quieras</span></span></div>
             <div class="crear-motor-opciones">
               <button type="button" class="crear-motor-opcion" id="boton-crear-sesion-motor"><i class="ti ti-ball-football" aria-hidden="true"></i><strong>Sesión</strong><span class="suave">El día elegido arriba</span></button>
               <button type="button" class="crear-motor-opcion" id="boton-proponer-semana"><i class="ti ti-calendar-week" aria-hidden="true"></i><strong>Semana</strong><span class="suave">Un día de entreno tras otro</span></button>
               <button type="button" class="crear-motor-opcion" id="boton-crear-pretemporada"><i class="ti ti-calendar-event" aria-hidden="true"></i><strong>Pretemporada</strong><span class="suave">De fecha a fecha, con test</span></button>
             </div>
+            <label class="interruptor-ia"><input type="checkbox" id="interruptor-ia" role="switch">
+              <span><i class="ti ti-sparkles" aria-hidden="true"></i> IA (Gemini) <span class="suave">· apagada, todo lo hace el motor. Enciéndela para ver «Mejorar con IA» (la versión gratis a veces está saturada)</span></span></label>
           </div>
           <h3 class="subtitulo-lista"><i class="ti ti-calendar-time" aria-hidden="true"></i> Próximas 3 semanas</h3>
           <div id="programar-proximas" class="programar-proximas"></div>
@@ -387,7 +389,7 @@
             <label><span><i class="ti ti-message" aria-hidden="true"></i> Pequeña descripción (opcional)</span>
               <input type="text" id="propuesta-peticion" maxlength="300" placeholder="Ej.: tema presión tras pérdida, que sea con balón">
             </label>
-            <p class="suave propuesta-nota">La petición la entiende la IA (Gemini). Los jugadores le llegan sin nombre. Nada se guarda hasta que pulses «Guardar» en el editor.</p>
+            <p class="suave propuesta-nota">El motor entiende cosas como «sin fuerza», «más balón» o «tema presión tras pérdida» (con la IA encendida, cualquier frase). Nada se guarda hasta que pulses «Guardar» en el editor.</p>
           </details>
         </div>
         <p class="suave propuesta-pensando" id="propuesta-pensando" hidden><i class="ti ti-loader-2 girar" aria-hidden="true"></i> Pensando la sesión…</p>

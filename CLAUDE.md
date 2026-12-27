@@ -297,6 +297,12 @@ jugador en cada sesión.
     (`abrirDiaEnEditor()`) y «Guardar la semana» (crea las sesiones y sus `incluye_*`). Ojo: los nombres globales de
     `propuesta.js` no pueden repetir los de `app.js` (p. ej. `pintarSemana` ya existe: aquí es `pintarSemanaPropuesta`).
 
+- **IA apagada por defecto (27/12/2026)**: Gemini gratis casi siempre salía saturado. `iaActiva()` / `ponerIA()` en
+  `propuesta.js` (`localStorage` `futtest-ia-activa`, por navegador; interruptor `#interruptor-ia` en la tarjeta «Crear con el
+  motor»). Apagada: `pedirIA()` no llama a Gemini (devuelve `{ ok: false, apagada: true }`), Proponer sesión no espera
+  revisión, y todo lo que tiene clase `solo-ia` se esconde (`body.ia-apagada`): «Mejorar con IA» de ejercicio, semana,
+  pretemporada y readaptación, «Redactar con IA» y «Pregunta a tus datos». Lo demás sigue con el texto automático. Las
+  pruebas la encienden en `abrir()` (salvo `abrir(pg, ia=False)`).
 - **`ia.js` (22/12/2026)**: funciones nuevas con IA (llaman a `pedirIA(accion, datos)` de `propuesta.js`; la función `ia`
   de Supabase tiene `ACCIONES`: revisar_sesion, explicar_test, readaptacion, resumen_jugador, crear_ejercicio, informe y
   pregunta). Todas funcionan sin IA (la app calcula; la IA explica o redacta) y sin nombres.

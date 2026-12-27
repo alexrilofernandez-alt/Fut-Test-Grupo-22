@@ -638,7 +638,7 @@ function pintarPasoResultado(caja) {
   const atras = crear('button', 'boton secundario', ' Atrás'); atras.type = 'button'; atras.prepend(icono('ti-arrow-left'));
   atras.addEventListener('click', () => { CE.paso = CE.origen === 'mano' ? 'inicio' : 'casillas'; pintarCrearEjercicio(); });
   acciones.appendChild(atras);
-  const ia = crear('button', 'boton secundario', ' Mejorar con IA'); ia.type = 'button'; ia.id = 'crear-ej-ia'; ia.prepend(icono('ti-sparkles'));
+  const ia = crear('button', 'boton secundario solo-ia', ' Mejorar con IA'); ia.type = 'button'; ia.id = 'crear-ej-ia'; ia.prepend(icono('ti-sparkles'));
   ia.addEventListener('click', () => mejorarEjercicioIA(ia));
   acciones.appendChild(ia);
   const guardar = crear('button', 'boton', ' Guardar'); guardar.type = 'button'; guardar.id = 'crear-ej-guardar'; guardar.prepend(icono('ti-device-floppy'));

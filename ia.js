@@ -110,7 +110,7 @@ function tarjetaPlanificador() {
   const h = crear('h3'); h.append(icono('ti-calendar-stats'), document.createTextNode(' Cuándo hacer los test'));
   cab.appendChild(h);
   const explicar = crear('button', 'enlace-texto', ' ¿Por qué esos días?');
-  explicar.type = 'button'; explicar.prepend(icono('ti-sparkles'));
+  explicar.type = 'button'; explicar.prepend(icono(iaActiva() ? 'ti-sparkles' : 'ti-info-circle'));
   cab.appendChild(explicar);
   t.appendChild(cab);
   const nota = crear('div', 'planificador-explicacion'); nota.hidden = true;
@@ -144,7 +144,7 @@ function tarjetaPlanificador() {
     } else {
       nota.appendChild(crear('p', null, 'Los test de saltos, velocidad y nórdico se colocan lejos de los partidos (4-5 días antes) para que los jugadores estén frescos y los resultados se puedan comparar; la resistencia, otro día. Cada grupo se repite cuando han pasado sus semanas (4 para saltos y velocidad, 6 para resistencia, 8 para fuerza máxima).'));
       for (const p of plan) nota.appendChild(crear('p', 'suave', `${p.grupo.nombre}: ${p.grupo.orden}`));
-      nota.appendChild(crear('p', 'suave', r.motivo));
+      if (r.motivo) nota.appendChild(crear('p', 'suave', r.motivo));
     }
   });
   return t;
@@ -456,7 +456,7 @@ function bloqueResumenJugador(j, paraImprimir) {
   if (paraImprimir) return t;
   const pie = crear('div', 'propuesta-mini-acciones');
   pie.appendChild(crear('span', 'suave', guardado ? 'Redactado por IA' : 'Resumen automático'));
-  const boton = crear('button', 'enlace-texto', guardado ? ' Volver a redactar' : ' Redactar con IA');
+  const boton = crear('button', 'enlace-texto solo-ia', guardado ? ' Volver a redactar' : ' Redactar con IA');
   boton.type = 'button'; boton.prepend(icono('ti-sparkles'));
   boton.addEventListener('click', async () => {
     boton.disabled = true;
@@ -600,7 +600,7 @@ function tarjetaInforme() {
       const r = await pedirIA('informe', paraIA, { sinIA: 'el informe va con el texto automático' });
       const texto = r.ok ? r.datos : textoAutomaticoMes(d);
       imprimirInformeMes(d, texto, r.ok);
-      estadoTxt.textContent = r.ok ? '' : r.motivo;
+      estadoTxt.textContent = r.ok ? '' : (r.motivo ?? '');
     } catch (error) { estadoTxt.textContent = explicarError(error); }
     boton.disabled = false;
   });
@@ -677,7 +677,7 @@ async function datosParaPregunta() {
 }
 
 function tarjetaPregunta() {
-  const t = crear('section', 'tarjeta pregunta-datos');
+  const t = crear('section', 'tarjeta pregunta-datos solo-ia');   // necesita la IA: se esconde si está apagada
   const h = crear('h3'); h.append(icono('ti-message-question'), document.createTextNode(' Pregunta a tus datos'));
   t.appendChild(h);
   const form = crear('form', 'propuesta-retoque');
