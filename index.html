@@ -279,6 +279,11 @@
             <strong>Registro de sesiones</strong>
             <span class="suave">Qué se hizo cada día</span>
           </button>
+          <button type="button" class="tarjeta camino-sesiones" id="ir-repositorio">
+            <span class="camino-icono"><i class="ti ti-books" aria-hidden="true"></i></span>
+            <strong>Repositorio de ejercicios</strong>
+            <span class="suave">Todos los ejercicios y crear los tuyos</span>
+          </button>
         </div>
 
         <!-- PROGRAMAR: elegir el día y ver lo que ya está programado -->
@@ -393,7 +398,7 @@
           <div class="repo-busqueda">
             <label class="buscador"><i class="ti ti-search" aria-hidden="true"></i>
               <input type="search" id="repo-buscar" placeholder="Buscar: cuádriceps, finalización, rueda de pases…" autocomplete="off"></label>
-            <button type="button" class="boton secundario" id="boton-crear-ia" title="Describe un ejercicio y la IA lo crea con su pizarra"><i class="ti ti-sparkles" aria-hidden="true"></i> Crear con IA</button>
+            <button type="button" class="boton secundario" id="boton-crear-ejercicio" title="Con el motor o a mano; después, si quieres, se mejora con IA"><i class="ti ti-plus" aria-hidden="true"></i> Crear ejercicio</button>
           </div>
           <div class="chips-tipos" id="repo-tipos"></div>
           <p class="pista-repo"><i class="ti ti-hand-finger" aria-hidden="true"></i> Toca el dibujo para verlo · <strong>doble toque</strong> para añadirlo · <i class="ti ti-dots" aria-hidden="true"></i> favoritos y ocultar</p>
@@ -935,20 +940,16 @@
 
   <!-- Readaptación de una lesión (lesiones.js) -->
   <!-- Crear un ejercicio desde una frase (ia.js) -->
-  <dialog id="dialogo-crear-ia" class="dialogo ancho">
+  <dialog id="dialogo-crear-ejercicio" class="dialogo ancho">
     <div class="dialogo-cabecera">
       <div>
         <p class="suave">Repositorio</p>
-        <h2><i class="ti ti-sparkles" aria-hidden="true"></i> Crear ejercicio con IA</h2>
+        <h2><i class="ti ti-plus" aria-hidden="true"></i> <span id="crear-ej-titulo">Crear ejercicio</span></h2>
       </div>
       <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
     </div>
-    <label><span>Describe el ejercicio</span>
-      <textarea id="crear-ia-frase" rows="3" maxlength="500" placeholder="Ej.: rondo 5 contra 2 en 15 × 15 m; al robar, los defensores salen a marcar en dos miniporterías"></textarea></label>
-    <div class="propuesta-acciones"><button type="button" class="boton" id="crear-ia-generar"><i class="ti ti-sparkles" aria-hidden="true"></i> Crear</button></div>
-    <div id="crear-ia-resultado" class="crear-ia-resultado"></div>
-    <p class="mensaje" id="mensaje-crear-ia"></p>
-    <div class="propuesta-acciones"><button type="button" class="boton" id="crear-ia-guardar" hidden><i class="ti ti-device-floppy" aria-hidden="true"></i> Guardar en el repositorio</button></div>
+    <div id="crear-ej-contenido" class="crear-ej-contenido"></div>
+    <p class="mensaje" id="mensaje-crear-ej"></p>
   </dialog>
 
   <!-- Readaptación por fases propuesta por la app / IA (ia.js) -->
@@ -1356,5 +1357,6 @@
   <script src="lesiones.js"></script>
   <script src="jugador.js"></script>
   <script src="guia.js"></script>
+  <script src="ejercicios.js"></script>
 </body>
 </html>

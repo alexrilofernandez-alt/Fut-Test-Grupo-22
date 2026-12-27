@@ -314,20 +314,62 @@ def resumen_del_jugador(pg):
     assert pg.evaluate("typeof resumenAutomatico === 'function'")
 
 @prueba
-def crear_ejercicio_con_ia(pg):
+def crear_ejercicio_con_motor_y_mejorar_con_ia(pg):
     abrir(pg)
-    pg.evaluate("""window.RESPUESTA_IA = { tipo: 'tecnico_tactica', nombre: 'Rondo 5 vs 2 con salida a miniporterías', orientacion: 'tactica',
-      explicacion: 'Rondo en 15 × 15 m.', material: 'Conos, 2 miniporterías', etiquetas: ['rondo', 'transicion'],
-      pizarra: { campo: 'libre', elementos: [{ t: 'zona', x: 40, y: 20, w: 20, h: 20 }, { t: 'jugador', x: 42, y: 22, eq: 'a', n: 1 }, { t: 'jugador', x: 500, y: 30, eq: 'zz' }, { t: 'malo', x: 1, y: 1 }] } }""")
+    pg.click('#pestanas [data-pestana="sesion"]'); pg.wait_for_timeout(400)
+    pg.click('#ir-repositorio'); pg.wait_for_selector('#seccion-repositorio:not([hidden])', timeout=4000)
+    assert pg.is_hidden('#repo-partes'), 'En el repositorio de Sesiones no se elige parte (no hay sesión)'
+    pg.click('#boton-crear-ejercicio'); pg.wait_for_selector('#dialogo-crear-ejercicio[open]')
+    pg.click('#crear-ej-contenido .camino-sesiones >> nth=0')   # con el motor
+    pg.click('#crear-ej-contenido .chip-boton:has-text("Juego o partido")')
+    pg.select_option('#crear-ej-contenido select >> nth=0', 'reducido')
+    pg.fill('#crear-ej-contenido .campo-crear:has-text("Atacantes") input', '3')
+    pg.fill('#crear-ej-contenido .campo-crear:has-text("Defensores") input', '3')
+    pg.click('#crear-ej-contenido .chip-boton:has-text("A un toque")')
+    pg.click('#crear-ej-motor'); pg.wait_for_selector('#crear-ej-nombre')
+    nombre = pg.input_value('#crear-ej-nombre')
+    assert '3 vs 3' in nombre and 'un toque' in nombre, 'El motor pone un nombre con jugadores y regla: ' + nombre
+    assert 'miniporterías' in pg.input_value('#crear-ej-explicacion'), 'La explicación dice las porterías'
+    assert pg.locator('#crear-ej-contenido .crear-ia-pizarra svg').count() == 1, 'El motor dibuja la pizarra'
+    # Mejorar con IA: cambia la redacción pero la pizarra se limpia y el tipo se mantiene
+    pg.evaluate("""window.RESPUESTA_IA = { nombre: 'Juego reducido 3 vs 3 a un toque', orientacion: 'mixta', explicacion: 'Explicación mejorada por la IA.',
+      material: 'Conos y 2 miniporterías', etiquetas: ['juego reducido'], pizarra: { elementos: [{ t: 'malo', x: 1, y: 1 }] } }""")
+    pg.click('#crear-ej-ia'); pg.wait_for_timeout(800)
+    assert pg.input_value('#crear-ej-explicacion') == 'Explicación mejorada por la IA.'
+    assert pg.evaluate("CE.borrador.esquema.elementos.every(e => e.t !== 'malo')"), 'Si la pizarra de la IA no vale, se queda la del motor'
+    pg.fill('#crear-ej-explicacion', 'Cambiado a mano después de la IA.')
+    pg.click('#crear-ej-guardar'); pg.wait_for_timeout(500)
+    g = pg.evaluate("window.GUARDADO.filter(g => g.tabla === 'tarea_tecnico_tactica' && g.accion === 'insert').at(-1)")
+    assert g and g['datos']['explicacion'] == 'Cambiado a mano después de la IA.' and g['datos']['creado_por'] == 'u1', 'Se guarda lo último, con su dueño'
+
+@prueba
+def crear_ejercicio_fisico_con_dibujo_parecido(pg):
+    abrir(pg)
     pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 3)), [], null)"); pg.wait_for_timeout(400)
-    pg.click('#boton-anadir-ejercicio'); pg.wait_for_timeout(500)
-    pg.click('#boton-crear-ia'); pg.fill('#crear-ia-frase', 'rondo 5 contra 2 que al robar salen a miniporterías')
-    pg.click('#crear-ia-generar'); pg.wait_for_selector('#crear-ia-guardar:not([hidden])', timeout=6000)
-    assert pg.locator('.crear-ia-pizarra svg').count() == 1, 'Debe dibujar la pizarra'
-    els = pg.evaluate("C.propuesta.esquema.elementos")
-    assert all(e['t'] != 'malo' for e in els) and all(0 <= e.get('x', 0) <= 100 for e in els), 'La pizarra se limpia (tipos válidos y dentro del campo)'
-    pg.click('#crear-ia-guardar'); pg.wait_for_timeout(500)
-    assert pg.evaluate("window.GUARDADO.some(g => g.tabla === 'tarea_tecnico_tactica' && g.accion === 'insert')"), 'Debe guardarse en el repositorio'
+    pg.click('#boton-anadir-ejercicio'); pg.wait_for_timeout(400)
+    pg.click('#boton-crear-ejercicio'); pg.click('#crear-ej-contenido .camino-sesiones >> nth=0')
+    pg.click('#crear-ej-contenido .chip-boton:has-text("Fuerza")')
+    pg.select_option('#crear-ej-contenido select >> nth=0', 'zancada')
+    pg.select_option('#crear-ej-contenido select >> nth=1', 'mancuernas')
+    pg.click('#crear-ej-motor'); pg.wait_for_selector('#crear-ej-nombre')
+    assert pg.input_value('#crear-ej-nombre') == 'Zancada con mancuernas'
+    pg.click('#crear-ej-guardar'); pg.wait_for_timeout(400)
+    g = pg.evaluate("window.GUARDADO.filter(g => g.tabla === 'tarea_fuerza' && g.accion === 'insert').at(-1)")
+    assert g and 'dibujo:Zancada búlgara' in g['datos']['etiquetas'], 'Usa el dibujo de un ejercicio parecido'
+    assert pg.evaluate("tieneAnimacion('fuerza', 'Zancada con mancuernas')"), 'El ejercicio nuevo tiene dibujo'
+
+@prueba
+def ejercicios_de_otros_equipos_no_se_ven(pg):
+    abrir(pg)
+    pg.evaluate("""(async () => {
+      estado.infoTarea.set('fuerza|Ejercicio de otro club', { nombre_tarea: 'Ejercicio de otro club', creado_por: 'otro-entrenador' });
+      estado.infoTarea.set('fuerza|Mío', { nombre_tarea: 'Mío', creado_por: 'u1' });
+      estado.catalogo.fuerza.add('Ejercicio de otro club'); estado.catalogo.fuerza.add('Mío');
+      VIS.completo = null; await aplicarVisibilidad(); })()""")
+    pg.wait_for_timeout(300)
+    assert not pg.evaluate("estado.catalogo.fuerza.has('Ejercicio de otro club')"), 'Los ejercicios de otro cuerpo técnico no se ven'
+    assert pg.evaluate("estado.catalogo.fuerza.has('Mío')"), 'Los míos sí'
+    assert pg.evaluate("nombreOcupado('fuerza', 'Ejercicio de otro club')"), 'Pero su nombre sigue ocupado'
 
 @prueba
 def preguntar_a_los_datos_sin_nombres(pg):

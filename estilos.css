@@ -3213,8 +3213,8 @@ body.con-guia { overflow: hidden; }
 .acciones-lesion { flex-wrap: wrap; }
 #dialogo-readap-ia { padding: 1.5rem; }
 .resumen-texto { margin: .3rem 0 .4rem; line-height: 1.5; }
-#dialogo-crear-ia { padding: 1.5rem; }
-#dialogo-crear-ia label { display: grid; gap: .3rem; margin-top: .6rem; }
+#dialogo-crear-ejercicio { padding: 1.5rem; }
+
 .crear-ia-resultado { display: grid; gap: .3rem; }
 .crear-ia-pizarra { border-radius: 12px; overflow: hidden; max-width: 520px; margin: .6rem auto 0; }
 .crear-ia-pizarra svg { width: 100%; display: block; }
@@ -3232,3 +3232,16 @@ body.con-guia { overflow: hidden; }
   background: var(--marino-2); color: var(--texto, #eaf2ff); border: 1px solid var(--marino-3); border-radius: 999px;
   padding: .45rem .9rem; font-size: .85rem; box-shadow: 0 6px 20px rgba(0,0,0,.4); display: flex; gap: .4rem; align-items: center; }
 #aviso-conexion[hidden] { display: none; }
+/* Crear ejercicio (ejercicios.js) */
+.crear-caminos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .8rem; margin: .4rem 0; }
+.crear-ej-contenido { display: grid; gap: .6rem; }
+.crear-sub { font-size: .95rem; margin: .4rem 0 0; color: var(--texto-fuerte); }
+.crear-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; }
+.crear-rejilla.una { grid-template-columns: 1fr; }
+.campo-crear { display: grid; gap: .25rem; }
+.campo-crear > span { font-size: .85rem; color: var(--texto-suave, #9fb3d8); }
+.campo-crear small { font-size: .75rem; }
+.campo-crear input[type=checkbox] { width: 1.3rem; height: 1.3rem; }
+.crear-ok { font-weight: 600; }
+.seccion-repositorio.modo-catalogo .repo-partes, .seccion-repositorio.modo-catalogo .pista-repo { display: none; }
+
