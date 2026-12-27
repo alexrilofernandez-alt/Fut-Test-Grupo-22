@@ -280,7 +280,9 @@ function planReadaptacionApp(l, catalogo) {
   };
   const usados = new Set();
   const fases = FASES_READAP.map((f, i) => {
-    const candidatos = catalogo.filter((c) => f.busca.test(normalizar(c.nombre_tarea)) && sirve(c.nombre_tarea) && !usados.has(c.nombre_tarea));
+    // Fase escrita en el catálogo de serie (fasesDeEjercicio); si no la tiene, por las palabras del nombre
+    const vaEnFase = (n) => { const fs = fasesDeEjercicio(n); return fs ? fs.includes(i + 1) : f.busca.test(normalizar(n)); };
+    const candidatos = catalogo.filter((c) => vaEnFase(c.nombre_tarea) && sirve(c.nombre_tarea) && !usados.has(c.nombre_tarea));
     // Primero los específicos de la zona, después los generales
     candidatos.sort((a, b) => (deLaZona(b.nombre_tarea) ? 1 : 0) - (deLaZona(a.nombre_tarea) ? 1 : 0));
     const elegidos = candidatos.slice(0, i === 0 ? 3 : 4);

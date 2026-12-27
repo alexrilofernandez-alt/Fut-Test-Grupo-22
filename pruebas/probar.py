@@ -462,6 +462,24 @@ def app_simplificada(pg):
     assert pg.locator('#dialogo-pretemporada').count() == 0 and pg.locator('#boton-crear-pretemporada').count() == 1
 
 @prueba
+def motor_por_usos_y_readaptacion_por_fases(pg):
+    abrir(pg)
+    # Cada ejercicio físico de serie tiene su uso; uno nuevo lo lleva en sus etiquetas
+    assert pg.evaluate("usosDe('fuerza', 'Sentadilla con pica (técnica)')") == ['tecnica_fuerza']
+    assert pg.evaluate("usoDeCasillas('fuerza', { patron: 'sentadilla', unilateral: true })") == 'unilateral'
+    pg.evaluate("estado.infoTarea.set('fuerza|Mi sentadilla rara', { etiquetas: ['uso:bilateral'] }); estado.catalogo.fuerza.add('Mi sentadilla rara')")
+    assert pg.evaluate("usosDe('fuerza', 'Mi sentadilla rara')") == ['bilateral']
+    # Un ejercicio de técnica de fuerza nunca entra como fuerza bilateral principal
+    elegidos = pg.evaluate("(async () => { const ctx = await contextoPropuesta(fechaISO(sumarDias(new Date(), 5)), null); const p = { tareas: [], semilla: 0 }; return elegirEjercicios(ctx, p, 'fuerza', 10, { quiere: ['sentadilla'], uso: 'bilateral', soloQuiere: true }); })()")
+    assert 'Sentadilla con pica (técnica)' not in elegidos and 'Mi sentadilla rara' in elegidos, elegidos
+    # Readaptación: cada ejercicio de serie tiene sus fases, y las fases 3 y 4 llevan carrera o cambios de dirección
+    assert pg.evaluate("CATALOGO_READAPTACION.every(e => Array.isArray(e.fases) && e.fases.length)")
+    assert pg.evaluate("CATALOGO_READAPTACION.filter(e => e.fases.includes(4)).length") >= 8
+    plan = pg.evaluate("(() => { R.catalogo = CATALOGO_READAPTACION.map(e => ({ nombre_tarea: e.nombre })); R.l = { zona_corporal: 'Isquiotibiales', tipo: 'muscular', fecha_lesion: fechaISO(new Date()), jugador: { nombre_apellidos: 'X' } }; RM.c = { zona: 'Isquiotibiales', lado: 'derecha', tipo: 'muscular', gravedad: 'moderada', dias: 3, porSemana: 4, descripcion: '' }; return planReadaptacionMotor().fases.map(f => f.ejercicios.map(e => e.nombre)); })()")
+    assert 'Curl nórdico (asistido)' not in plan[0] and 'Curl nórdico (asistido)' in plan[3], plan
+    assert any('sprint' in n.lower() or 'cambios de dirección' in n.lower() for n in plan[3]), plan[3]
+
+@prueba
 def motor_de_sesiones_sin_fallos_de_palabras(pg):
     abrir(pg)
     # Las palabras tienen que empezar palabra: «tibial» no está en «isquiotibiales»

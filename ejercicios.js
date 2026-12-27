@@ -90,7 +90,7 @@ esquemaDeEjercicio = function (tipo, nombre) {
   return a && a !== nombre ? esquemaOriginal(tipo, a) : null;
 };
 // Las etiquetas «dibujo:…» no se enseñan
-const etiquetasVisibles = (et) => (et ?? []).filter((x) => !String(x).startsWith('dibujo:'));
+const etiquetasVisibles = (et) => (et ?? []).filter((x) => !etiquetaInterna(x));   // sin «dibujo:» ni «uso:»
 
 // ---------------------------------------------------------------------
 // 3. REPOSITORIO DENTRO DE SESIONES (sin sesión abierta)
@@ -313,6 +313,7 @@ function motorTT(modalidad, c) {
 
   const etiquetas = [f.nombre.toLowerCase(), c.objetivo?.toLowerCase(), m2 && m2 < 60 ? 'espacio reducido' : m2 && m2 >= 150 ? 'espacio grande' : null,
     ...reglas.slice(0, 2).map((r) => r.toLowerCase()), conPorteros ? 'con porteros' : null].filter(Boolean).slice(0, 6);
+  if (USO_DE_FORMATO[c.formato]) etiquetas.push('uso:' + USO_DE_FORMATO[c.formato]);
   const orientacion = modalidad === 'tecnica' ? 'tecnica' : modalidad === 'tactica' ? 'tactica' : f.orientacion === 'tecnica' && modalidad === 'juegos' ? 'mixta' : f.orientacion;
   return { tipo: 'tecnico_tactica', orientacion, nombre, explicacion: frases.join(' '), material: mat.join(', '), etiquetas, esquema: pizarraMotor(c) };
 }
@@ -413,7 +414,8 @@ function motorFisico(modalidad, c) {
     const carga = p.reps ? `${c.series} × ${c.reps} · ${c.intensidad}` : `${c.series} series · ${c.intensidad}`;
     return { tipo, nombre, explicacion: `Trabajo de fuerza de ${p.zona}. ${p.claves}${desc} Carga orientativa: ${carga}.`,
       material: c.material === 'peso corporal' ? 'Sin material (peso corporal)' : c.material.charAt(0).toUpperCase() + c.material.slice(1),
-      etiquetas: [p.zona, c.unilateral || c.patron === 'zancada' ? 'unilateral' : 'bilateral', c.material, 'dibujo:' + p.dibujo] };
+      etiquetas: [p.zona, c.unilateral || c.patron === 'zancada' ? 'unilateral' : 'bilateral', c.material, 'dibujo:' + p.dibujo,
+        ...(usoDeCasillas('fuerza', c) ? ['uso:' + usoDeCasillas('fuerza', c)] : [])] };
   }
   const tabla = { salto: TIPOS_SALTO, sprint: TIPOS_SPRINT, cambio_direccion: TIPOS_CD, resistencia: TIPOS_RESIST }[tipo];
   const t = tabla[c.clase];
@@ -423,7 +425,8 @@ function motorFisico(modalidad, c) {
   if (tipo === 'cambio_direccion') carga = `${c.reps} repeticiones · ${c.descanso} s de descanso`;
   if (tipo === 'resistencia') { carga = `${c.series} × ${Math.round(c.minutos / Math.max(1, c.series))}′ ${t.int}`; if (c.clase === 'balon') material = 'Balones, conos, picas'; }
   return { tipo, nombre, explicacion: `${t.claves}${desc} Carga orientativa: ${carga}.`, material,
-    etiquetas: [{ salto: 'pliometría', sprint: 'velocidad', cambio_direccion: 'cambio de dirección', resistencia: 'resistencia' }[tipo], c.clase, 'dibujo:' + t.dibujo] };
+    etiquetas: [{ salto: 'pliometría', sprint: 'velocidad', cambio_direccion: 'cambio de dirección', resistencia: 'resistencia' }[tipo], c.clase, 'dibujo:' + t.dibujo,
+      ...(usoDeCasillas(tipo, c) ? ['uso:' + usoDeCasillas(tipo, c)] : [])] };
 }
 
 function motorEjercicio() {
@@ -608,6 +611,12 @@ function pintarPasoResultado(caja) {
       pintarCrearEjercicio();
     }), 'Usa la animación de un ejercicio parecido');
   }
+  // Para qué sirve (usos-ejercicio.js): así el motor de sesiones sabe en qué hueco ponerlo
+  const usoActual = (p.etiquetas ?? []).find((x) => String(x).startsWith('uso:'))?.slice(4) ?? '';
+  filaCampo(campos, 'Sirve para', selector([['', 'Sin decir'], ...(USOS_POR_TIPO[p.tipo] ?? []).map((u) => [u, USOS[u]])], usoActual, (v) => {
+    p.etiquetas = (p.etiquetas ?? []).filter((x) => !String(x).startsWith('uso:'));
+    if (v) p.etiquetas.push('uso:' + v);
+  }), 'El motor lo usará en las sesiones para eso');
   const nombre = crear('input'); nombre.maxLength = 70; nombre.value = p.nombre; nombre.id = 'crear-ej-nombre';
   nombre.addEventListener('input', () => { p.nombre = nombre.value; });
   filaCampo(campos, 'Nombre', nombre);
@@ -619,7 +628,7 @@ function pintarPasoResultado(caja) {
   filaCampo(campos, 'Material', mat);
   const et = crear('input'); et.value = etiquetasVisibles(p.etiquetas).join(', ');
   et.addEventListener('input', () => {
-    const dib = (p.etiquetas ?? []).filter((x) => x.startsWith('dibujo:'));
+    const dib = (p.etiquetas ?? []).filter(etiquetaInterna);
     p.etiquetas = [...et.value.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean).slice(0, 6), ...dib];
   });
   filaCampo(campos, 'Etiquetas (para buscarlo)', et, 'Separadas por comas');
@@ -654,7 +663,7 @@ async function mejorarEjercicioIA(boton) {
   boton.disabled = false; boton.lastChild.textContent = texto;
   if (!r.ok) return mensaje('mensaje-crear-ej', r.motivo);
   const d = r.datos;
-  const dib = (p.etiquetas ?? []).filter((x) => x.startsWith('dibujo:'));
+  const dib = (p.etiquetas ?? []).filter(etiquetaInterna);
   CE.borrador = {
     ...p,
     nombre: nombreLibre(p.tipo, String(d.nombre ?? p.nombre).slice(0, 70).trim() || p.nombre),

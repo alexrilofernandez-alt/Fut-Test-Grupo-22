@@ -20,89 +20,89 @@
 const H = (tipo, quiere, carga, extra = {}) => ({ tipo, quiere, carga, ...extra });
 const CONTENIDOS = {
   calentamiento: { nombre: 'Calentamiento', icono: 'ti-flame', parte: 'calentamiento', minPorEj: 7, huecos: [
-    H('resistencia', ['fifa 11', 'calentamiento'], (m) => ({ tiempo_min: m, prescripcion_intensidad: 'Progresivo · FIFA 11+ (carrera, movilidad y activación)' }), { soloUno: true }),
-    H('tecnico_tactica', ['rondo'], (m) => ({ tiempo_min: m, series: 2, observaciones: `2 × ${Math.max(2, Math.round(m / 2 - 1))}′ · máximo dos toques` }), { evita: ['presion'] }),
-    H('fuerza', ['activacion', 'abduccion', 'gluteo', 'banda'], () => ({ series: 2, repeticiones: 12, prescripcion_intensidad: 'Activación, sin fatiga' }), { evita: ['nordico', 'copenhague'] })
+    H('resistencia', ['fifa 11', 'calentamiento'], (m) => ({ tiempo_min: m, prescripcion_intensidad: 'Progresivo · FIFA 11+ (carrera, movilidad y activación)' }), { soloUno: true, uso: 'calentamiento' }),
+    H('tecnico_tactica', ['rondo'], (m) => ({ tiempo_min: m, series: 2, observaciones: `2 × ${Math.max(2, Math.round(m / 2 - 1))}′ · máximo dos toques` }), { evita: ['presion'], uso: 'rondo' }),
+    H('fuerza', ['activacion', 'abduccion', 'gluteo', 'banda'], () => ({ series: 2, repeticiones: 12, prescripcion_intensidad: 'Activación, sin fatiga' }), { evita: ['nordico', 'copenhague'], uso: 'activacion' })
   ] },
   fuerza_inferior: { nombre: 'Fuerza · tren inferior', icono: 'ti-barbell', parte: 'principal', minPorEj: 6, grupo: 'fuerza', huecos: [
-    H('fuerza', ['sentadilla', 'peso muerto', 'hip thrust', 'prensa', 'bilateral'], (m, f) => ({ series: f.series, repeticiones: f.reps, prescripcion_intensidad: f.int + ' · 2′ de pausa' }), { evita: ['pica', 'tecnica', 'isometric', 'una pierna', 'salto'] }),
-    H('fuerza', ['bulgara', 'zancada', 'step', 'unilateral', 'una pierna'], (m, f) => ({ series: Math.max(3, f.series - 1), repeticiones: f.reps, prescripcion_intensidad: 'Cada pierna · ' + f.rir }), { evita: ['zancada lateral', 'equilibrio', 'pases', 'peso muerto'] }),
-    H('fuerza', ['nordico'], (m, f) => ({ series: 3, repeticiones: f.nordico, prescripcion_intensidad: 'Bajada lenta (3-4 s)' }), { evita: ['asistido'] }),
-    H('fuerza', ['copenhague', 'aductor'], () => ({ series: 3, repeticiones: 8, prescripcion_intensidad: 'Cada lado' }), { evita: ['corto'] }),
-    H('fuerza', ['gemelo', 'soleo'], () => ({ series: 3, repeticiones: 12, prescripcion_intensidad: 'Controlado, 2″ arriba' }), { evita: ['isquio'] }),
-    H('fuerza', ['pallof', 'plancha', 'dead bug', 'core'], () => ({ series: 3, prescripcion_intensidad: '3 × 30″ o 10 por lado' }))
+    H('fuerza', ['sentadilla', 'peso muerto', 'hip thrust', 'prensa', 'bilateral'], (m, f) => ({ series: f.series, repeticiones: f.reps, prescripcion_intensidad: f.int + ' · 2′ de pausa' }), { evita: ['pica', 'tecnica', 'isometric', 'una pierna', 'salto'], uso: 'bilateral' }),
+    H('fuerza', ['bulgara', 'zancada', 'step', 'unilateral', 'una pierna'], (m, f) => ({ series: Math.max(3, f.series - 1), repeticiones: f.reps, prescripcion_intensidad: 'Cada pierna · ' + f.rir }), { evita: ['zancada lateral', 'equilibrio', 'pases', 'peso muerto'], uso: 'unilateral' }),
+    H('fuerza', ['nordico'], (m, f) => ({ series: 3, repeticiones: f.nordico, prescripcion_intensidad: 'Bajada lenta (3-4 s)' }), { evita: ['asistido'], uso: 'isquios' }),
+    H('fuerza', ['copenhague', 'aductor'], () => ({ series: 3, repeticiones: 8, prescripcion_intensidad: 'Cada lado' }), { evita: ['corto'], uso: 'aductores' }),
+    H('fuerza', ['gemelo', 'soleo'], () => ({ series: 3, repeticiones: 12, prescripcion_intensidad: 'Controlado, 2″ arriba' }), { evita: ['isquio'], uso: 'gemelo' }),
+    H('fuerza', ['pallof', 'plancha', 'dead bug', 'core'], () => ({ series: 3, prescripcion_intensidad: '3 × 30″ o 10 por lado' }), { uso: 'core' })
   ] },
   fuerza_superior: { nombre: 'Fuerza · tren superior y core', icono: 'ti-barbell', parte: 'principal', minPorEj: 5, grupo: 'fuerza', huecos: [
-    H('fuerza', ['press', 'flexiones', 'empuje'], (m, f) => ({ series: f.series, repeticiones: f.reps + 2, prescripcion_intensidad: f.rir })),
-    H('fuerza', ['remo', 'dominadas', 'traccion', 'tiron'], (m, f) => ({ series: f.series, repeticiones: f.reps + 2, prescripcion_intensidad: f.rir })),
-    H('fuerza', ['pallof', 'antirrotacion'], () => ({ series: 3, repeticiones: 10, prescripcion_intensidad: 'Cada lado, 2″ de pausa' })),
-    H('fuerza', ['plancha', 'dead bug', 'bird dog', 'rueda abdominal'], () => ({ series: 3, prescripcion_intensidad: '3 × 30-45″' })),
-    H('fuerza', ['paseo del granjero', 'press militar'], (m, f) => ({ series: 3, repeticiones: f.reps, prescripcion_intensidad: f.rir }))
+    H('fuerza', ['press', 'flexiones', 'empuje'], (m, f) => ({ series: f.series, repeticiones: f.reps + 2, prescripcion_intensidad: f.rir }), { uso: 'empuje' }),
+    H('fuerza', ['remo', 'dominadas', 'traccion', 'tiron'], (m, f) => ({ series: f.series, repeticiones: f.reps + 2, prescripcion_intensidad: f.rir }), { uso: 'traccion' }),
+    H('fuerza', ['pallof', 'antirrotacion'], () => ({ series: 3, repeticiones: 10, prescripcion_intensidad: 'Cada lado, 2″ de pausa' }), { uso: 'antirrotacion' }),
+    H('fuerza', ['plancha', 'dead bug', 'bird dog', 'rueda abdominal'], () => ({ series: 3, prescripcion_intensidad: '3 × 30-45″' }), { uso: 'core' }),
+    H('fuerza', ['paseo del granjero', 'press militar'], (m, f) => ({ series: 3, repeticiones: f.reps, prescripcion_intensidad: f.rir }), { uso: ['core', 'empuje'] })
   ] },
   preventivo: { nombre: 'Fuerza preventiva', icono: 'ti-shield-check', parte: 'principal', minPorEj: 4, grupo: 'fuerza', huecos: [
-    H('fuerza', ['nordico'], (m, f) => ({ series: 3, repeticiones: f.nordico, prescripcion_intensidad: 'Bajada lenta (3-4 s)' })),
-    H('fuerza', ['copenhague'], () => ({ series: 3, repeticiones: 8, prescripcion_intensidad: 'Cada lado' })),
-    H('fuerza', ['gemelo', 'soleo'], () => ({ series: 3, repeticiones: 12, prescripcion_intensidad: 'Bajada lenta' }), { evita: ['isquio'] }),
-    H('fuerza', ['tibial anterior', 'equilibrio'], () => ({ series: 2, repeticiones: 12, prescripcion_intensidad: 'Controlado' }), { evita: ['isquio'] })
+    H('fuerza', ['nordico'], (m, f) => ({ series: 3, repeticiones: f.nordico, prescripcion_intensidad: 'Bajada lenta (3-4 s)' }), { uso: 'isquios' }),
+    H('fuerza', ['copenhague'], () => ({ series: 3, repeticiones: 8, prescripcion_intensidad: 'Cada lado' }), { uso: 'aductores' }),
+    H('fuerza', ['gemelo', 'soleo'], () => ({ series: 3, repeticiones: 12, prescripcion_intensidad: 'Bajada lenta' }), { evita: ['isquio'], uso: 'gemelo' }),
+    H('fuerza', ['tibial anterior', 'equilibrio'], () => ({ series: 2, repeticiones: 12, prescripcion_intensidad: 'Controlado' }), { evita: ['isquio'], uso: ['tibial', 'activacion'] })
   ] },
   core: { nombre: 'Core', icono: 'ti-body-scan', parte: 'principal', minPorEj: 4, grupo: 'fuerza', huecos: [
-    H('fuerza', ['plancha'], () => ({ series: 3, prescripcion_intensidad: '3 × 30-45″' })),
-    H('fuerza', ['pallof'], () => ({ series: 3, repeticiones: 10, prescripcion_intensidad: 'Cada lado' })),
-    H('fuerza', ['dead bug', 'bird dog'], () => ({ series: 3, repeticiones: 10, prescripcion_intensidad: 'Controlado' })),
-    H('fuerza', ['rueda abdominal', 'plancha lateral'], () => ({ series: 3, prescripcion_intensidad: '3 × 8-10' }))
+    H('fuerza', ['plancha'], () => ({ series: 3, prescripcion_intensidad: '3 × 30-45″' }), { uso: 'core' }),
+    H('fuerza', ['pallof'], () => ({ series: 3, repeticiones: 10, prescripcion_intensidad: 'Cada lado' }), { uso: 'antirrotacion' }),
+    H('fuerza', ['dead bug', 'bird dog'], () => ({ series: 3, repeticiones: 10, prescripcion_intensidad: 'Controlado' }), { uso: 'core' }),
+    H('fuerza', ['rueda abdominal', 'plancha lateral'], () => ({ series: 3, prescripcion_intensidad: '3 × 8-10' }), { uso: 'core' })
   ] },
   saltos: { nombre: 'Saltos (pliometría)', icono: 'ti-jump-rope', parte: 'principal', minPorEj: 5, grupo: 'salto', huecos: [
-    H('salto', ['cajon', 'cmj', 'contramovimiento', 'vertical'], (m, f) => ({ series: f.saltoSeries, repeticiones: 5 }), { evita: ['comba', 'pogo'] }),
-    H('salto', ['horizontal', 'longitud', 'triple', 'rana', 'zancada'], (m, f) => ({ series: f.saltoSeries, repeticiones: 4 }), { evita: ['comba'] }),
-    H('salto', ['drop', 'reactiv', 'vallas', 'rebote'], (m, f) => ({ series: Math.max(2, f.saltoSeries - 1), repeticiones: 5 }), { evita: ['comba'] }),
-    H('salto', ['una pierna', 'unipodal', 'lateral'], () => ({ series: 3, repeticiones: 4 }))
+    H('salto', ['cajon', 'cmj', 'contramovimiento', 'vertical'], (m, f) => ({ series: f.saltoSeries, repeticiones: 5 }), { evita: ['comba', 'pogo'], uso: 'vertical' }),
+    H('salto', ['horizontal', 'longitud', 'triple', 'rana', 'zancada'], (m, f) => ({ series: f.saltoSeries, repeticiones: 4 }), { evita: ['comba'], uso: 'horizontal' }),
+    H('salto', ['drop', 'reactiv', 'vallas', 'rebote'], (m, f) => ({ series: Math.max(2, f.saltoSeries - 1), repeticiones: 5 }), { evita: ['comba'], uso: 'reactivo' }),
+    H('salto', ['una pierna', 'unipodal', 'lateral'], () => ({ series: 3, repeticiones: 4 }), { uso: ['unipodal', 'lateral'] })
   ] },
   aceleracion: { nombre: 'Velocidad · aceleración', icono: 'ti-bolt', parte: 'principal', minPorEj: 6, grupo: 'velocidad', huecos: [
-    H('sprint', ['aceleracion', '10 m', '5 m', 'salida'], (m, f) => ({ repeticiones: f.sprints, distancia_m: 15, descanso_seg: 90 }), { evita: ['lanzado', 'repetido', 'rsa'] }),
-    H('sprint', ['reactiv', 'senal', 'reaccion'], (m, f) => ({ repeticiones: f.sprints, distancia_m: 10, descanso_seg: 75 })),
-    H('sprint', ['trineo', 'resistido', 'goma', 'cuesta'], () => ({ repeticiones: 5, distancia_m: 15, descanso_seg: 120 }))
+    H('sprint', ['aceleracion', '10 m', '5 m', 'salida'], (m, f) => ({ repeticiones: f.sprints, distancia_m: 15, descanso_seg: 90 }), { evita: ['lanzado', 'repetido', 'rsa'], uso: 'aceleracion' }),
+    H('sprint', ['reactiv', 'senal', 'reaccion'], (m, f) => ({ repeticiones: f.sprints, distancia_m: 10, descanso_seg: 75 }), { uso: 'reaccion' }),
+    H('sprint', ['trineo', 'resistido', 'goma', 'cuesta'], () => ({ repeticiones: 5, distancia_m: 15, descanso_seg: 120 }), { uso: 'resistido' })
   ] },
   velocidad_maxima: { nombre: 'Velocidad · máxima', icono: 'ti-bolt', parte: 'principal', minPorEj: 7, grupo: 'velocidad', huecos: [
-    H('sprint', ['lanzado', 'velocidad maxima', '30 m', '40 m'], () => ({ repeticiones: 4, distancia_m: 30, descanso_seg: 180 }), { evita: ['repetido', 'rsa'] }),
-    H('sprint', ['cambio de ritmo', 'curva', 'conduccion'], () => ({ repeticiones: 4, distancia_m: 30, descanso_seg: 150 }))
+    H('sprint', ['lanzado', 'velocidad maxima', '30 m', '40 m'], () => ({ repeticiones: 4, distancia_m: 30, descanso_seg: 180 }), { evita: ['repetido', 'rsa'], uso: 'vmax' }),
+    H('sprint', ['cambio de ritmo', 'curva', 'conduccion'], () => ({ repeticiones: 4, distancia_m: 30, descanso_seg: 150 }), { uso: ['cambio_ritmo', 'con_balon'] })
   ] },
   cambio_direccion: { nombre: 'Cambio de dirección', icono: 'ti-arrows-shuffle', parte: 'principal', minPorEj: 6, grupo: 'cambio_direccion', huecos: [
-    H('cambio_direccion', ['505', 'giro', '180'], () => ({ repeticiones: 6, descanso_seg: 60 })),
-    H('cambio_direccion', ['zigzag', '45', 'illinois'], () => ({ repeticiones: 6, descanso_seg: 60 })),
-    H('cambio_direccion', ['reactiv', 'senal', 'espejo'], () => ({ repeticiones: 6, descanso_seg: 60 }))
+    H('cambio_direccion', ['505', 'giro', '180'], () => ({ repeticiones: 6, descanso_seg: 60 }), { uso: 'cd_cerrado' }),
+    H('cambio_direccion', ['zigzag', '45', 'illinois'], () => ({ repeticiones: 6, descanso_seg: 60 }), { uso: 'cd_abierto' }),
+    H('cambio_direccion', ['reactiv', 'senal', 'espejo'], () => ({ repeticiones: 6, descanso_seg: 60 }), { uso: 'cd_reactivo' })
   ] },
   intermitente: { nombre: 'Resistencia · intermitente', icono: 'ti-heartbeat', parte: 'principal', minPorEj: 99, grupo: 'resistencia', huecos: [
-    H('resistencia', ['15-15', '30-30', '10-20', 'intermitente'], (m, f) => ({ tiempo_min: m, prescripcion_intensidad: `${Math.max(2, Math.round(m / 7))} × 5′ de 15″-15″ al ${f.vift} % VIFT · 2′ de pausa` }), { evita: ['regenerativ', 'continua'] })
+    H('resistencia', ['15-15', '30-30', '10-20', 'intermitente'], (m, f) => ({ tiempo_min: m, prescripcion_intensidad: `${Math.max(2, Math.round(m / 7))} × 5′ de 15″-15″ al ${f.vift} % VIFT · 2′ de pausa` }), { evita: ['regenerativ', 'continua'], uso: 'intermitente' })
   ] },
   rsa: { nombre: 'Resistencia · sprint repetido', icono: 'ti-heartbeat', parte: 'principal', minPorEj: 99, grupo: 'resistencia', huecos: [
-    H('resistencia', ['rsa', 'sprint repetido'], (m) => ({ tiempo_min: m, prescripcion_intensidad: `${Math.max(2, Math.round(m / 6))} series de 6 × 30 m, 20″ de pausa · 4′ entre series` }))
+    H('resistencia', ['rsa', 'sprint repetido'], (m) => ({ tiempo_min: m, prescripcion_intensidad: `${Math.max(2, Math.round(m / 6))} series de 6 × 30 m, 20″ de pausa · 4′ entre series` }), { uso: 'rsa' })
   ] },
   rondo: { nombre: 'Rondo', icono: 'ti-circle-dot', parte: 'principal', tt: 'rondo', huecos: [
-    H('tecnico_tactica', ['rondo'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 4)), observaciones: `${Math.max(2, Math.round(m / 4))} × 3′, 1′ de pausa · el que pierde, dentro` }))
+    H('tecnico_tactica', ['rondo'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 4)), observaciones: `${Math.max(2, Math.round(m / 4))} × 3′, 1′ de pausa · el que pierde, dentro` }), { uso: 'rondo' })
   ] },
   tecnica: { nombre: 'Técnica (pase, control, conducción)', icono: 'ti-ball-football', parte: 'principal', tt: 'tecnica', huecos: [
-    H('tecnico_tactica', ['rueda', 'pase', 'control', 'conduccion', 'tecnica'], (m) => ({ tiempo_min: m, series: 1, observaciones: 'Ritmo alto · corregir el detalle técnico' }), { evita: ['rondo', 'partido', 'vs'], orientacion: 'tecnica' })
+    H('tecnico_tactica', ['rueda', 'pase', 'control', 'conduccion', 'tecnica'], (m) => ({ tiempo_min: m, series: 1, observaciones: 'Ritmo alto · corregir el detalle técnico' }), { evita: ['rondo', 'partido', 'vs'], orientacion: 'tecnica', uso: 'tecnica' })
   ] },
   posicional: { nombre: 'Posesión / juego de posición', icono: 'ti-chess-knight', parte: 'principal', tt: 'posicional', huecos: [
-    H('tecnico_tactica', ['posesion', 'juego de posicion', 'posicional', 'comodin', 'conservar'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 6.5)), observaciones: `${Math.max(2, Math.round(m / 6.5))} × 5′, 1′30″ de pausa · espacio medio` }), { evita: ['rondo', '1 vs 1'] })
+    H('tecnico_tactica', ['posesion', 'juego de posicion', 'posicional', 'comodin', 'conservar'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 6.5)), observaciones: `${Math.max(2, Math.round(m / 6.5))} × 5′, 1′30″ de pausa · espacio medio` }), { evita: ['rondo', '1 vs 1'], uso: 'posicional' })
   ] },
   finalizacion: { nombre: 'Finalización', icono: 'ti-target-arrow', parte: 'principal', tt: 'finalizacion', huecos: [
-    H('tecnico_tactica', ['finalizacion', 'tiro', 'remate', 'centro'], (m) => ({ tiempo_min: m, series: 1, observaciones: 'Muchas repeticiones · rematar en menos de 6″' }), { evita: ['rondo', 'posesion'] })
+    H('tecnico_tactica', ['finalizacion', 'tiro', 'remate', 'centro'], (m) => ({ tiempo_min: m, series: 1, observaciones: 'Muchas repeticiones · rematar en menos de 6″' }), { evita: ['rondo', 'posesion'], uso: 'finalizacion' })
   ] },
   transiciones: { nombre: 'Transiciones', icono: 'ti-arrows-exchange', parte: 'principal', tt: 'transiciones', huecos: [
-    H('tecnico_tactica', ['transicion', 'contraataque', 'tras robo', 'tras perdida'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 6)), observaciones: `${Math.max(2, Math.round(m / 6))} × 4′, 2′ de pausa · gol en 8″ tras robo vale doble` }))
+    H('tecnico_tactica', ['transicion', 'contraataque', 'tras robo', 'tras perdida'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 6)), observaciones: `${Math.max(2, Math.round(m / 6))} × 4′, 2′ de pausa · gol en 8″ tras robo vale doble` }), { uso: 'transiciones' })
   ] },
   tactica: { nombre: 'Táctica (ataque contra defensa)', icono: 'ti-chess', parte: 'principal', tt: 'tactica', huecos: [
-    H('tecnico_tactica', ['ataque contra defensa', 'salida de balon', 'presion', 'defensa', 'basculacion', 'superioridad'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 7)), observaciones: 'Repeticiones de 4-5′ · parar y corregir lo justo' }), { evita: ['rondo', 'partido'], orientacion: 'tactica' })
+    H('tecnico_tactica', ['ataque contra defensa', 'salida de balon', 'presion', 'defensa', 'basculacion', 'superioridad'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 7)), observaciones: 'Repeticiones de 4-5′ · parar y corregir lo justo' }), { evita: ['rondo', 'partido'], orientacion: 'tactica', uso: 'tactica' })
   ] },
   juego_reducido: { nombre: 'Juego reducido', icono: 'ti-soccer-field', parte: 'principal', tt: 'reducido', huecos: [
-    H('tecnico_tactica', ['3 vs 3', '4 vs 4', '5 vs 5', '2 vs 2', 'juego reducido', 'miniporterias'], (m) => ({ tiempo_min: m, series: Math.max(3, Math.round(m / 5)), observaciones: `${Math.max(3, Math.round(m / 5))} × 3′, 2′ de pausa · espacio pequeño (≈ 30 × 20 m)` }), { evita: ['rondo', '1 vs 1', '11 vs', '10 vs', '9 vs', '8 vs'] })
+    H('tecnico_tactica', ['3 vs 3', '4 vs 4', '5 vs 5', '2 vs 2', 'juego reducido', 'miniporterias'], (m) => ({ tiempo_min: m, series: Math.max(3, Math.round(m / 5)), observaciones: `${Math.max(3, Math.round(m / 5))} × 3′, 2′ de pausa · espacio pequeño (≈ 30 × 20 m)` }), { evita: ['rondo', '1 vs 1', '11 vs', '10 vs', '9 vs', '8 vs'], uso: 'juego_reducido' })
   ] },
   partido: { nombre: 'Partido', icono: 'ti-soccer-field', parte: 'principal', tt: 'partido', huecos: [
-    H('tecnico_tactica', ['partido', '7 vs 7', '8 vs 8', '9 vs 9', '11 vs 11', 'condicionado'], (m) => ({ tiempo_min: m, series: 2, observaciones: `2 × ${Math.max(5, Math.round(m / 2 - 1))}′, 2′ de pausa · campo grande` }), { evita: ['rondo', '1 vs 1', '2 vs 2'] })
+    H('tecnico_tactica', ['partido', '7 vs 7', '8 vs 8', '9 vs 9', '11 vs 11', 'condicionado'], (m) => ({ tiempo_min: m, series: 2, observaciones: `2 × ${Math.max(5, Math.round(m / 2 - 1))}′, 2′ de pausa · campo grande` }), { evita: ['rondo', '1 vs 1', '2 vs 2'], uso: 'partido' })
   ] },
   vuelta_calma: { nombre: 'Vuelta a la calma', icono: 'ti-leaf', parte: 'vuelta_calma', minPorEj: 99, huecos: [
-    H('resistencia', ['regenerativ'], (m) => ({ tiempo_min: m, prescripcion_intensidad: '60-70 % FCmáx + estiramientos suaves' }))
+    H('resistencia', ['regenerativ'], (m) => ({ tiempo_min: m, prescripcion_intensidad: '60-70 % FCmáx + estiramientos suaves' }), { uso: 'regenerativa' })
   ] }
 };
 
@@ -202,7 +202,7 @@ function llenarBloque(ctx, prop, bloque, opciones) {
   for (const h of huecos) {
     const segundaConBalon = dosConBalon && k++ === 1;
     const op = { quiere: h.quiere, evita: h.evita ?? [], conNecesidad, necesarias: false, excluir: [...(opciones.excluir ?? [])],
-      tema: C.tt ? prop.tema : null, orientacion: h.orientacion ?? null };
+      tema: C.tt ? prop.tema : null, orientacion: h.orientacion ?? null, uso: h.uso ?? null };
     let elegido = elegirEjercicios(ctx, prop, h.tipo, 1, { ...op, soloQuiere: true })[0];
     if (!elegido && (h.soloUno || segundaConBalon)) continue;   // la segunda tarea de balón solo si encaja de verdad
     if (!elegido) elegido = elegirEjercicios(ctx, prop, h.tipo, 1, { ...op, soloQuiere: false })[0];

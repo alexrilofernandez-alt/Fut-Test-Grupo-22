@@ -113,8 +113,12 @@ function planReadaptacionMotor() {
   const usados = new Set(base.fases.flatMap((f) => f.ejercicios.map((e) => e.nombre)));
   const deZona = R.catalogo.map((x) => x.nombre_tarea).filter((n) => (zonasDeEjercicio(n) ?? []).some((z) => normalizarZona(z) === zona));
   const generales = R.catalogo.map((x) => x.nombre_tarea).filter((n) => !(zonasDeEjercicio(n) ?? []).length);
+  // Relleno: primero los de la zona que van en esa fase, después los de la zona de fases vecinas y por último los generales
+  const fasesDe = (n) => fasesDeEjercicio(n) ?? [];
   base.fases.forEach((f, i) => {
-    const reserva = [...deZona.slice(Math.floor(i * deZona.length / 4)), ...deZona, ...generales];
+    const cerca = (n) => fasesDe(n).some((x) => Math.abs(x - (i + 1)) <= 1);
+    const reserva = [...deZona.filter((n) => fasesDe(n).includes(i + 1)), ...deZona.filter(cerca),
+      ...generales.filter((n) => fasesDe(n).includes(i + 1)), ...generales.filter(cerca)];
     for (const n of reserva) {
       if (f.ejercicios.length >= 3) break;
       if (!usados.has(n)) { f.ejercicios.push({ nombre: n }); usados.add(n); }
