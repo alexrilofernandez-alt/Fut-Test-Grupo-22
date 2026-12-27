@@ -194,7 +194,7 @@ function pintarPlanEditable(caja) {
   const acc = crear('div', 'propuesta-acciones');
   const atras = crear('button', 'boton secundario', ' Atrás'); atras.type = 'button'; atras.prepend(icono('ti-arrow-left'));
   atras.addEventListener('click', () => { RM.paso = p.origen === 'mano' ? 'inicio' : 'casillas'; pintarReadaptacionMotor(); });
-  const ia = crear('button', 'boton secundario', ' Mejorar con IA'); ia.type = 'button'; ia.id = 'readap-ia-mejorar'; ia.prepend(icono('ti-sparkles'));
+  const ia = crear('button', 'boton secundario solo-ia', ' Mejorar con IA'); ia.type = 'button'; ia.id = 'readap-ia-mejorar'; ia.prepend(icono('ti-sparkles'));
   ia.addEventListener('click', () => mejorarReadaptacionIA(ia));
   acc.append(atras, ia);
   caja.appendChild(acc);

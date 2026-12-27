@@ -608,9 +608,27 @@ function datosParaIA(ctx, prop, peticion) {
   };
 }
 
+// IA apagada por defecto (27/12/2026): Gemini gratis casi siempre está saturado. Con la IA apagada
+// no se llama nunca a Gemini, se esconden sus botones (clase «solo-ia») y todo sale del motor.
+// Se enciende con el interruptor de «Crear con el motor» (se recuerda en este navegador).
+const CLAVE_IA = 'futtest-ia-activa';
+function iaActiva() { try { return localStorage.getItem(CLAVE_IA) === '1'; } catch { return false; } }
+function ponerIA(si) {
+  try { localStorage.setItem(CLAVE_IA, si ? '1' : '0'); } catch { /* sin almacenamiento */ }
+  document.body.classList.toggle('ia-apagada', !si);
+  const t = $('interruptor-ia'); if (t) t.checked = si;
+}
+document.body.classList.toggle('ia-apagada', !iaActiva());
+$('interruptor-ia')?.addEventListener('change', (e) => {
+  ponerIA(e.target.checked);
+  avisoFlotante(e.target.checked ? 'IA encendida: saldrán los botones «Mejorar con IA»' : 'IA apagada: todo lo hace el motor');
+});
+if ($('interruptor-ia')) $('interruptor-ia').checked = iaActiva();
+
 // Pide a la función «ia» que revise la propuesta. Devuelve { ok, motivo }
 // Llamada genérica a la función «ia» de Supabase. Devuelve { ok, datos } o { ok: false, motivo }
 async function pedirIA(accion, datos, { sinIA = 'esta es la propuesta del motor' } = {}) {
+  if (!iaActiva()) return { ok: false, apagada: true, motivo: '' };
   if (!db.functions?.invoke) return { ok: false, motivo: 'La IA no está disponible.' };
   if (usosIAHoy() >= LIMITE_IA_DIA) return { ok: false, motivo: `Has usado la IA ${LIMITE_IA_DIA} veces hoy (límite diario).` };
   let r;
@@ -754,9 +772,10 @@ async function calcularPropuesta() {
     pr.ctx = await contextoPropuesta(ed.fecha, ed.paraQuien === 'elegir' ? ed.elegidos : null);
     const prop = proponerSegunOpciones(pr.ctx, { objetivo: [...pr.objetivos], duracion: pr.duracion, semilla: pr.semilla, peticion: $('propuesta-peticion').value });   // sesion-bloques.js
     pr.prop = prop;
-    // Primero sale la propuesta del motor (al instante) y luego la revisión de la IA
-    prop.iaPensando = true;
+    // Primero sale la propuesta del motor (al instante) y luego la revisión de la IA (si está encendida)
     $('propuesta-pensando').hidden = true;
+    if (!iaActiva()) { prop.iaPensando = false; pintarPropuesta(); return; }
+    prop.iaPensando = true;
     pintarPropuesta();
     const peticion = $('propuesta-peticion').value.trim();
     const ia = await revisarConIA(pr.ctx, prop, peticion);
@@ -915,7 +934,7 @@ async function retocarPropuesta(frase) {
   p.iaPensando = false;
   if (!ia.ok) {
     const n = retoqueLocal(p, frase);
-    p.motivoSinIA = n ? `Cambio hecho por la app (${n === 1 ? '1 cambio' : n + ' cambios'}). ${ia.motivo}` : `No he sabido hacer ese cambio sin la IA. ${ia.motivo}`;
+    p.motivoSinIA = n ? `Cambio hecho por la app (${n === 1 ? '1 cambio' : n + ' cambios'}). ${ia.motivo}`.trim() : `No he sabido hacer ese cambio. Prueba con «quita la fuerza», «más finalización», «añade un rondo» o «más corta». ${ia.motivo}`.trim();
   }
   p.duracionReal = Math.round(p.tareas.reduce((a, x) => a + minutosEstimados(x), 0));
   if (pr.prop === p) pintarPropuesta();
@@ -1412,7 +1431,7 @@ function pintarPlanSemana(caja) {
       d.prop = propuestaDelDia(d, new Set([...usados].filter((n) => tipoDeEjercicio(n) === 'tecnico_tactica')));
       const y = window.scrollY; pintarSemanaPropuesta(); window.scrollTo({ top: y });
     });
-    const ia = crear('button', 'enlace-texto', ' Mejorar con IA'); ia.type = 'button'; ia.prepend(icono('ti-sparkles'));
+    const ia = crear('button', 'enlace-texto solo-ia', ' Mejorar con IA'); ia.type = 'button'; ia.prepend(icono('ti-sparkles'));
     ia.addEventListener('click', async () => {
       ia.disabled = true; ia.lastChild.textContent = ' La IA lo está mirando…';
       const r = await revisarConIA(d.ctx, d.prop, sem.texto || `Día de ${nombreFoco(d.foco)}`);

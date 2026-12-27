@@ -37,9 +37,11 @@ def prueba(f):
     PRUEBAS.append(f)
     return f
 
-def abrir(pg, guia_vista=True):
+def abrir(pg, guia_vista=True, ia=True):
     if guia_vista:
         pg.add_init_script("localStorage.setItem('futtest-guia-vista-v1:u1', '1')")
+    # Las pruebas de la IA la necesitan encendida (en la app está apagada por defecto)
+    pg.add_init_script(f"localStorage.setItem('futtest-ia-activa', '{'1' if ia else '0'}')")
     pg.goto(f'http://127.0.0.1:{PUERTO}/prueba.html')
     pg.wait_for_selector('#pestanas:not([hidden])', timeout=8000)
     pg.wait_for_timeout(600)
@@ -496,6 +498,24 @@ def fiabilidad_con_pocos_datos(pg):
         cont = pg.evaluate("nombresConDatos().map(n => comparacionJugador(n, estado.test.jugadores[0])?.contra).filter(Boolean)")
         assert all(c in ('edad', 'equipo') for c in cont), cont
         assert pg.evaluate("nombresConDatos().every(n => equipoCorto(n))"), 'Con 3 jugadores todos los test tienen pocos datos'
+
+@prueba
+def ia_apagada_no_llama_a_gemini(pg):
+    abrir(pg, ia=False)
+    assert pg.evaluate("document.body.classList.contains('ia-apagada')")
+    pg.evaluate("window.RESPUESTA_IA = { explicacion: 'NO DEBERÍA SALIR', cambios: [] }")
+    pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 3)), [], null)"); pg.wait_for_timeout(400)
+    pg.click('#boton-proponer-sesion')
+    pg.click('#propuesta-proponer'); pg.wait_for_selector('#propuesta-resultado:not([hidden])', timeout=6000)
+    pg.wait_for_timeout(800)
+    assert 'NO DEBERÍA SALIR' not in pg.inner_text('#propuesta-resultado')
+    assert not any(g.get('funcion') == 'ia' for g in pg.evaluate("window.GUARDADO")), 'Con la IA apagada no se llama a Gemini'
+    # La pregunta a tus datos (solo IA) no se ve; al encender la IA, sí
+    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_selector('#mas-analisis > summary', timeout=6000)
+    pg.click('#mas-analisis > summary'); pg.wait_for_timeout(300)
+    assert not pg.is_visible('#pregunta-datos')
+    pg.evaluate("ponerIA(true)")
+    assert pg.is_visible('#pregunta-datos')
 
 @prueba
 def motor_de_sesiones_sin_fallos_de_palabras(pg):
