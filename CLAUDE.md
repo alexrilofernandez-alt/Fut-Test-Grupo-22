@@ -368,6 +368,17 @@ jugador en cada sesión.
   «Crear ejercicio» (`usoDeCasillas()`, `USO_DE_FORMATO`) y se cambia con la casilla «Sirve para». Si se añade un
   ejercicio de serie nuevo, hay que añadirlo también a `USOS_DE_SERIE`. Técnica y táctica también (los 146 de serie: rondo, técnica, duelo,
   finalización, posicional, táctica, transiciones, juego reducido, partido, balón parado, porteros, calentamiento y juego).
+  **Estructura automática por bloques (27/12/2026)**: `proponerSegunOpciones()` → `sesionAutomatica()`: las reglas de
+  `proponerSesion()` deciden el objetivo (partido cerca, ayer partido, «Según los test») y la sesión se arma con
+  `estructuraPara()` + `completarEstructura()` + `sesionPorBloques()` (usos, material y ciclo). Las `PLANTILLAS` antiguas solo
+  quedan para las reglas y la idea. `tareasLimpias()` quita todos los datos internos («_…») antes de pasar al editor o guardar.
+  **Material del club** (`usos-ejercicio.js`): `MATERIALES`, `materialNecesario()` (lee el texto de material: «y»/«,» = todo,
+  «o» = cualquiera, paréntesis = opcional; gana la palabra más larga), `materialDisponible()` (lo usa `elegirEjercicios()`) y
+  la ventana «Material del club» (botón en «Crear con el motor»; `localStorage` `futtest-material:<equipo>`; sin marcar = de todo).
+  **Ciclo de 4 semanas en temporada** (`sesion-bloques.js`): `semanaDelCiclo()`, `faseDelCiclo()` (adaptación → desarrollo →
+  carga máxima → descarga; descarga antes si A:C > 1,3 o wellness mal ≥ 30 %), `selectorCiclo()` en Ajustes de Proponer sesión
+  y en Proponer la semana (`localStorage` `futtest-ciclo:<equipo>`). Si no se pasa `fase`, `sesionPorBloques()` usa la del
+  ciclo y lo dice en un aviso. La pretemporada sigue con sus fases.
   Límite de IA subido a 200 usos al día por navegador (el de verdad lo pone Google). Justificación científica de todo:
   `docs/justificacion-cientifica.pdf`.
 

@@ -87,7 +87,7 @@ const CONTENIDOS = {
     H('tecnico_tactica', ['posesion', 'juego de posicion', 'posicional', 'comodin', 'conservar'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 6.5)), observaciones: `${Math.max(2, Math.round(m / 6.5))} × 5′, 1′30″ de pausa · espacio medio` }), { evita: ['rondo', '1 vs 1'], uso: 'posicional' })
   ] },
   finalizacion: { nombre: 'Finalización', icono: 'ti-target-arrow', parte: 'principal', tt: 'finalizacion', huecos: [
-    H('tecnico_tactica', ['finalizacion', 'tiro', 'remate', 'centro'], (m) => ({ tiempo_min: m, series: 1, observaciones: 'Muchas repeticiones · rematar en menos de 6″' }), { evita: ['rondo', 'posesion'], uso: 'finalizacion' })
+    H('tecnico_tactica', ['finalizacion', 'tiro', 'remate', 'centro'], (m) => ({ tiempo_min: m, series: null, repeticiones: null, observaciones: 'Muchas repeticiones · rematar en menos de 6″' }), { evita: ['rondo', 'posesion'], uso: 'finalizacion' })
   ] },
   transiciones: { nombre: 'Transiciones', icono: 'ti-arrows-exchange', parte: 'principal', tt: 'transiciones', huecos: [
     H('tecnico_tactica', ['transicion', 'contraataque', 'tras robo', 'tras perdida'], (m) => ({ tiempo_min: m, series: Math.max(2, Math.round(m / 6)), observaciones: `${Math.max(2, Math.round(m / 6))} × 4′, 2′ de pausa · gol en 8″ tras robo vale doble` }), { uso: 'transiciones' })
@@ -165,6 +165,66 @@ const FASES_CARGA = {
   descarga: { series: 3, reps: 5, int: '75 % 1RM · RIR 3', rir: 'RIR 3', nordico: 5, saltoSeries: 2, sprints: 4, vift: 90 }
 };
 
+// ---------------------------------------------------------------------
+// PROGRESIÓN EN TEMPORADA (27/12/2026): mesociclos de 4 semanas (3 de carga que sube + 1 de descarga).
+//  semana 1 · adaptación → 2 · desarrollo → 3 · carga máxima → 4 · descarga.
+// La semana del ciclo se cuenta desde el lunes de inicio (por equipo, en este navegador:
+// «futtest-ciclo:<equipo>»; por defecto, el primer lunes de este mes). El entrenador la cambia en
+// Proponer sesión / Proponer la semana («Semana del ciclo»). Si la carga del equipo está alta
+// (A:C > 1,3) o el wellness está mal en ≥ 30 %, se pasa a descarga aunque no toque.
+// La pretemporada sigue con sus propias fases (pretemporada-motor.js).
+const FASES_CICLO = ['adaptacion', 'desarrollo', 'maxima', 'descarga'];
+const TEXTO_FASE_CICLO = {
+  adaptacion: 'Fuerza al 60-65 % y menos series: base técnica.',
+  desarrollo: 'Fuerza al 70 %, 4 series: se sube la carga.',
+  maxima: 'Fuerza al 80 %, más nórdicos y saltos: la semana más dura.',
+  descarga: 'Menos series y volumen para asimilar lo trabajado.'
+};
+const NOMBRE_FASE_CICLO = { adaptacion: 'introducción', desarrollo: 'desarrollo', maxima: 'carga máxima', descarga: 'descarga' };
+const claveCiclo = () => 'futtest-ciclo:' + (estado.equipoActual ?? '');
+function inicioDelCiclo() {
+  try { const v = localStorage.getItem(claveCiclo()); if (v) return v; } catch { /* nada */ }
+  const hoy = new Date(); let d = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+  while (d.getDay() !== 1) d = sumarDias(d, 1);
+  return fechaISO(d);
+}
+function semanaDelCiclo(fecha) {
+  const lunes = (f) => { const d = aFecha(f); return sumarDias(d, -((d.getDay() + 6) % 7)); };
+  const semanas = Math.round((lunes(fecha) - lunes(inicioDelCiclo())) / (7 * 86400000));
+  return ((semanas % 4) + 4) % 4;   // 0..3
+}
+// Pone la semana del ciclo que es la de esta fecha (0..3): mueve el lunes de inicio
+function ponerSemanaDelCiclo(fecha, n) {
+  const d = aFecha(fecha); const lunes = sumarDias(d, -((d.getDay() + 6) % 7));
+  try { localStorage.setItem(claveCiclo(), fechaISO(sumarDias(lunes, -7 * n))); } catch { /* nada */ }
+}
+// Chips «Semana del ciclo: 1 2 3 4» para una fecha
+function selectorCiclo(fecha, alCambiar) {
+  const caja = crear('div', 'propuesta-chips selector-ciclo');
+  const pintar = () => {
+    caja.innerHTML = '';
+    const n = semanaDelCiclo(fecha);
+    FASES_CICLO.forEach((f, i) => {
+      const b = crear('button', 'chip-boton mini' + (i === n ? ' activo' : ''), `${i + 1} · ${NOMBRE_FASE_CICLO[f]}`);
+      b.type = 'button'; b.dataset.semanaCiclo = i; b.setAttribute('aria-pressed', String(i === n));
+      b.addEventListener('click', () => { ponerSemanaDelCiclo(fecha, i); pintar(); alCambiar?.(i); });
+      caja.appendChild(b);
+    });
+  };
+  pintar();
+  return caja;
+}
+
+// Fase de carga de una sesión en temporada, con el motivo
+function faseDelCiclo(ctx, fecha) {
+  const n = semanaDelCiclo(fecha ?? ctx?.fecha ?? fechaISO(new Date()));
+  let fase = FASES_CICLO[n], motivo = `Semana ${n + 1} de 4 del ciclo: ${NOMBRE_FASE_CICLO[fase]}`;
+  const malos = ctx?.disponibles?.length ? ctx.wellnessMal.length / ctx.disponibles.length : 0;
+  if (fase !== 'descarga' && ctx?.acwrMedio != null && ctx.acwrMedio > UMBRALES_TEST.acwrVigilar) { fase = 'descarga'; motivo += ' → descarga por la carga alta del equipo'; }
+  else if (fase !== 'descarga' && malos >= 0.3) { fase = 'descarga'; motivo += ' → descarga por el wellness'; }
+  return { fase, n, motivo };
+}
+
 // Cuántos jugadores juegan en un ejercicio («4 vs 4 + 2 comodines con porteros» = 12)
 function jugadoresDelEjercicio(nombre) {
   const m = normalizar(nombre).match(/(\d+)\s*(?:vs|contra|c)\s*(\d+)(?:\s*\+\s*(\d+))?/);
@@ -233,7 +293,9 @@ function llenarBloque(ctx, prop, bloque, opciones) {
 }
 
 // La sesión entera a partir de los bloques
-function sesionPorBloques(ctx, bloques, { objetivo = 'auto', duracion, semilla = 0, peticion = '', jugadores = null, fase = 'desarrollo', excluir = [] } = {}) {
+function sesionPorBloques(ctx, bloques, { objetivo = 'auto', duracion, semilla = 0, peticion = '', jugadores = null, fase = null, excluir = [], idea = null } = {}) {
+  const ciclo = fase ? null : faseDelCiclo(ctx);
+  fase = fase ?? ciclo.fase;
   const sumaBloques = bloques.reduce((a, b) => a + b.min, 0);
   const D = SESION_CORTA.includes(objetivo) ? Math.min(duracion ?? sumaBloques, sumaBloques) : (duracion ?? sumaBloques);
   // Las reglas fijas (avisos, factor de carga, tema táctico, resumen) salen de proponerSesion
@@ -250,11 +312,16 @@ function sesionPorBloques(ctx, bloques, { objetivo = 'auto', duracion, semilla =
   for (const b of bloques) llenarBloque(ctx, prop, b, { jugadores: jugadores ?? ctx.disponibles?.length, fase, excluir });
   // Nombre y explicación según lo que hay de verdad en la sesión
   const nombres = [...new Set(bloques.filter((b) => CONTENIDOS[b.contenido]?.parte === 'principal').map((b) => CONTENIDOS[b.contenido].nombre.split(' · ')[0]))];
-  prop.nombreObjetivo = nombres.slice(0, 3).join(' + ') || prop.nombreObjetivo;
+  if (!idea) prop.nombreObjetivo = nombres.slice(0, 3).join(' + ') || prop.nombreObjetivo;   // automática: el nombre del objetivo
   const fisicoMin = bloques.filter((b) => CONTENIDOS[b.contenido] && !CONTENIDOS[b.contenido].tt && !['calentamiento', 'vuelta_calma'].includes(b.contenido)).reduce((a, b) => a + b.min, 0);
-  prop.idea = `Sesión de ${D}′ con la estructura marcada: ${bloques.map((b) => `${CONTENIDOS[b.contenido]?.nombre.toLowerCase()} (${b.min}′)`).join(', ')}.` +
-    (fisicoMin ? ` ${fisicoMin}′ de trabajo físico.` : '') +
-    ' Los bloques van en el orden elegido; si hay velocidad, mejor antes que la fuerza y la resistencia.';
+  prop.idea = (idea ? idea + ' ' : `Sesión de ${D}′ con la estructura marcada: ${bloques.map((b) => `${CONTENIDOS[b.contenido]?.nombre.toLowerCase()} (${b.min}′)`).join(', ')}. `) +
+    (fisicoMin ? `${fisicoMin}′ de trabajo físico.` : '') +
+    (idea ? '' : ' Los bloques van en el orden elegido; si hay velocidad, mejor antes que la fuerza y la resistencia.');
+  prop.fase = fase;
+  if (ciclo) {
+    prop.ciclo = ciclo;
+    prop.avisos.push({ nivel: 'info', texto: `${ciclo.motivo}. ${TEXTO_FASE_CICLO[fase]}` });
+  }
   prop.explicacion = explicacionAutomatica(ctx, prop);
   prop.duracionReal = D;
   return prop;
@@ -329,7 +396,38 @@ function proponerSegunOpciones(ctx, opciones) {
   if (pr.conEstructura && pr.estructura?.length) {
     return sesionPorBloques(ctx, pr.estructura, { ...opciones, duracion: pr.estructura.reduce((a, b) => a + b.min, 0), jugadores: pr.jugadores || null });
   }
-  return proponerSesion(ctx, opciones);
+  return sesionAutomatica(ctx, opciones);
+}
+
+// Estructura automática (27/12/2026): antes usaba las plantillas antiguas, que elegían por palabras.
+// Ahora: las reglas de proponerSesion() deciden el objetivo (partido cerca → activación, ayer partido →
+// recuperación, «Según los test» → el del día) y la sesión se arma con los bloques, los usos, el material
+// del club y la fase del ciclo. Con la petición sin IA: «sin fuerza», «sin saltos», «sin sprint», «más balón».
+function sesionAutomatica(ctx, opciones = {}) {
+  // Las reglas antiguas solo conocen los objetivos de PLANTILLAS: «tren superior» se le pasa como fuerza
+  const pedidos = [].concat(opciones.objetivo ?? 'auto');
+  const paraReglas = (o) => (o === 'auto' || PLANTILLAS[o] ? o : o === 'fuerza_superior' ? 'fuerza' : 'tecnico_tactica');
+  const reglas = [...new Set(pedidos.map(paraReglas))];
+  const base = proponerSesion(ctx, { ...opciones, objetivo: reglas.length > 1 ? reglas : reglas[0] });
+  // Si las reglas no cambiaron el objetivo (partido cerca, ayer partido…), se usa lo pedido tal cual
+  const cambiado = !base.objetivos?.every((o) => reglas.includes(o)) || pedidos.includes('auto');
+  const objs = cambiado ? (base.objetivos?.length ? base.objetivos : [base.objetivo ?? 'auto'])
+    : [...pedidos].sort((a, b) => ORDEN_FATIGA.indexOf(a) - ORDEN_FATIGA.indexOf(b));   // en orden de fatiga
+  let est = estructuraPara(objs, base.duracion);
+  const pet = normalizar(opciones.peticion ?? '');
+  const quita = (grupos) => { est = est.filter((b) => !grupos.includes(CONTENIDOS[b.contenido]?.grupo)); };
+  if (/sin (fuerza|gimnasio|pesas)|quita(r)? (la )?fuerza/.test(pet)) quita(['fuerza']);
+  if (/sin (saltos|salto)/.test(pet)) quita(['salto']);
+  if (/sin (sprint|carrera|velocidad)/.test(pet)) quita(['velocidad']);
+  if (/mas balon|con balon/.test(pet)) est = est.map((b) => (['intermitente', 'rsa'].includes(b.contenido) ? { ...b, contenido: 'juego_reducido' } : b));
+  // Los mínimos de la semana también en una sesión suelta: si no hay fuerza de piernas, preventivo (nórdico y Copenhague)
+  if (typeof completarEstructura === 'function') est = completarEstructura(est, objs.join('+'), 'equilibrada', base.duracion, ctx.diasAlPartido);
+  est = ajustarMinutos(est, base.duracion);
+  const reglasFinal = [...new Set(objs.map(paraReglas))];
+  const objetivo = reglasFinal.length > 1 ? reglasFinal : reglasFinal[0];
+  const prop = sesionPorBloques(ctx, est, { ...opciones, objetivo, duracion: base.duracion, jugadores: pr?.jugadores || null, idea: base.idea });
+  if (!cambiado) prop.nombreObjetivo = objs.map((o) => NOMBRE_OBJETIVO[o] ?? (o === 'fuerza_superior' ? 'Tren superior' : o)).join(' + ');
+  return prop;
 }
 
 // Las opciones de la pantalla se repintan con la estructura; al cambiar objetivo o duración se ajusta
@@ -343,6 +441,9 @@ pintarOpcionesPropuesta = function () {
   }
   pr._claveEstructura = clave;
   // Duración a medida
+  // Semana del ciclo (progresión en temporada)
+  const cicloCaja = $('propuesta-ciclo');
+  if (cicloCaja && estado.editor?.fecha) { cicloCaja.innerHTML = ''; cicloCaja.appendChild(selectorCiclo(estado.editor.fecha)); }
   const otra = $('propuesta-duracion-otra');
   if (otra && document.activeElement !== otra) otra.value = [60, 75, 90].includes(pr.duracion) ? '' : pr.duracion;
   const jug = $('propuesta-jugadores');

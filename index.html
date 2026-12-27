@@ -312,6 +312,7 @@
               <button type="button" class="crear-motor-opcion" id="boton-proponer-semana"><i class="ti ti-calendar-week" aria-hidden="true"></i><strong>Semana</strong><span class="suave">Un día de entreno tras otro</span></button>
               <button type="button" class="crear-motor-opcion" id="boton-crear-pretemporada"><i class="ti ti-calendar-event" aria-hidden="true"></i><strong>Pretemporada</strong><span class="suave">De fecha a fecha, con test</span></button>
             </div>
+            <button type="button" class="enlace-texto material-club" id="boton-material"><i class="ti ti-box" aria-hidden="true"></i> Material del club: <span id="resumen-material">de todo</span></button>
             <label class="interruptor-ia"><input type="checkbox" id="interruptor-ia" role="switch">
               <span><i class="ti ti-sparkles" aria-hidden="true"></i> IA (Gemini) <span class="suave">· apagada, todo lo hace el motor. Enciéndela para ver «Mejorar con IA» (la versión gratis a veces está saturada)</span></span></label>
           </div>
@@ -384,6 +385,8 @@
               <label class="dato-corto"><span>Otra (min)</span><input type="number" id="propuesta-duracion-otra" min="30" max="150" inputmode="numeric" placeholder="–"></label>
               <label class="dato-corto"><span>Jugadores</span><input type="number" id="propuesta-jugadores" min="2" max="40" inputmode="numeric" placeholder="todos"></label>
             </div>
+            <h3 class="subtitulo-editor">Semana del ciclo <span class="suave">· la carga sube 3 semanas y baja la 4.ª</span></h3>
+            <div id="propuesta-ciclo"></div>
             <h3 class="subtitulo-editor">Estructura</h3>
             <div id="propuesta-estructura" class="propuesta-estructura"></div>
             <label><span><i class="ti ti-message" aria-hidden="true"></i> Pequeña descripción (opcional)</span>
