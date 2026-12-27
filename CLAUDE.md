@@ -310,16 +310,28 @@ jugador en cada sesión.
   - **Resumen del jugador** (ficha → Resumen, arriba; `bloqueResumenJugador()`): párrafo automático (fuertes, débiles,
     mejoras reales y riesgo alto) o «Redactar con IA» (datos sin nombre); lo de la IA se guarda en el navegador
     (`futtest-resumen:<dni>:<última toma>`) y caduca con test nuevos. El PDF «Para él» añade la frase de ánimo para el jugador.
-  - **Crear ejercicio con IA** (Repositorio → «Crear con IA», `#dialogo-crear-ia`): se describe con palabras y la IA
-    devuelve tipo, nombre, explicación, material, etiquetas y, en técnica-táctica, la pizarra (`limpiarPizarra()`: solo
-    tipos conocidos, coordenadas dentro del campo, máx. 40 elementos). Se revisa y se guarda en `tarea_<tipo>` con
-    `creado_por`. Sin IA no se puede (queda «Crear» a mano).
+  - **Crear ejercicio**: ahora en `ejercicios.js` (motor, a mano y «Mejorar con IA»). De aquí queda `limpiarPizarra()`
+    (solo tipos conocidos, coordenadas dentro del campo, máx. 40 elementos).
   - **Informe del mes** (Test → Equipo, abajo; `tarjetaInforme()`): de fecha a fecha, PDF con sesiones, partidos, RPE,
     carga por jugador y semana, % de wellness, lesiones nuevas, test hechos y mejoras reales (más que el SWC), con resumen,
     puntos fuertes, a mejorar y recomendaciones de la IA (acción `informe`, datos con J + dorsal) o texto automático.
   - **Pregunta a tus datos** (Test → Equipo, arriba; `tarjetaPregunta()`): pregunta libre; a la IA van los últimos test de
     cada jugador (J + dorsal), A:C, wellness de 7 días, lesiones y sesiones de 30 días (acción `pregunta`); responde con texto
     y, si hace falta, una tabla. Los códigos J se cambian por nombres solo en la pantalla. Sin IA no funciona.
+
+- **`ejercicios.js` (27/12/2026): Repositorio en Sesiones y crear ejercicios.** Sesiones tiene una tercera tarjeta,
+  «Repositorio de ejercicios» (`abrirRepositorioCatalogo()`: el mismo `#seccion-repositorio` en `modo-catalogo`, sin
+  partes ni «añadir»). «Crear ejercicio» (`#dialogo-crear-ejercicio`, por pasos `CE.paso`): **con el motor** (casillas:
+  tipo, formato, atacantes, defensores, comodines, porterías, largo × ancho, reglas, series, minutos, objetivo y una
+  pequeña descripción; `motorTT()` escribe nombre, explicación, material y etiquetas y `pizarraMotor()` dibuja; los
+  físicos con `motorFisico()` y el dibujo de uno parecido en sus etiquetas como `dibujo:<nombre>`) o **a mano**;
+  después «Mejorar con IA» (acción `crear_ejercicio` con el borrador; la app limpia la pizarra) y siempre se puede
+  cambiar todo antes de «Guardar». **Ejercicios privados del equipo** (opción A, sin tocar tablas): la app solo enseña
+  los de serie (`creado_por` null), los tuyos y los del cuerpo técnico de tu equipo (`aplicarVisibilidad()` filtra
+  `estado.catalogo`; `VIS.completo` guarda el catálogo entero para no repetir nombres, que son únicos en la base de datos).
+  Técnicamente otro entrenador podría leerlos; hacerlo privado de verdad (columna de equipo + RLS) necesita migración.
+  `ejercicios.js` sustituye algunas funciones de app.js y animaciones.js (`cargarCatalogo`, `abrirRepositorio`,
+  `cerrarRepositorio`, `anadirDesdeRepo`, `munecoDe`, `esquemaDeEjercicio`) guardando la original y llamándola.
 
 - **Instalable y sin internet (22/12/2026)**: `manifest.webmanifest` + iconos en `iconos/` (hechos desde `logo.svg`) y
   `sw.js` (service worker, solo en https: copia de la app —red primero—, librerías de CDN y lecturas de Supabase para

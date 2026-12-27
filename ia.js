@@ -479,7 +479,6 @@ function bloqueResumenJugador(j, paraImprimir) {
 // nombre, explicación, material, etiquetas) y, si es de técnica-táctica, en pizarra.
 // Lo revisas, lo cambias si quieres y se guarda en tu repositorio (es tuyo: creado_por).
 const TIPOS_PIZARRA = new Set(['zona', 'jugador', 'balon', 'cono', 'porteria', 'minip', 'pase', 'carrera', 'conduccion', 'tiro', 'pica', 'valla', 'aro', 'maniqui', 'texto']);
-const C = { propuesta: null };
 
 function limpiarPizarra(p) {
   if (!p || !Array.isArray(p.elementos)) return null;
@@ -497,84 +496,7 @@ function limpiarPizarra(p) {
   return { v: 1, campo: ['libre', 'medio', 'completo'].includes(p.campo) ? p.campo : 'libre', elementos };
 }
 
-function abrirCrearIA() {
-  C.propuesta = null;
-  $('crear-ia-frase').value = $('repo-buscar').value.trim();
-  $('crear-ia-resultado').innerHTML = '';
-  $('crear-ia-guardar').hidden = true;
-  mensaje('mensaje-crear-ia', '');
-  $('dialogo-crear-ia').showModal();
-  $('crear-ia-frase').focus();
-}
-
-async function generarEjercicioIA() {
-  const frase = $('crear-ia-frase').value.trim();
-  if (frase.length < 8) return mensaje('mensaje-crear-ia', 'Describe el ejercicio con un poco más de detalle (espacio, jugadores, qué se busca…).');
-  const boton = $('crear-ia-generar'); boton.disabled = true;
-  mensaje('mensaje-crear-ia', '');
-  const caja = $('crear-ia-resultado');
-  caja.innerHTML = ''; caja.append(icono('ti-loader-2 girar'), document.createTextNode(' La IA está creando el ejercicio…'));
-  const r = await pedirIA('crear_ejercicio', { descripcion: frase, tipos_validos: Object.keys(TIPOS_TAREA) }, { sinIA: 'puedes crearlo a mano con «Crear» en el repositorio' });
-  boton.disabled = false;
-  caja.innerHTML = '';
-  if (!r.ok) return mensaje('mensaje-crear-ia', r.motivo);
-  const d = r.datos;
-  const tipo = Object.keys(TIPOS_TAREA).includes(d.tipo) ? d.tipo : 'tecnico_tactica';
-  C.propuesta = {
-    tipo, nombre: String(d.nombre ?? '').slice(0, 70).trim() || 'Ejercicio nuevo',
-    orientacion: ['tecnica', 'tactica', 'mixta'].includes(d.orientacion) ? d.orientacion : 'mixta',
-    explicacion: String(d.explicacion ?? '').trim(), material: String(d.material ?? '').trim(),
-    etiquetas: (d.etiquetas ?? []).map((e) => String(e).toLowerCase().trim()).filter(Boolean).slice(0, 6),
-    esquema: tipo === 'tecnico_tactica' ? limpiarPizarra(d.pizarra) : null
-  };
-  pintarCrearIA();
-}
-
-function pintarCrearIA() {
-  const p = C.propuesta;
-  const caja = $('crear-ia-resultado');
-  caja.innerHTML = '';
-  if (p.esquema) {
-    const marco = crear('div', 'crear-ia-pizarra');
-    marco.appendChild(dibujarEsquema(p.esquema));
-    caja.appendChild(marco);
-  }
-  const campo = (etiqueta, nodo) => { const l = crear('label'); l.append(crear('span', null, etiqueta), nodo); caja.appendChild(l); return nodo; };
-  const nombre = campo('Nombre', crear('input')); nombre.value = p.nombre; nombre.maxLength = 70;
-  nombre.addEventListener('input', () => { p.nombre = nombre.value; });
-  caja.appendChild(crear('p', 'suave', `Tipo: ${TIPOS_TAREA[p.tipo].nombre}${p.tipo === 'tecnico_tactica' ? ' · ' + { tecnica: 'técnica', tactica: 'táctica', mixta: 'mixta' }[p.orientacion] : ''}${p.etiquetas.length ? ' · ' + p.etiquetas.join(', ') : ''}`));
-  const exp = campo('Explicación', crear('textarea')); exp.rows = 4; exp.value = p.explicacion;
-  exp.addEventListener('input', () => { p.explicacion = exp.value; });
-  const mat = campo('Material', crear('input')); mat.value = p.material;
-  mat.addEventListener('input', () => { p.material = mat.value; });
-  if (p.tipo !== 'tecnico_tactica') caja.appendChild(crear('p', 'suave', 'Los ejercicios físicos nuevos salen sin dibujo (las animaciones se hacen a mano).'));
-  $('crear-ia-guardar').hidden = false;
-}
-
-async function guardarEjercicioIA() {
-  const p = C.propuesta;
-  const nombre = p.nombre.trim();
-  if (!nombre) return mensaje('mensaje-crear-ia', 'Ponle un nombre.');
-  if (estado.catalogo[p.tipo]?.has(nombre)) return mensaje('mensaje-crear-ia', 'Ya hay un ejercicio con ese nombre: cámbialo.');
-  const boton = $('crear-ia-guardar'); boton.disabled = true;
-  const fila = { nombre_tarea: nombre, explicacion: p.explicacion || null, material: p.material || null, etiquetas: p.etiquetas, creado_por: estado.usuario?.id ?? null };
-  if (p.tipo === 'tecnico_tactica') Object.assign(fila, { orientacion: p.orientacion, esquema: p.esquema });
-  const { error } = await db.from('tarea_' + p.tipo).insert(fila);
-  boton.disabled = false;
-  if (error) return mensaje('mensaje-crear-ia', explicarError(error));
-  // Al catálogo de la app sin recargar
-  estado.catalogo[p.tipo]?.add(nombre);
-  estado.infoTarea?.set(p.tipo + '|' + nombre, { ...fila });
-  if (p.tipo === 'tecnico_tactica') { if (!estado.catalogoTT) estado.catalogoTT = new Map(); estado.catalogoTT.set(nombre, fila); }
-  $('dialogo-crear-ia').close();
-  $('repo-buscar').value = nombre;
-  if (typeof pintarRepositorio === 'function') pintarRepositorio();
-  avisoFlotante(`«${nombre}» guardado en el repositorio`);
-}
-
-$('boton-crear-ia').addEventListener('click', abrirCrearIA);
-$('crear-ia-generar').addEventListener('click', generarEjercicioIA);
-$('crear-ia-guardar').addEventListener('click', guardarEjercicioIA);
+// (La ventana «Crear ejercicio» está ahora en ejercicios.js: motor, a mano y «Mejorar con IA».)
 
 // ---------------------------------------------------------------------
 // 6. INFORME MENSUAL DEL EQUIPO (Test → Equipo → «Informe del mes», PDF)

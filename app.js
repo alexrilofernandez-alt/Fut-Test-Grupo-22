@@ -2741,6 +2741,8 @@ function pintarRepositorio() {
     crearB.prepend(icono('ti-plus'));
     crearB.type = 'button';
     crearB.addEventListener('click', () => {
+      // Repositorio de Sesiones (ejercicios.js): se abre «Crear ejercicio» con lo escrito
+      if (estado.repoCatalogo && typeof abrirCrearEjercicio === 'function') return abrirCrearEjercicio(texto);
       anadirDesdeRepo(tipoNuevo.value, texto);
       $('repo-buscar').value = '';
       pintarRepositorio();

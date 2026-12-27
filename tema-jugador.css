@@ -1206,3 +1206,7 @@ body:is(.modo-jugador, .login-jugador) .informe-cifra {
 body:is(.modo-jugador, .login-jugador) #aviso-conexion {
   color: var(--texto, #ecfdf0);
 }
+
+body:is(.modo-jugador, .login-jugador) .campo-crear > span {
+  color: var(--texto-suave, #61a574);
+}

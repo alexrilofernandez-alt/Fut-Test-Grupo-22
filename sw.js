@@ -3,12 +3,12 @@
 // - Librerías y letras de CDN: la copia guardada al momento y se actualiza por detrás.
 // - Lecturas de Supabase (GET /rest/v1): primero la red; sin red, lo último que se vio.
 //   Se borran al cerrar sesión. Lo que se escribe (POST, PATCH…) nunca pasa por aquí.
-const VERSION = 'futtest-v1';
+const VERSION = 'futtest-v2';
 const APP = [
   './', 'index.html', 'estilos.css', 'tema-jugador.css', 'logo.svg', 'manifest.webmanifest', 'iconos/icono-192.png',
   'pretemporada.js', 'app.js', 'sin-internet.js', 'pizarra.js', 'catalogo-serie.js', 'animaciones.js', 'referencias.js',
   'test.js', 'ift3015.js', 'perfil-fv.js', 'plan-test.js', 'propuesta.js', 'ia.js', 'informes.js', 'video-salto.js',
-  'riesgo.js', 'lesiones.js', 'jugador.js', 'guia.js'
+  'riesgo.js', 'lesiones.js', 'jugador.js', 'guia.js', 'ejercicios.js'
 ];
 
 self.addEventListener('install', (e) => {
