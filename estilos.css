@@ -3323,3 +3323,27 @@ body.ia-apagada .solo-ia { display: none !important; }
 .material-chips .chip-boton { font-size: .8rem; }
 #dialogo-material { max-width: 640px; }
 .selector-ciclo .chip-boton { text-transform: none; }
+
+/* Más fácil de manejar (30/12/2026): botón «Añadir» en el repositorio, un solo «Programar» y portada de Test */
+.repo-tarjeta { cursor: default; grid-template-rows: auto 1fr auto; }
+.repo-tarjeta .repo-dibujo[role="button"] { cursor: pointer; }
+.repo-dibujo:focus-visible { outline: 2px solid var(--celeste); outline-offset: 2px; }
+.repo-anadir {
+  display: flex; align-items: center; justify-content: center; gap: .35rem; min-height: 2.75rem; margin: 0 .55rem .55rem; border-radius: 10px;
+  border: 1px solid var(--celeste); background: transparent; color: var(--celeste); font: inherit; font-weight: 700; cursor: pointer;
+}
+.repo-anadir[hidden], .modo-catalogo .repo-anadir { display: none; }
+.repo-anadir:hover:not(:disabled) { background: var(--marino-3); }
+.repo-anadir:disabled { border-color: transparent; color: #34d399; cursor: default; }
+.crear-motor[hidden] { display: none; }
+#como-programar { margin: 0; outline: none; }
+.programar-varios { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+#test-portada-plan { margin-top: 1rem; }
+#ir-apuntar:disabled { opacity: .5; cursor: default; }
+#test-portada, #test-resultados, #sesiones-programar { display: grid; gap: 1.1rem; }
+#test-portada[hidden], #test-resultados[hidden], #sesiones-programar[hidden] { display: none; }
+#test-portada > *, #test-resultados > *, #sesiones-programar > * { margin-top: 0; margin-bottom: 0; min-width: 0; }
+@media (max-width: 600px) {
+  #test-portada .sesiones-portada { grid-template-columns: 1fr 1fr; gap: .7rem; }
+  .repo-pie { bottom: calc(5.2rem + env(safe-area-inset-bottom)); z-index: 4; }
+}

@@ -76,7 +76,7 @@ def anadir_ejercicio_no_toca_el_objetivo(pg):
     pg.fill('#form-sesion input[name=objetivo]', 'Mi objetivo')
     pg.click('#boton-anadir-ejercicio'); pg.wait_for_timeout(300)
     assert pg.is_visible('#seccion-repositorio') and not pg.is_visible('#seccion-editor'), 'El repositorio debe ser una pantalla propia'
-    pg.locator('.repo-tarjeta').nth(1).dblclick(); pg.wait_for_timeout(400)
+    pg.locator('.repo-tarjeta .repo-anadir').nth(1).click(); pg.wait_for_timeout(400)
     tareas = pg.evaluate("estado.editor.tareas.map(t => t.nombre_tarea)")
     assert len(tareas) == 1, f'Debería haberse añadido 1 ejercicio y hay {tareas}'
     assert pg.input_value('#form-sesion input[name=objetivo]') == 'Mi objetivo', 'Añadir un ejercicio ha cambiado el objetivo'
@@ -275,7 +275,7 @@ def proponer_la_semana(pg):
     abrir(pg)
     pg.click('#pestanas [data-pestana="sesion"]'); pg.wait_for_timeout(500)
     pg.click('#ir-programar'); pg.wait_for_timeout(500)
-    pg.click('#boton-proponer-semana'); pg.wait_for_timeout(600)
+    pg.click('#boton-programar'); pg.click('#boton-proponer-semana'); pg.wait_for_timeout(600)
     assert pg.is_visible('#propuesta-semana') and not pg.is_visible('#propuesta-opciones')
     # Marca exactamente lunes, miércoles y viernes
     pg.evaluate("sem.dias = new Set([0, 2, 4]); pintarSemanaPropuesta()")
@@ -325,7 +325,7 @@ def readaptacion_por_fases(pg):
 def resumen_del_jugador(pg):
     abrir(pg)
     pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_timeout(1000)
-    pg.click('#seccion-test label:has(input[value=jugador])'); pg.wait_for_timeout(1200)
+    pg.click('#ir-resultados'); pg.click('#seccion-test label:has(input[value=jugador])'); pg.wait_for_timeout(1200)
     if pg.locator('.resumen-jugador').count():
         assert len(pg.inner_text('.resumen-jugador .resumen-texto')) > 20
     assert pg.evaluate("typeof resumenAutomatico === 'function'")
@@ -392,7 +392,7 @@ def ejercicios_de_otros_equipos_no_se_ven(pg):
 def preguntar_a_los_datos_sin_nombres(pg):
     abrir(pg)
     pg.evaluate("window.RESPUESTA_IA = { respuesta: 'El que más ha mejorado es J9.', tabla: { columnas: ['Jugador', 'CMJ'], filas: [['J9', '36']] } }")
-    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_selector('#mas-analisis > summary', timeout=6000)
+    pg.click('#pestanas [data-pestana="test"]'); pg.click('#ir-resultados'); pg.wait_for_selector('#mas-analisis > summary', timeout=6000)
     pg.click('#mas-analisis > summary'); pg.wait_for_selector('#pregunta-datos', state='visible')
     pg.fill('#pregunta-datos', '¿Quién ha mejorado más en CMJ?'); pg.press('#pregunta-datos', 'Enter')
     pg.wait_for_selector('#pregunta-respuesta table', timeout=6000)
@@ -405,7 +405,7 @@ def preguntar_a_los_datos_sin_nombres(pg):
 def informe_del_mes(pg):
     abrir(pg)
     pg.evaluate("window.print = () => { window.IMPRESO = true; }")
-    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_selector('#mas-analisis > summary', timeout=6000)
+    pg.click('#pestanas [data-pestana="test"]'); pg.click('#ir-resultados'); pg.wait_for_selector('#mas-analisis > summary', timeout=6000)
     pg.click('#mas-analisis > summary'); pg.wait_for_selector('.informe-mes button', state='visible')
     pg.click('.informe-mes button'); pg.wait_for_timeout(2500)
     assert pg.evaluate("!!window.IMPRESO"), 'Debe abrir la impresión del informe'
@@ -448,17 +448,19 @@ def proponer_sesion_con_estructura(pg):
 @prueba
 def app_simplificada(pg):
     abrir(pg)
-    # Sesiones → Programar: una sola tarjeta «Crear con el motor» con sesión, semana y pretemporada
+    # Sesiones → Programar: un solo botón y después cómo prepararla
     pg.click('#pestanas [data-pestana="sesion"]'); pg.wait_for_timeout(400)
     pg.click('#ir-programar'); pg.wait_for_timeout(400)
-    assert pg.locator('#crear-motor .crear-motor-opcion').count() == 3
+    assert pg.is_visible('#boton-programar') and not pg.is_visible('#crear-motor'), 'Al entrar, solo el botón Programar'
+    pg.click('#boton-programar')
+    assert pg.locator('#crear-motor .crear-motor-opcion').count() == 3 and not pg.is_visible('#boton-programar')
     pg.click('#boton-crear-sesion-motor'); pg.wait_for_selector('#seccion-propuesta:not([hidden])', timeout=5000)
     assert pg.is_visible('#propuesta-objetivos') and not pg.is_visible('#propuesta-peticion'), 'Proponer sesión: solo objetivo y duración a la vista'
     # Lesiones: un solo botón de readaptación
     pg.click('#pestanas [data-pestana="lesiones"]'); pg.wait_for_timeout(1200)
     assert pg.locator('.acciones-lesion button:has-text("Mandar ejercicios"), .acciones-lesion button:has-text("Cambiar ejercicios")').count() == 0
     # Test → Equipo: el mapa y la pregunta, plegados en «Más análisis»
-    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_selector('#mas-analisis', timeout=6000)
+    pg.click('#pestanas [data-pestana="test"]'); pg.click('#ir-resultados'); pg.wait_for_selector('#mas-analisis', timeout=6000)
     assert not pg.is_visible('#pregunta-datos'), 'La pregunta a tus datos va plegada'
     # Ya no está la pretemporada de serie (ni dos botones con el mismo id)
     assert pg.locator('#dialogo-pretemporada').count() == 0 and pg.locator('#boton-crear-pretemporada').count() == 1
@@ -511,7 +513,7 @@ def ia_apagada_no_llama_a_gemini(pg):
     assert 'NO DEBERÍA SALIR' not in pg.inner_text('#propuesta-resultado')
     assert not any(g.get('funcion') == 'ia' for g in pg.evaluate("window.GUARDADO")), 'Con la IA apagada no se llama a Gemini'
     # La pregunta a tus datos (solo IA) no se ve; al encender la IA, sí
-    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_selector('#mas-analisis > summary', timeout=6000)
+    pg.click('#pestanas [data-pestana="test"]'); pg.click('#ir-resultados'); pg.wait_for_selector('#mas-analisis > summary', timeout=6000)
     pg.click('#mas-analisis > summary'); pg.wait_for_timeout(300)
     assert not pg.is_visible('#pregunta-datos')
     pg.evaluate("ponerIA(true)")
@@ -567,7 +569,7 @@ def semana_con_texto_y_minimos(pg):
     abrir(pg)
     pg.click('#pestanas [data-pestana="sesion"]'); pg.wait_for_timeout(400)
     pg.click('#ir-programar'); pg.wait_for_timeout(400)
-    pg.click('#boton-proponer-semana'); pg.wait_for_timeout(500)
+    pg.click('#boton-programar'); pg.click('#boton-proponer-semana'); pg.wait_for_timeout(500)
     pg.evaluate("{ let d = sumarDias(new Date(), 40); while (d.getDay() !== 1) d = sumarDias(d, 1); sem.inicio = fechaISO(d); } sem.dias = new Set([0, 2, 4]); sem.partidoDia = 6; pintarSemanaPropuesta()")
     pg.fill('#semana-texto', 'lunes fuerza tren superior, miércoles táctica y saltos'); pg.dispatch_event('#semana-texto', 'change'); pg.wait_for_timeout(300)
     assert pg.evaluate("sem.focos.get(0)") == 'fuerza_superior' and pg.evaluate("sem.focos.get(2)") == 'salto+tecnico_tactica', 'Entiende la descripción de la semana: ' + str(pg.evaluate("[...sem.focos]"))
@@ -583,7 +585,7 @@ def semana_con_varios_objetivos_por_dia(pg):
     abrir(pg)
     pg.click('#pestanas [data-pestana="sesion"]'); pg.wait_for_timeout(400)
     pg.click('#ir-programar'); pg.wait_for_timeout(400)
-    pg.click('#boton-proponer-semana'); pg.wait_for_timeout(500)
+    pg.click('#boton-programar'); pg.click('#boton-proponer-semana'); pg.wait_for_timeout(500)
     pg.evaluate("{ let d = sumarDias(new Date(), 40); while (d.getDay() !== 1) d = sumarDias(d, 1); sem.inicio = fechaISO(d); } sem.dias = new Set([0, 2, 4]); sem.partidoDia = 6; sem.focos = new Map(); pintarSemanaPropuesta()")
     # Lunes: saltos + tren superior + táctica, tocando los chips
     for o in ['salto', 'fuerza_superior', 'tecnico_tactica']:
@@ -611,7 +613,7 @@ def crear_pretemporada_con_test(pg):
     abrir(pg)
     pg.click('#pestanas [data-pestana="sesion"]'); pg.wait_for_timeout(400)
     pg.click('#ir-programar'); pg.wait_for_timeout(400)
-    pg.click('#boton-crear-pretemporada'); pg.wait_for_selector('#pt-crear')
+    pg.click('#boton-programar'); pg.click('#boton-crear-pretemporada'); pg.wait_for_selector('#pt-crear')
     pg.evaluate("{ let d = sumarDias(new Date(), 60); while (d.getDay() !== 1) d = sumarDias(d, 1); pt.inicio = fechaISO(d); pt.fin = fechaISO(sumarDias(d, 26)); pt.dias = new Set([0, 1, 3, 4]); pt.partidos = [{ fecha: fechaISO(sumarDias(d, 12)), rival: 'Amistoso A' }]; pintarPretemporadaMotor(); }")
     pg.click('#pt-crear'); pg.wait_for_selector('.pt-semana', timeout=8000)
     plan = pg.evaluate("pt.plan.map(s => ({ fase: s.fase, dias: s.dias.map(d => ({ partido: !!d.partido, tests: d.prop?.tests ?? [], foco: d.foco })) }))")
@@ -627,6 +629,44 @@ def crear_pretemporada_con_test(pg):
     g = pg.evaluate("window.GUARDADO")
     assert any(x.get('tabla') == 'sesion' and x['datos'].get('tipo') == 'partido' for x in g), 'Se guarda el partido'
     assert any(x.get('tabla') == 'incluye_test' for x in g), 'Se guardan los test de cada sesión'
+
+@prueba
+def programar_un_solo_camino(pg):
+    abrir(pg)
+    pg.click('#pestanas [data-pestana="sesion"]'); pg.click('#ir-programar'); pg.click('#boton-programar')
+    pg.click('#boton-programar-mano'); pg.wait_for_selector('#seccion-editor:not([hidden])')
+    assert not pg.is_visible('#usar-plantilla'), 'Ya se ha elegido cómo: el editor no lo vuelve a preguntar'
+    pg.click('#editor-volver'); pg.wait_for_timeout(300)
+    pg.click('#boton-programar-copia'); pg.wait_for_selector('#dialogo-copiar-sesion[open]')
+    # Desde otro sitio, el mismo camino con el día ya puesto
+    pg.evaluate("document.querySelector('#dialogo-copiar-sesion').close()")
+    dia = pg.evaluate("fechaISO(sumarDias(new Date(), 9))")
+    pg.evaluate("(d) => programarDia(d)", dia); pg.wait_for_timeout(400)
+    assert pg.is_visible('#crear-motor') and pg.evaluate("diaProgramar()") == dia
+    # Un día pasado se apunta en el editor
+    pg.evaluate("programarDia(fechaISO(sumarDias(new Date(), -3)))"); pg.wait_for_selector('#seccion-editor:not([hidden])')
+
+@prueba
+def test_apuntar_o_ver_resultados(pg):
+    abrir(pg)
+    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_selector('.planificador-fila')
+    assert pg.is_visible('#ir-apuntar') and not pg.is_visible('#subpestanas-test')
+    pg.click('#ir-apuntar'); pg.wait_for_selector('#dialogo-apuntar[open]')
+    pg.evaluate("document.querySelector('#dialogo-apuntar').close()")
+    pg.click('#ir-resultados')
+    assert pg.is_visible('#subpestanas-test') and not pg.is_visible('#test-portada')
+    pg.click('#volver-test'); assert pg.is_visible('#test-portada')
+    # Ir a la ficha de un jugador abre los resultados
+    pg.evaluate("abrirFichaJugador(estado.test.jugadores[0].dni)"); pg.wait_for_timeout(300)
+    assert pg.is_visible('#test-resultados')
+
+@prueba
+def carga_en_palabras(pg):
+    abrir(pg)
+    assert pg.evaluate("[0.5, 1, 1.4, 1.6].map(x => nivelCarga(x).texto)") == ['Baja', 'Normal', 'Alta', 'Muy alta']
+    # El catálogo (sin sesión abierta) no enseña «Añadir»
+    pg.click('#pestanas [data-pestana="sesion"]'); pg.click('#ir-repositorio'); pg.wait_for_timeout(500)
+    assert not pg.locator('.repo-anadir').first.is_visible()
 
 def main():
     preparar_pagina()

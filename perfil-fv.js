@@ -116,8 +116,8 @@ function orientacionFV(j, equipo = perfilesEquipoFV()) {
     return (yo[clave] - m) / sd;
   };
   const zf = z('f0rel'), zv = z('v0');
-  if (zf - zv <= -0.5) return { tipo: 'velocidad', zf, zv, texto: 'Le falta fuerza al arrancar (F0). Trabajo: trineo pesado y aceleraciones.' };
-  if (zv - zf <= -0.5) return { tipo: 'fuerza', zf, zv, texto: 'Le falta velocidad máxima (V0). Trabajo: sprint lanzado y sprint con ayuda.' };
+  if (zf - zv <= -0.5) return { tipo: 'velocidad', zf, zv, texto: 'Le falta fuerza al arrancar. Trabajo: trineo pesado y aceleraciones.' };
+  if (zv - zf <= -0.5) return { tipo: 'fuerza', zf, zv, texto: 'Le falta velocidad máxima. Trabajo: sprint lanzado y sprint con ayuda.' };
   return { tipo: 'equilibrado', zf, zv, texto: 'Equilibrado: aceleraciones y sprint lanzado.' };
 }
 
@@ -150,7 +150,7 @@ function pintarApartadoFV(caja) {
   const tarjeta = crear('div', 'tarjeta tabla-contenedor');
   const tabla = document.createElement('table');
   tabla.className = 'tabla-test';
-  tabla.innerHTML = '<thead><tr><th>Jugador</th><th class="numero">F0 (N/kg)</th><th class="numero">V0 (m/s)</th><th class="numero solo-pc">Pmax (W/kg)</th><th class="numero solo-pc">Vmax (m/s)</th><th class="numero solo-pc">DRF (%)</th><th>Le falta</th></tr></thead>';
+  tabla.innerHTML = '<thead><tr><th>Jugador</th><th class="numero">Fuerza al arrancar (N/kg)</th><th class="numero">Velocidad teórica (m/s)</th><th class="numero solo-pc">Potencia (W/kg)</th><th class="numero solo-pc">Velocidad real (m/s)</th><th class="numero solo-pc">Pérdida por m/s (%)</th><th>Le falta</th></tr></thead>';
   const tbody = document.createElement('tbody');
   const NOMBRE_TIPO = { velocidad: ['Fuerza', 'medio'], fuerza: ['Velocidad', 'medio'], equilibrado: ['Equilibrado', 'bien'] };
   for (const { j, p } of eq.sort((a, b) => b.p.pmaxRel - a.p.pmaxRel)) {
@@ -193,15 +193,15 @@ function graficaMapaFV(eq, resaltar = null) {
     svg('line', { x1: izq, x2: ancho - der, y1: Y(my), y2: Y(my), class: 'linea-media' }),
     texto(ancho - der, alto - abajo - 6, 'necesita fuerza ↘', { class: 'eje-texto', 'text-anchor': 'end' }),
     texto(izq + 4, arriba + 12, '↖ necesita velocidad', { class: 'eje-texto' }),
-    texto((izq + ancho - der) / 2, alto - 8, 'V0 · velocidad máxima (m/s) →', { class: 'eje-texto', 'text-anchor': 'middle' }),
-    texto(12, (arriba + alto - abajo) / 2, 'F0 (N/kg) →', { class: 'eje-texto', 'text-anchor': 'middle', transform: `rotate(-90 12 ${(arriba + alto - abajo) / 2})` })
+    texto((izq + ancho - der) / 2, alto - 8, 'Velocidad máxima (m/s) →', { class: 'eje-texto', 'text-anchor': 'middle' }),
+    texto(12, (arriba + alto - abajo) / 2, 'Fuerza al arrancar (N/kg) →', { class: 'eje-texto', 'text-anchor': 'middle', transform: `rotate(-90 12 ${(arriba + alto - abajo) / 2})` })
   );
   for (const v of [x0 + (x1 - x0) * 0.2, x0 + (x1 - x0) * 0.8]) g.appendChild(texto(X(v), alto - abajo + 14, fmtFV(v), { class: 'eje-texto', 'text-anchor': 'middle' }));
   for (const v of [y0 + (y1 - y0) * 0.2, y0 + (y1 - y0) * 0.8]) g.appendChild(texto(izq - 6, Y(v) + 4, fmtFV(v), { class: 'eje-texto', 'text-anchor': 'end' }));
   for (const { j, p } of eq) {
     const yo = resaltar === j.dni;
     const punto = svg('circle', { cx: X(p.v0), cy: Y(p.f0rel), r: yo ? 8 : 6, fill: yo ? COLOR_SERIE_2 : COLOR_SERIE, class: 'punto-serie' });
-    g.appendChild(conTitulo(punto, `${j.nombre_apellidos}: F0 ${fmtFV(p.f0rel, 2)} N/kg · V0 ${fmtFV(p.v0, 2)} m/s`));
+    g.appendChild(conTitulo(punto, `${j.nombre_apellidos}: fuerza ${fmtFV(p.f0rel, 2)} N/kg · velocidad ${fmtFV(p.v0, 2)} m/s`));
     if (!resaltar || yo) g.appendChild(texto(X(p.v0) + 9, Y(p.f0rel) + 4, recortar(j.nombre_apellidos.split(' ')[0], 10), { class: 'valor-texto' }));
   }
   return g;
@@ -216,13 +216,13 @@ function bloqueFVJugador(j, paraImprimir = false) {
   const p = perfilFVJugador(j, toma);
   const t = crear('div', 'tarjeta perfil-fv');
   tituloInfo(t, 'Perfil fuerza-velocidad',
-    `Calculado con los parciales del sprint del ${fechaCorta(toma.fecha)}, su peso${j.altura_cm ? ' y su altura' : ''} (${citaCorta('samozino2016')}). F0: fuerza horizontal al arrancar. V0: velocidad máxima teórica. Pmax: potencia máxima. RF: % de la fuerza que va hacia delante; DRF: cuánto lo pierde por cada m/s.${p?.alturaSupuesta ? ' Sin su altura se ha usado 1,78 m (apenas cambia el resultado).' : ''}`, paraImprimir);
+    `Calculado con los parciales del sprint del ${fechaCorta(toma.fecha)}, su peso${j.altura_cm ? ' y su altura' : ''} (${citaCorta('samozino2016')}). Fuerza al arrancar = F0; velocidad teórica = V0; potencia máxima = Pmax; velocidad real = Vmax; fuerza hacia delante = RF, el % de la fuerza que empuja hacia delante; pérdida de fuerza = DRF, cuánto baja ese % por cada m/s.${p?.alturaSupuesta ? ' Sin su altura se ha usado 1,78 m (apenas cambia el resultado).' : ''}`, paraImprimir);
   if (!p) {
     t.appendChild(crear('p', 'ayuda', 'Faltan parciales (al menos 3) o los apuntados no son coherentes.'));
     return t;
   }
   if (p.f0rel == null) {
-    t.appendChild(crear('p', 'ayuda', `Vmax ${fmtFV(p.vmax, 2)} m/s. Para la fuerza y la potencia falta su peso (lo pone en «Mi ficha»).`));
+    t.appendChild(crear('p', 'ayuda', `Velocidad máxima: ${fmtFV(p.vmax, 2)} m/s. Para la fuerza y la potencia falta su peso (lo pone en «Mi ficha»).`));
     return t;
   }
   const cifras = crear('div', 'cifras');
@@ -232,9 +232,9 @@ function bloqueFVJugador(j, paraImprimir = false) {
     if (nota) c.appendChild(crear('span', 'cifra-nota', nota));
     return c;
   };
-  cifras.append(cifra('F0', `${fmtFV(p.f0rel, 2)} N/kg`), cifra('V0', `${fmtFV(p.v0, 2)} m/s`),
-    cifra('Pmax', `${fmtFV(p.pmaxRel)} W/kg`), cifra('Vmax', `${fmtFV(p.vmax, 2)} m/s`, `${fmtFV(p.vmax * 3.6)} km/h`),
-    cifra('RF máx.', `${fmtFV(p.rfMax * 100)} %`), cifra('DRF', `${fmtFV(p.drf)} %`, 'por cada m/s'));
+  cifras.append(cifra('Fuerza al arrancar', `${fmtFV(p.f0rel, 2)} N/kg`), cifra('Velocidad teórica', `${fmtFV(p.v0, 2)} m/s`),
+    cifra('Potencia máxima', `${fmtFV(p.pmaxRel)} W/kg`), cifra('Velocidad real', `${fmtFV(p.vmax, 2)} m/s`, `${fmtFV(p.vmax * 3.6)} km/h`),
+    cifra('Fuerza hacia delante', `${fmtFV(p.rfMax * 100)} %`), cifra('Pérdida de fuerza', `${fmtFV(p.drf)} %`, 'por cada m/s'));
   t.appendChild(cifras);
   const eq = perfilesEquipoFV();
   const o = orientacionFV(j, eq);

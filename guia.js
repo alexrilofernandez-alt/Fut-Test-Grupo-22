@@ -17,7 +17,7 @@ const PASOS_GUIA = [
   { sel: '#pestanas [data-pestana="inicio"]', pestana: 'inicio', titulo: 'Inicio', texto: 'El resumen del día: la sesión de hoy con sus ejercicios, el calendario del mes y los avisos (wellness, lesionados y carga).' },
   { sel: '#pestanas [data-pestana="plantilla"]', titulo: 'Plantilla', texto: 'Tus jugadores: altas, cómo se encuentran (wellness), su RPE y la carga de las últimas semanas.' },
   { sel: '#pestanas [data-pestana="sesion"]', titulo: 'Sesiones', texto: '«Programar» para preparar las sesiones de hoy o de otros días con el repositorio de ejercicios, y «Registro» para ver qué se hizo cada día y el RPE del grupo.' },
-  { sel: '#pestanas [data-pestana="test"]', titulo: 'Test', texto: 'Apunta los test (salto, sprint, resistencia, fuerza…) y mira el riesgo de lesión, la ficha de cada jugador y si ha mejorado de verdad.' },
+  { sel: '#pestanas [data-pestana="test"]', titulo: 'Test', texto: '«Apuntar» para escribir los resultados y «Ver resultados» para el riesgo de lesión, la ficha de cada jugador y si ha mejorado de verdad.' },
   { sel: '#pestanas [data-pestana="lesiones"]', titulo: 'Lesiones', texto: 'Registra lesiones tocando el cuerpo y manda los ejercicios de readaptación a cada lesionado.' },
   { sel: '#boton-guia', titulo: '¿Dudas?', texto: 'Con este botón vuelves a ver esta guía cuando quieras. Y en muchas pantallas hay un ⓘ con la explicación larga.' }
 ];

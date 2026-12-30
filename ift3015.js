@@ -198,7 +198,7 @@ function pintarMarcador3015(final = false) {
     const corrieron = [...ift.fuera.values()].filter((v) => v != null);
     caja.append(crear('span', 'ift-fase', 'Terminado'),
       crear('strong', 'ift-velocidad', corrieron.length ? `${Math.max(...corrieron).toLocaleString('es-ES')} km/h` : '—'),
-      crear('span', 'ift-detalle', corrieron.length ? 'mejor VIFT del grupo · pulsa «Pasar a Apuntar»' : 'Nadie completó una etapa'));
+      crear('span', 'ift-detalle', corrieron.length ? 'mejor velocidad del grupo · pulsa «Pasar a Apuntar»' : 'Nadie completó una etapa'));
     $('ift-apuntar').disabled = !corrieron.length;
     return;
   }
@@ -279,7 +279,7 @@ $('ift-apuntar').addEventListener('click', async () => {
     const input = $('apuntar-tabla').querySelector(`input[data-dni="${CSS.escape(dni)}"]`);
     if (input) { input.value = v; input.dispatchEvent(new Event('input')); }
   }
-  mensaje('mensaje-apuntar', `${resultados.size} VIFT del 30-15 IFT listas: revisa y pulsa «Guardar».`, 'info');
+  mensaje('mensaje-apuntar', `${resultados.size} resultados del 30-15 IFT listos: revisa y pulsa «Guardar».`, 'info');
 });
 
 // ---------------------------------------------------------------------
@@ -299,7 +299,7 @@ function pintarApartadoVIFT(caja, def, filas) {
   const elegido = estado.test.vift ?? (estado.test.vift = { formato: 0, pct: 95 });
   const tarjeta = crear('div', 'tarjeta');
   tituloInfo(tarjeta, 'Distancias de cada jugador',
-    `Cada jugador corre a su propio ritmo: distancia = VIFT (en m/s) × segundos de trabajo × % de la VIFT. En los intervalos cortos se suele trabajar entre el 90 y el 105 % de la VIFT (${citaCorta('buchheit2008')}; ${citaCorta('buchheitLaursen2013')}). Los grupos juntan a quienes corren casi la misma distancia, para poner un cono por grupo.`);
+    `Cada jugador corre a su propio ritmo: distancia = su velocidad final en el 30-15 (VIFT, en m/s) × segundos de trabajo × % de la VIFT. En los intervalos cortos se suele trabajar entre el 90 y el 105 % de la VIFT (${citaCorta('buchheit2008')}; ${citaCorta('buchheitLaursen2013')}). Los grupos juntan a quienes corren casi la misma distancia, para poner un cono por grupo.`);
 
   // Formato (15-15, 30-30…) e intensidad
   const controles = crear('div', 'vift-controles');
@@ -339,14 +339,14 @@ function pintarApartadoVIFT(caja, def, filas) {
     const nombres = crear('div', 'tareas');
     for (const f of quienes) {
       const chip = crear('span', 'tarea', `${f.j.nombre_apellidos.split(' ')[0]} · ${formatoValor(f.ultima.valor, def)}`);
-      chip.title = `${f.j.nombre_apellidos}: VIFT ${conUnidad(f.ultima.valor, def)} → ${f.dist.toLocaleString('es-ES', { maximumFractionDigits: 1 })} m`;
+      chip.title = `${f.j.nombre_apellidos}: ${conUnidad(f.ultima.valor, def)} → ${f.dist.toLocaleString('es-ES', { maximumFractionDigits: 1 })} m`;
       nombres.appendChild(chip);
     }
     g.append(cabeza, nombres);
     lista.appendChild(g);
   }
   tarjeta.appendChild(lista);
-  tarjeta.appendChild(crear('p', 'nota-grafica', `${filas.length} jugadores en ${grupos.size} ${grupos.size === 1 ? 'grupo' : 'grupos'} · ${trabajo}″ al ${elegido.pct} % de la VIFT`));
+  tarjeta.appendChild(crear('p', 'nota-grafica', `${filas.length} jugadores en ${grupos.size} ${grupos.size === 1 ? 'grupo' : 'grupos'} · ${trabajo}″ al ${elegido.pct} % de su velocidad en el 30-15`));
   caja.appendChild(tarjeta);
 }
 
@@ -378,9 +378,9 @@ function bloqueDistanciasVIFT(t) {
     const def = definicionTest('30-15 IFT');
     const filas = estado.test.jugadores.map((j) => ({ j, toma: ultimaToma('30-15 IFT', j.dni) })).filter((f) => f.toma);
     const titulo = crear('p', 'distancias-vift-titulo');
-    titulo.append(icono('ti-run'), document.createTextNode(` Distancia de cada uno en ${inter.trabajo}″ al ${inter.pct.toLocaleString('es-ES')} % de su VIFT`));
+    titulo.append(icono('ti-run'), document.createTextNode(` Distancia de cada uno en ${inter.trabajo}″ al ${inter.pct.toLocaleString('es-ES')} % de su velocidad en el 30-15`));
     caja.appendChild(titulo);
-    if (inter.supuesto) caja.appendChild(crear('p', 'ayuda', 'La intensidad no está en % de la VIFT: se usa el 95 %. Para otra, escribe p. ej. «90 % VIFT» en la intensidad del ejercicio.'));
+    if (inter.supuesto) caja.appendChild(crear('p', 'ayuda', 'El ejercicio no dice a qué % de la velocidad del 30-15 (VIFT) se corre: se usa el 95 %. Para otra, escribe p. ej. «90 % VIFT» en la intensidad del ejercicio.'));
     if (!filas.length) {
       caja.appendChild(crear('p', 'ayuda', 'Haz el 30-15 IFT (pestaña Test) y aquí saldrá cuántos metros tiene que correr cada jugador.'));
       return;
@@ -389,7 +389,7 @@ function bloqueDistanciasVIFT(t) {
     for (const f of filas.sort((a, b) => b.toma.valor - a.toma.valor)) {
       const d = distanciaVIFT(f.toma.valor, inter.trabajo, inter.pct);
       const c = crear('span', 'tarea', `${f.j.nombre_apellidos.split(' ')[0]} · ${Math.round(d)} m`);
-      c.title = `VIFT ${conUnidad(f.toma.valor, def)}`;
+      c.title = `30-15: ${conUnidad(f.toma.valor, def)}`;
       chips.appendChild(c);
     }
     caja.appendChild(chips);

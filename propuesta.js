@@ -454,8 +454,8 @@ function proponerSesion(ctx, { objetivo = 'auto', duracion = 75, semilla = 0, pe
   if (md === 1) { prop.factor = Math.min(prop.factor, 0.7); prop.avisos.push({ nivel: 'medio', texto: 'Mañana hay partido: sesión corta, sin fuerza pesada ni resistencia larga.' }); }
   else if (md === 2) { prop.factor = Math.min(prop.factor, 0.9); prop.avisos.push({ nivel: 'medio', texto: 'Partido en 2 días: calidad y velocidad, sin mucho volumen.' }); }
   if (mdMas === 1) { prop.factor = Math.min(prop.factor, 0.7); prop.avisos.push({ nivel: 'medio', texto: 'Ayer hubo partido: toca recuperar.' }); }
-  if (ctx.acwrMedio != null && ctx.acwrMedio > UMBRALES_TEST.acwrAlto) { prop.factor = Math.min(prop.factor, 0.7); prop.avisos.push({ nivel: 'alto', texto: `Carga del equipo muy alta (A:C ${ctx.acwrMedio.toFixed(2).replace('.', ',')}): se baja el volumen.` }); }
-  else if (ctx.acwrMedio != null && ctx.acwrMedio > UMBRALES_TEST.acwrVigilar) { prop.factor = Math.min(prop.factor, 0.85); prop.avisos.push({ nivel: 'medio', texto: `Carga subiendo (A:C ${ctx.acwrMedio.toFixed(2).replace('.', ',')}): no se sube más.` }); }
+  if (ctx.acwrMedio != null && ctx.acwrMedio > UMBRALES_TEST.acwrAlto) { prop.factor = Math.min(prop.factor, 0.7); prop.avisos.push({ nivel: 'alto', texto: `Carga del equipo muy alta esta semana: se baja el volumen.` }); }
+  else if (ctx.acwrMedio != null && ctx.acwrMedio > UMBRALES_TEST.acwrVigilar) { prop.factor = Math.min(prop.factor, 0.85); prop.avisos.push({ nivel: 'medio', texto: `Carga del equipo alta esta semana: no se sube más.` }); }
   if (ctx.disponibles.length && ctx.wellnessMal.length / ctx.disponibles.length >= 0.3) {
     prop.factor = Math.min(prop.factor, 0.8);
     prop.avisos.push({ nivel: 'medio', texto: `${ctx.wellnessMal.length} de ${ctx.disponibles.length} con el wellness mal hoy: menos volumen.` });
@@ -535,9 +535,9 @@ function proponerSesion(ctx, { objetivo = 'auto', duracion = 75, semilla = 0, pe
 
   // --- Resumen: los datos que han decidido la propuesta ---
   const nombreCorto = (dni) => (ctx.jugadores.find((j) => j.dni === dni)?.nombre_apellidos ?? '').split(' ')[0];
-  if (md != null) prop.resumen.push({ icono: 'ti-ball-football', texto: md === 0 ? 'Día de partido' : `Partido en ${md} ${md === 1 ? 'día' : 'días'} (MD-${md}${ctx.siguiente?.objetivo ? ', ' + ctx.siguiente.objetivo : ''})` });
+  if (md != null) prop.resumen.push({ icono: 'ti-ball-football', texto: md === 0 ? 'Día de partido' : `Partido en ${md} ${md === 1 ? 'día' : 'días'} ${ctx.siguiente?.objetivo ? ' (' + ctx.siguiente.objetivo + ')' : ''}` });
   if (['fuerza', 'resistencia', 'tecnico_tactica', 'cambio_direccion', 'velocidad'].includes(obj)) prop.resumen.push({ icono: 'ti-route', texto: `Tema táctico: ${TEMAS_TACTICOS[prop.tema]?.nombre}` });
-  if (ctx.acwrMedio != null) prop.resumen.push({ icono: 'ti-trending-up', texto: `A:C medio ${ctx.acwrMedio.toFixed(2).replace('.', ',')}` });
+  if (ctx.acwrMedio != null) prop.resumen.push({ icono: 'ti-trending-up', texto: `Carga de la semana: ${nivelCarga(ctx.acwrMedio).texto.toLowerCase()}` });
   prop.resumen.push({ icono: 'ti-mood-smile', texto: `Wellness mal: ${ctx.wellnessMal.length} de ${ctx.disponibles.length}` });
   const top = [...ctx.necesidad].filter(([, n]) => n.puntos > 0).sort((a, b) => b[1].jugadores.size - a[1].jugadores.size)[0];
   if (top) prop.resumen.push({ icono: 'ti-target-arrow', texto: `Lo que más falta: ${minusculaInicial([...top[1].motivos.keys()][0])} (${top[1].jugadores.size} jug.)` });
@@ -1420,7 +1420,7 @@ function pintarPlanSemana(caja) {
       const y = window.scrollY; pintarSemanaPropuesta(); window.scrollTo({ top: y });
     });
     selFoco.setAttribute('aria-label', 'Qué toca este día');
-    cab.append(crear('span', 'semana-objetivo', nombreFoco(d.foco)), crear('span', 'suave', ` · ${md != null ? 'MD-' + md + ' · ' : ''}${p.duracionReal}′`));
+    cab.append(crear('span', 'semana-objetivo', nombreFoco(d.foco)), crear('span', 'suave', ` · ${md != null ? faltaPartido(md) + ' · ' : ''}${p.duracionReal}′`));
     tarjeta.appendChild(cab);
     tarjeta.appendChild(selFoco);
     if (p.conIA) tarjeta.appendChild(crear('p', 'suave semana-aviso', `Revisada por la IA (${p.cambiosIA ? p.cambiosIA + ' ' + (p.cambiosIA === 1 ? 'cambio' : 'cambios') : 'sin cambios'}): ${p.explicacion}`));
@@ -1532,12 +1532,7 @@ async function guardarSemana() {
 }
 
 $('boton-proponer-semana').addEventListener('click', abrirSemana);
-// Crear con el motor → Sesión: abre el editor del día elegido en Programar y, encima, «Proponer sesión»
+// Programar → «Propónmela»: abre el editor del día elegido en Programar y, encima, «Proponer sesión»
 $('boton-crear-sesion-motor')?.addEventListener('click', async () => {
-  const dia = diaProgramar();
-  if (dia < fechaISO(new Date())) return avisoFlotante('Elige hoy o un día que viene.');
-  estado.diaSesion = dia;
-  const { data } = await db.from('sesion').select(CONSULTA_SESION).eq('id_equipo', estado.equipoActual).eq('fecha', dia).order('id_sesion');
-  await abrirEditor(dia, data ?? [], null);
-  abrirPropuesta();
+  if (await editorDelDiaElegido()) abrirPropuesta();
 });

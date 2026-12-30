@@ -630,6 +630,7 @@ for (const boton of document.querySelectorAll('#pestanas button[data-pestana]'))
   boton.addEventListener('click', () => {
     // Al tocar la pestaña Sesiones se vuelve a su portada (Programar / Registro)
     if (boton.dataset.pestana === 'sesion') estado.modoSesiones = null;
+    if (boton.dataset.pestana === 'test') estado.verResultados = false;   // Test: su portada (Apuntar / Ver resultados)
     mostrarPestana(boton.dataset.pestana);
   });
 }
@@ -978,7 +979,7 @@ function pintarProximaSesion(s) {
     const hoy = crear('button', 'boton', ' Programar sesión');
     hoy.prepend(icono('ti-plus'));
     hoy.type = 'button';
-    hoy.addEventListener('click', () => abrirEditor(fechaISO(new Date()), [], null));
+    hoy.addEventListener('click', () => programarDia(fechaISO(new Date())));
     // Pretemporada de serie oculta (21/12/2026): volverá con la IA (código en la sección 9)
     acciones.append(hoy);
     caja.appendChild(acciones);
@@ -1159,7 +1160,7 @@ function pintarManana(dia, sesiones) {
     const crearSesion = crear('button', 'manana-crear');
     crearSesion.type = 'button';
     crearSesion.append(icono('ti-plus'), crear('strong', null, 'Crear sesión'), crear('span', null, 'No hay nada planificado'));
-    crearSesion.addEventListener('click', () => abrirEditor(dia, [], null));
+    crearSesion.addEventListener('click', () => programarDia(dia));
     caja.appendChild(crearSesion);
     return;
   }
@@ -1363,7 +1364,7 @@ function avisoFlotante(texto, tipo = 'ok') {
 // ---------------------------------------------------------------------
 $('atajo-sesion')?.addEventListener('click', async () => {
   const hoy = fechaISO(new Date());
-  abrirEditor(hoy, [], null);   // sesión nueva para hoy (en la pestaña Sesiones)
+  programarDia(hoy);   // sesión nueva para hoy (en la pestaña Sesiones)
 });
 $('atajo-jugador')?.addEventListener('click', () => $('boton-nuevo-jugador').click());
 
@@ -1508,7 +1509,26 @@ async function cargarSesiones() {
     return cargarDia();
   }
 }
-$('ir-programar').addEventListener('click', () => { estado.modoSesiones = 'programar'; cargarSesiones(); window.scrollTo({ top: 0 }); });
+$('ir-programar').addEventListener('click', () => { estado.modoSesiones = 'programar'; verComoProgramar(false); cargarSesiones(); window.scrollTo({ top: 0 }); });
+// «Programar» enseña cómo prepararla (la hago yo, propónmela, copiar otra; semana o pretemporada)
+function verComoProgramar(si) {
+  $('crear-motor').hidden = !si;
+  $('boton-programar').hidden = si;
+}
+// Programar un día desde Inicio o el Registro: el mismo camino, con el día ya puesto.
+// Un día pasado solo se puede apuntar a mano: se abre el editor.
+async function programarDia(dia, sesiones = []) {
+  const hoy = fechaISO(new Date());
+  if (dia < hoy) return abrirEditor(dia, sesiones, null);
+  const cuando = dia === hoy ? 'hoy' : dia === fechaISO(sumarDias(new Date(), 1)) ? 'manana' : 'otro';
+  document.querySelector(`#programar-cuando input[value="${cuando}"]`).checked = true;
+  $('programar-fecha').hidden = cuando !== 'otro';
+  if (cuando === 'otro') $('programar-fecha').value = dia;
+  estado.modoSesiones = 'programar';
+  verComoProgramar(true);
+  await mostrarPestana('sesion');
+  window.scrollTo({ top: 0 });
+}
 $('ir-registro').addEventListener('click', () => {
   estado.modoSesiones = 'registro';
   estado.diaSesion = fechaISO(new Date());
@@ -1564,13 +1584,18 @@ function pintarDiaProgramar() {
   for (const s of ya) caja.appendChild(filaProgramada(s, false));
   $('boton-programar').lastChild.textContent = ya.length ? ' Programar otra sesión este día' : ' Programar';
 }
-$('boton-programar').addEventListener('click', async () => {
+$('boton-programar').addEventListener('click', () => { verComoProgramar(true); $('como-programar').focus(); });
+// Abre el editor del día elegido con una sesión nueva. Devuelve false si el día no vale
+async function editorDelDiaElegido() {
   const dia = diaProgramar();
-  if (dia < fechaISO(new Date())) return mensaje('mensaje-dia', 'Elige hoy o un día que viene.');
+  if (dia < fechaISO(new Date())) { avisoFlotante('Elige hoy o un día que viene.'); return false; }
   estado.diaSesion = dia;
   const { data } = await db.from('sesion').select(CONSULTA_SESION).eq('id_equipo', estado.equipoActual).eq('fecha', dia).order('id_sesion');
-  await abrirEditor(dia, data ?? [], null);
-});
+  await abrirEditor(dia, data ?? [], null, true);
+  return true;
+}
+$('boton-programar-mano').addEventListener('click', editorDelDiaElegido);
+$('boton-programar-copia').addEventListener('click', async () => { if (await editorDelDiaElegido()) $('boton-copiar-sesion').click(); });
 
 // Una sesión programada: día, tipo, título y «Editar»
 function filaProgramada(s, conFecha = true) {
@@ -1758,7 +1783,7 @@ function pintarDia() {
     const programar = crear('button', 'boton grande', ' Programar sesión');
     programar.prepend(icono('ti-plus'));
     programar.type = 'button';
-    programar.addEventListener('click', () => abrirEditor(estado.diaSesion, [], null));
+    programar.addEventListener('click', () => programarDia(estado.diaSesion));
     vacio.append(icono('ti-zzz', 'dibujo-vacio'),
       crear('h3', null, esHoy ? 'Hoy es descanso' : 'Descanso'),
       programar);
@@ -1830,7 +1855,7 @@ function pintarDia() {
   const otra = crear('button', 'enlace-texto otra-sesion', ' Añadir otra sesión este día');
   otra.prepend(icono('ti-plus'));
   otra.type = 'button';
-  otra.addEventListener('click', () => abrirEditor(estado.diaSesion, sesiones, null));
+  otra.addEventListener('click', () => programarDia(estado.diaSesion, sesiones));
   caja.appendChild(otra);
 
   pintarReadapDia(caja);
@@ -2264,7 +2289,8 @@ function pintarSugerencias() {
 
 // Abre la ventana de edición de un día. "elegida" = sesión a editar
 // (null = sesión nueva).
-async function abrirEditor(dia, sesiones, elegida = null) {
+// yaElegido: ya se ha dicho en Programar cómo prepararla (no se vuelve a preguntar «Empezar desde»)
+async function abrirEditor(dia, sesiones, elegida = null, yaElegido = false) {
   // El editor vive en la pestaña Sesiones: si se abre desde otro sitio, primero se va allí
   if (estado.pestana !== 'sesion' || estado.diaSesion !== dia) {
     await abrirSesionDia(dia);
@@ -2280,6 +2306,7 @@ async function abrirEditor(dia, sesiones, elegida = null) {
   estado.editor = {
     fecha: dia,
     sesiones,
+    yaElegido,
     actual: null,     // sesión que se está editando (null = nueva)
     tareas: [],       // tareas de esa sesión mientras se editan (en orden)
     abierta: null,    // tarea desplegada en el editor
@@ -2410,7 +2437,7 @@ function elegirSesion(sesion) {
   $('campo-hora').hidden = !estado.hayHora;
   form.elements.hora.value = estado.hayHora ? (sesion?.hora?.slice(0, 5) ?? '') : '';
   $('editor-menu').hidden = !sesion;   // eliminar, solo si ya existe
-  $('usar-plantilla').hidden = !!sesion;   // plantilla, solo en una sesión nueva
+  $('usar-plantilla').hidden = !!sesion || !!ed.yaElegido;   // plantilla, solo en una sesión nueva
   cerrarMenuEditor();
 
   pintarSelectorSesiones();
@@ -2770,7 +2797,7 @@ function pintarRepositorio() {
 
 // Tarjeta de un ejercicio del repositorio (21/12/2026): el dibujo grande y el nombre debajo.
 //  · Un toque en el dibujo: se ve cómo se hace (animación); otro toque, vuelve el dibujo.
-//  · Doble toque en la tarjeta: se añade a la sesión (sale una marca ✓).
+//  · Botón «Añadir» debajo: se añade a la sesión (pasa a «✓ Añadido»). En el catálogo no sale.
 //  · ⋯ en la esquina: añadir a favoritos y ocultar para mí.
 const verTarjetaRepo = 'IntersectionObserver' in window ? new IntersectionObserver((entradas) => {
   for (const e of entradas) if (e.isIntersecting) { verTarjetaRepo.unobserve(e.target); e.target._pintar?.(); e.target._pintar = null; }
@@ -2780,11 +2807,13 @@ function tarjetaRepo(tipo, nombre, pref) {
   const ocultos = estado.repo.tipo === 'ocultos';
   const ya = ed.tareas.some((t) => t.tipo === tipo && t.nombre_tarea === nombre);
   const tarjeta = crear('div', 'repo-tarjeta ' + tipo + (ya ? ' ya' : ''));
-  tarjeta.tabIndex = 0;
-  tarjeta.setAttribute('role', 'button');
-  tarjeta.setAttribute('aria-label', `${nombre}. Doble toque para añadir a la sesión`);
 
   const marco = crear('div', 'repo-dibujo ' + tipo);
+  if (tieneAnimacion(tipo, nombre)) {
+    marco.tabIndex = 0;
+    marco.setAttribute('role', 'button');
+    marco.setAttribute('aria-label', 'Ver cómo se hace: ' + nombre);
+  }
   const pintarQuieto = () => {
     marco.innerHTML = '';
     const mini = miniaturaEjercicio(tipo, nombre);
@@ -2809,7 +2838,6 @@ function tarjetaRepo(tipo, nombre, pref) {
   textos.appendChild(tipoTxt);
   pie.appendChild(textos);
   if (pref.favorita) { const est = icono('ti-star-filled', 'repo-estrella'); est.title = 'Favorito'; pie.appendChild(est); }
-  if (ya) { const ok = icono('ti-circle-check-filled', 'repo-ya'); ok.title = 'Ya está en la sesión'; pie.appendChild(ok); }
 
   // ⋯ : favoritos y ocultar
   const menuB = crear('button', 'repo-menu-boton');
@@ -2839,7 +2867,6 @@ function tarjetaRepo(tipo, nombre, pref) {
         crear('p', null, info.explicacion || 'Este ejercicio todavía no tiene explicación.'));
       if (info.material) desc.appendChild(crear('p', 'repo-descripcion-material', 'Material: ' + info.material));
       desc.addEventListener('click', (e) => { e.stopPropagation(); desc.hidden = true; });
-      desc.addEventListener('dblclick', (e) => e.stopPropagation());
     }
     desc.hidden = false;
   });
@@ -2853,33 +2880,32 @@ function tarjetaRepo(tipo, nombre, pref) {
     menu.hidden = !menu.hidden;
   });
 
-  // Un toque en el dibujo = verlo; doble toque en la tarjeta = añadir (con un pequeño margen
-  // para distinguirlos, también en el móvil)
-  let espera = null;
-  tarjeta.addEventListener('click', (e) => {
-    if (e.target.closest('.repo-menu-boton, .repo-menu, .anim-pausa, .repo-descripcion')) return;
-    if (espera) {
-      clearTimeout(espera); espera = null;
-      if (!yaAhora() && !ocultos) { anadirDesdeRepo(tipo, nombre); marcarAnadida(); }
-      return;
-    }
-    const enDibujo = !!e.target.closest('.repo-dibujo');
-    espera = setTimeout(() => { espera = null; if (enDibujo) verOcultar(); }, 280);
-  });
-  tarjeta.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !yaAhora() && !ocultos) { anadirDesdeRepo(tipo, nombre); marcarAnadida(); }
-    if (e.key === ' ') { e.preventDefault(); verOcultar(); }
+  // Un toque en el dibujo = verlo (otro toque, vuelve el dibujo)
+  marco.addEventListener('click', (e) => { if (!e.target.closest('.anim-pausa')) verOcultar(); });
+  marco.addEventListener('keydown', (e) => {
+    if (e.target === marco && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); verOcultar(); }
   });
 
-  // Tras añadirlo se marca en su sitio (sin repintar la lista: no se pierde por dónde ibas)
-  function marcarAnadida() {
+  // Botón «Añadir»: se marca en su sitio (sin repintar la lista: no se pierde por dónde ibas)
+  const anadir = crear('button', 'repo-anadir');
+  anadir.type = 'button';
+  const pintarAnadir = (puesto) => {
+    anadir.innerHTML = '';
+    anadir.append(icono(puesto ? 'ti-check' : 'ti-plus'), document.createTextNode(puesto ? ' Añadido' : ' Añadir'));
+    anadir.disabled = puesto;
+    anadir.setAttribute('aria-label', (puesto ? 'Ya está en la sesión: ' : 'Añadir a la sesión: ') + nombre);
+  };
+  pintarAnadir(ya);
+  anadir.hidden = ocultos;
+  anadir.addEventListener('click', () => {
+    if (ed.tareas.some((t) => t.tipo === tipo && t.nombre_tarea === nombre)) return;
+    anadirDesdeRepo(tipo, nombre);
     tarjeta.classList.add('ya');
-    if (!pie.querySelector('.repo-ya')) { const ok = icono('ti-circle-check-filled', 'repo-ya'); ok.title = 'Ya está en la sesión'; pie.appendChild(ok); }
-    const r = estado.repo;
-    $('repo-cuenta').textContent = `${r.anadidos} añadido${r.anadidos === 1 ? '' : 's'}`;
-  }
-  const yaAhora = () => ed.tareas.some((t) => t.tipo === tipo && t.nombre_tarea === nombre);
-  tarjeta.append(marco, pie, menuB, menu, desc);
+    pintarAnadir(true);
+    const n = estado.repo.anadidos;
+    $('repo-cuenta').textContent = `${n} añadido${n === 1 ? '' : 's'}`;
+  });
+  tarjeta.append(marco, pie, anadir, menuB, menu, desc);
   return tarjeta;
 }
 // Un toque fuera cierra los menús ⋯
@@ -3229,6 +3255,17 @@ const UMBRALES = {
   diasHistorial: 21  // días de datos de carga necesarios para calcular agudo:crónico
 };
 
+// Carga de la semana en palabras (el número, A:C = carga de 7 días ÷ media de 4 semanas, va en la ⓘ)
+function nivelCarga(acwr) {
+  if (acwr > UMBRALES.acwrAlto) return { texto: 'Muy alta', nivel: 'alto' };
+  if (acwr > UMBRALES.acwrMedio) return { texto: 'Alta', nivel: 'medio' };
+  if (acwr < 0.8) return { texto: 'Baja', nivel: 'medio' };
+  return { texto: 'Normal', nivel: 'bien' };
+}
+// Días que faltan para el partido, en palabras (antes «MD-2»)
+const faltaPartido = (md) => (md === 0 ? 'día de partido' : md === 1 ? 'partido mañana' : `${md} días antes del partido`);
+const numeroCarga = (acwr) => acwr.toFixed(2).replace('.', ',');
+
 // Consulta vacía (para no preguntar a Supabase si no hay jugadores)
 const SIN_DATOS = Promise.resolve({ data: [], error: null });
 
@@ -3379,7 +3416,7 @@ function abrirDesgloseWellness(f, indice = null) {
     caja.appendChild(fila);
   }
   const total = crear('div', 'wd-total ' + nivelHooper(hooperW));
-  total.append(crear('span', null, 'Índice de Hooper'), crear('strong', null, `${hooperW} / 28`));
+  total.append(crear('span', null, 'Total (4 = muy bien, 28 = muy mal)'), crear('strong', null, `${hooperW} / 28`));
   caja.appendChild(total);
   caja.appendChild(crear('p', 'pista-wd', '1 = muy bien · 7 = muy mal'));
 
@@ -3394,7 +3431,7 @@ function abrirDesgloseWellness(f, indice = null) {
       const alto = crear('span', 'wd-dia-barra');
       alto.style.height = `${Math.max(12, (h.hooper / 28) * 100)}%`;
       b.append(alto, crear('span', 'wd-dia-fecha', aFecha(h.fecha).toLocaleDateString('es-ES', { day: 'numeric' })));
-      b.title = aFecha(h.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }) + ` · Hooper ${h.hooper}`;
+      b.title = aFecha(h.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }) + ` · ${h.hooper} de 28`;
       b.addEventListener('click', () => abrirDesgloseWellness(f, k));
       barras.prepend(b);   // el más viejo a la izquierda
     }
@@ -3461,7 +3498,7 @@ function pintarPlantillaGeneral(p) {
       const b = crear('button', 'boton-chip');
       b.type = 'button';
       // En palabras (Bien / Regular / Mal); el número y cada pregunta, al pulsar
-      b.appendChild(chip({ bien: 'Bien', medio: 'Regular', alto: 'Mal' }[nivel], nivel, 'ti-heart', `Hooper ${f.hooper} (4 = muy bien, 28 = muy mal) · ver el desglose`));
+      b.appendChild(chip({ bien: 'Bien', medio: 'Regular', alto: 'Mal' }[nivel], nivel, 'ti-heart', `${f.hooper} de 28 (4 = muy bien, 28 = muy mal) · ver el desglose`));
       b.appendChild(icono('ti-chevron-right', 'suave'));
       b.addEventListener('click', () => abrirDesgloseWellness(f));
       celda(b);
@@ -3490,17 +3527,21 @@ function pintarPlantillaGeneral(p) {
 // VISTA 3 · Cargas: semana, agudo:crónico y las 4 últimas semanas
 function pintarPlantillaCargas(p) {
   $('leyenda-iconos').hidden = true;
-  const etiquetas = prepararTabla([['#'], ['Jugador'], ['Carga 7 días', 'numero'], ['A:C'], ['Últimas 4 semanas']]);
+  const etiquetas = prepararTabla([['#'], ['Jugador'], ['Carga 7 días', 'numero'], ['Esta semana'], ['Últimas 4 semanas']]);
   const cuerpo = $('tabla-estado').querySelector('tbody');
   const maximo = Math.max(1, ...p.filas.flatMap((f) => f.semanas));
   for (const f of p.filas) {
     const alto = !f.lesion && f.acwr != null && f.acwr > UMBRALES.acwrAlto;
     const { tr, celda } = filaJugador(f, etiquetas, alto ? 1 : 0);
-    celda(f.carga7 ? f.carga7.toLocaleString('es-ES') + ' UA' : '–', 'numero');
+    celda(f.carga7 ? f.carga7.toLocaleString('es-ES') : '–', 'numero');
     if (f.lesion) celda(estadoIcono('Lesionado', 'nada', 'ti-first-aid-kit'));
     else if (f.acwr == null) celda('–', 'suave');
-    else celda(etiqueta(f.acwr.toFixed(2).replace('.', ','),
-      f.acwr > UMBRALES.acwrAlto ? 'alto' : (f.acwr > UMBRALES.acwrMedio || f.acwr < 0.8) ? 'medio' : 'bien'));
+    else {
+      const c = nivelCarga(f.acwr);
+      const e = etiqueta(c.texto, c.nivel);
+      e.title = `${numeroCarga(f.acwr)} veces su media de 4 semanas`;
+      celda(e);
+    }
     const barras = crear('span', 'mini-semanas');
     f.semanas.forEach((v, n) => {
       const b = crear('span', 'mini-barra' + (n === 3 ? ' actual' : ''));
@@ -3511,8 +3552,10 @@ function pintarPlantillaCargas(p) {
     celda(barras);
     cuerpo.appendChild(tr);
   }
-  $('leyenda-plantilla').textContent = (p.hayHistorial ? '' : `El A:C necesita 3 semanas de datos (ahora hay ${p.diasDeDatos} días). `) +
-    'Carga = RPE × minutos. A:C = carga de esta semana ÷ media de las 4 últimas: verde entre 0,8 y 1,3, amarillo fuera de ese rango, rojo por encima de 1,5.';
+  $('leyenda-plantilla').textContent = (p.hayHistorial ? '' : `Para saber si la semana es alta hacen falta 3 semanas de datos (ahora hay ${p.diasDeDatos} días). `) +
+    'Carga = RPE × minutos. «Esta semana» compara sus últimos 7 días con su media de 4 semanas (A:C): normal entre 0,8 y 1,3, baja por debajo, alta por encima y muy alta desde 1,5.' +
+    (p.filas.some((f) => !f.lesion && f.acwr != null) ? ' Valores: ' + p.filas.filter((f) => !f.lesion && f.acwr != null)
+      .map((f) => `${f.nombre_apellidos.split(' ')[0]} ${numeroCarga(f.acwr)}`).join(' · ') + '.' : '');
 }
 
 // Estado de cada jugador del equipo hoy: lesión, wellness y carga.
