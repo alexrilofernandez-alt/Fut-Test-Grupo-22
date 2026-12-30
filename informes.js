@@ -153,7 +153,7 @@ async function imprimirInformeJugador(j) {
   const ift = ultimaToma('30-15 IFT', j.dni);
   if (ift) {
     hay = true;
-    utiles.appendChild(crear('p', 'informe-item', `Tu VIFT es ${conUnidad(ift.valor, definicionTest('30-15 IFT'))}. En un 15-15 al 95 % tienes que correr ${Math.round(distanciaVIFT(ift.valor, 15, 95))} m en cada 15 segundos; en un 30-30 al 90 %, ${Math.round(distanciaVIFT(ift.valor, 30, 90))} m.`));
+    utiles.appendChild(crear('p', 'informe-item', `Tu velocidad en el 30-15 es ${conUnidad(ift.valor, definicionTest('30-15 IFT'))}. En un 15-15 al 95 % tienes que correr ${Math.round(distanciaVIFT(ift.valor, 15, 95))} m en cada 15 segundos; en un 30-30 al 90 %, ${Math.round(distanciaVIFT(ift.valor, 30, 90))} m.`));
   }
   const pfv = perfilFVJugador(j);
   const o = pfv?.f0rel != null ? orientacionFV(j) : null;

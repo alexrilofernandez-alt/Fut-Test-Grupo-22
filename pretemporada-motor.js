@@ -322,7 +322,7 @@ function tarjetaDiaPretemporada(d) {
     selPt = selectorObjetivosDia(d.foco, (f) => { if (f) { d.foco = f; rehacerDia(d); } });
   }
   const md = d.ctx.diasAlPartido;
-  cab.appendChild(crear('span', 'suave', ` · ${md != null && md <= 5 ? 'MD-' + md + ' · ' : ''}${p.duracion}′`));
+  cab.appendChild(crear('span', 'suave', ` · ${md != null && md <= 5 ? faltaPartido(md) + ' · ' : ''}${p.duracion}′`));
   tarjeta.appendChild(cab);
   if (selPt) tarjeta.appendChild(selPt);
   if (p.conIA) tarjeta.appendChild(crear('p', 'suave semana-aviso', `Revisada por la IA: ${p.explicacion}`));

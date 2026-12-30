@@ -451,6 +451,18 @@ jugador en cada sesión.
   - Borrado el código que no se usaba: pretemporada de serie (que además repetía el id `boton-crear-pretemporada`) y
     la ventana de wellness del equipo.
 
+- **Más fácil de manejar (30/12/2026)** (manda sobre lo que digan los apartados anteriores; no se ha quitado ninguna función):
+  - Repositorio: cada tarjeta tiene su botón **«+ Añadir»** (pasa a «✓ Añadido»); ya no hay doble toque. Un toque en el dibujo =
+    animación. En el catálogo (sin sesión abierta) el botón no sale.
+  - Sesiones → Programar: **un solo botón «Programar»** y después «¿Cómo la preparas?» en la misma pantalla (`#crear-motor`,
+    `verComoProgramar()`): La hago yo / Propónmela / Copiar otra, y debajo Semana entera y Pretemporada; material e IA en
+    «Ajustes». Desde Inicio y el Registro se llega al mismo sitio con el día puesto (`programarDia()`; un día pasado abre el
+    editor). El editor no vuelve a preguntar «Empezar desde» (`yaElegido`).
+  - Test: portada con **«Apuntar»** y **«Ver resultados»** (`estado.verResultados`, `#test-portada` / `#test-resultados`) y
+    «Cuándo hacer los test» debajo (ya no está en Equipo). Dentro de un test, a la vista solo `ACCESOS_BASICOS`; el resto en «Más análisis».
+  - **Palabras normales** en pantalla: `nivelCarga()` (baja, normal, alta, muy alta) en vez del número A:C, `faltaPartido()` en vez de
+    «MD-2», «fuerza al arrancar» en vez de F0… El término técnico va en la ⓘ. En la intensidad de un ejercicio se sigue escribiendo «% VIFT».
+
 - **Instalable y sin internet (22/12/2026)**: `manifest.webmanifest` + iconos en `iconos/` (hechos desde `logo.svg`) y
   `sw.js` (service worker, solo en https: copia de la app —red primero—, librerías de CDN y lecturas de Supabase para
   ver lo último sin red; esto último se borra al cerrar sesión). Si se añade un archivo .js a la página, añadirlo

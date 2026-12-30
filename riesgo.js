@@ -86,11 +86,11 @@ function perfilRiesgo(j) {
   if (R?.hayHistorial && est?.acwr != null && !est.lesion) {
     if (est.acwr >= UMBRALES_TEST.acwrAlto) {
       factores.push({ nivel: 'alto', icono: 'ti-trending-up', nombre: 'Pico de carga',
-        texto: `Carga de esta semana ${fmt(est.acwr, 2)} veces su media de las últimas 4 (A:C). Por encima de 1,5 se asocia a más lesiones; es un indicador discutido, úsalo como aviso.`,
+        texto: `Esta semana lleva ${fmt(est.acwr, 2)} veces su carga habitual. Por encima de 1,5 se asocia a más lesiones; es un indicador discutido, úsalo como aviso.`,
         fuente: 'gabbett2016' });
     } else if (est.acwr > UMBRALES_TEST.acwrVigilar) {
       factores.push({ nivel: 'medio', icono: 'ti-trending-up', nombre: 'Carga subiendo',
-        texto: `A:C de ${fmt(est.acwr, 2)}: por encima de la zona habitual (0,8-1,3). Conviene no subir más esta semana.`,
+        texto: `Esta semana lleva ${fmt(est.acwr, 2)} veces su carga habitual (lo normal es 0,8-1,3). Conviene no subir más esta semana.`,
         fuente: 'gabbett2016' });
     }
   }
@@ -98,7 +98,7 @@ function perfilRiesgo(j) {
   // Wellness de hoy
   if (est?.hooper != null && est.hooper >= UMBRALES_TEST.hooperMal) {
     factores.push({ nivel: 'medio', icono: 'ti-mood-sad', nombre: 'Wellness malo hoy',
-      texto: `Índice de Hooper de ${est.hooper} sobre 28 (sueño, fatiga, dolor y estrés). Cansancio o dolor altos: mejor bajar la intensidad hoy.`,
+      texto: `${est.hooper} sobre 28 (sueño, fatiga, dolor y estrés). Cansancio o dolor altos: mejor bajar la intensidad hoy.`,
       fuente: 'hooper1995' });
   }
 
@@ -112,7 +112,7 @@ function perfilRiesgo(j) {
 
 const NOMBRE_NIVEL_RIESGO = { alto: 'Riesgo alto', medio: 'Vigilar', bajo: 'Sin avisos', sin_datos: 'Sin datos' };
 const TEXTO_RIESGO = 'Factores de riesgo de lesión que se pueden vigilar o entrenar: lesión en el último año, fuerza nórdica de isquios, ' +
-  'pico de carga (A:C) y wellness de hoy. No predice lesiones (ningún test puede); sirve para saber a quién mirar primero. ' +
+  'pico de carga (la semana frente a su media de 4, A:C) y wellness de hoy (índice de Hooper). No predice lesiones (ningún test puede); sirve para saber a quién mirar primero. ' +
   'Rojo: algún factor importante o tres avisos. Ámbar: algún aviso.';
 
 // Bloque «Riesgo» de la ficha de un jugador (también en el PDF)
@@ -173,9 +173,8 @@ async function pintarVistaEquipo(caja) {
     caja.append(cab, tarjetaMapaCalor());
     return;
   }
-  // Lo de cada día a la vista (27/12/2026): cuándo hacer los test, el semáforo y los datos raros (si hay).
+  // Lo de cada día a la vista: el semáforo y los datos raros (si hay). «Cuándo hacer los test» está en la portada de Test.
   // Todo lo demás, plegado en «Más análisis» (se recuerda abierto mientras no se cierre).
-  if (typeof tarjetaPlanificador === 'function') caja.appendChild(tarjetaPlanificador());
   caja.appendChild(tarjetaSemaforo());
   const raros = tarjetaDatosRaros();
   if (raros) caja.appendChild(raros);
