@@ -3347,3 +3347,36 @@ body.ia-apagada .solo-ia { display: none !important; }
   #test-portada .sesiones-portada { grid-template-columns: 1fr 1fr; gap: .7rem; }
   .repo-pie { bottom: calc(5.2rem + env(safe-area-inset-bottom)); z-index: 4; }
 }
+
+/* Pantallas más simples (02/01/2027): lo importante a la vista y el resto plegado. No cambia ninguna función */
+.menu-mas { position: relative; }
+.menu-mas > summary { list-style: none; display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
+.menu-mas > summary::-webkit-details-marker, .planificador-fila > summary::-webkit-details-marker { display: none; }
+.menu-mas > .menu-desplegable { right: 0; left: auto; min-width: 13rem; z-index: 20; }
+#tabla-estado:not(.quitando) .col-acciones { display: none; }
+#boton-quitar-jugadores { margin: .7rem .2rem 0; }
+#boton-quitar-jugadores[hidden] { display: none; }
+#test-resultados.dentro > .titulo-seccion, #test-resultados.dentro > .subpestanas { display: none; }
+#permiso-test-jugadores { justify-self: start; }
+.cabecera-test-titulo h2 .boton-info { font-size: 1rem; vertical-align: middle; }
+.planificador-fila > summary { cursor: pointer; list-style: none; min-height: 2rem; }
+.planificador-fila > summary::after { content: '▾'; color: var(--azul-vivo); }
+.planificador-fila[open] > summary::after { content: '▴'; }
+.perfil-ficha { display: grid; gap: .8rem; }
+.perfil-ficha .mas-analisis { margin-top: 0; }
+#mas-sesion[hidden] { display: none; }
+#mas-sesion .para-quien { padding: 0; }
+#bloque-proximas[hidden] { display: none; }
+@media (max-width: 600px) {
+  #tabla-estado.tabla-plantilla[data-vista="general"] td.estado-ok { display: none !important; }
+  #tabla-estado.tabla-plantilla[data-vista="cargas"] :is(td, th):first-child { display: none !important; }
+}
+.menu-mas > summary { min-height: 2.75rem; min-width: 2.75rem; justify-content: center; }
+#editor-paso-datos { display: grid; gap: .9rem; }
+#editor-paso-datos > * { margin-top: 0; margin-bottom: 0; min-width: 0; }
+#editor-paso-datos > [hidden] { display: none; }
+#sesiones-registro .navegar-dias { margin: 1rem 0 .7rem; }
+.planificador-fila-cabecera strong { flex: 1; min-width: 0; }
+.planificador-fila > summary { flex-wrap: nowrap; }
+.planificador-fila > summary .pastilla-estado { white-space: nowrap; }
+@media (max-width: 600px) { .botones-sesion .menu-mas > .menu-desplegable { left: 0; right: auto; } }

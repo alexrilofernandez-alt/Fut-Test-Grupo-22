@@ -143,7 +143,8 @@ def ejercicio_llega_con_carga_de_partida(pg):
 def para_quien_elegir_jugadores(pg):
     abrir(pg)
     pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 3)), [], null)"); pg.wait_for_timeout(400)
-    pg.click('#para-quien label:nth-child(2)'); pg.wait_for_timeout(200)
+    assert not pg.is_visible('#para-quien'), 'Jugadores y test va plegado'
+    pg.click('#mas-sesion > summary'); pg.click('#para-quien label:nth-child(2)'); pg.wait_for_timeout(200)
     pg.locator('.chip-jugador').nth(0).click(); pg.wait_for_timeout(100)
     pg.click('#boton-guardar-sesion'); pg.wait_for_timeout(600)
     guardado = pg.evaluate("GUARDADO")
@@ -156,7 +157,7 @@ def test_de_la_sesion_en_su_tabla(pg):
     abrir(pg)
     pg.evaluate("abrirEditor(fechaISO(sumarDias(new Date(), 4)), [], null)"); pg.wait_for_timeout(400)
     pg.fill('#form-sesion input[name=objetivo]', 'Velocidad')
-    pg.click('#lista-tests-editor .enlace-texto'); pg.wait_for_timeout(200)
+    pg.click('#mas-sesion > summary'); pg.click('#lista-tests-editor .enlace-texto'); pg.wait_for_timeout(200)
     pg.locator('#lista-tests-editor .chip-test', has_text='CMJ').click(); pg.wait_for_timeout(200)
     pg.click('#boton-guardar-sesion'); pg.wait_for_timeout(700)
     guardado = pg.evaluate("GUARDADO")
@@ -179,7 +180,7 @@ def imprimir_sesion(pg):
     abrir(pg)
     pg.evaluate("window.print = () => { window.IMPRESO = true }")
     pg.evaluate("abrirSesionDia(fechaISO(new Date()))"); pg.wait_for_timeout(1000)
-    pg.locator('.botones-sesion button', has_text='Imprimir').first.click(); pg.wait_for_timeout(300)
+    pg.locator('.botones-sesion .menu-mas > summary').first.click(); pg.locator('.botones-sesion button', has_text='Imprimir').first.click(); pg.wait_for_timeout(300)
     assert pg.evaluate("window.IMPRESO === true"), '«Imprimir» debería abrir la ventana de imprimir'
     n = pg.locator('#informe-imprimir .sesion-imprimir-ejercicio').count()
     assert n >= 1, 'La hoja de la sesión debería llevar sus ejercicios'
@@ -667,6 +668,25 @@ def carga_en_palabras(pg):
     # El catálogo (sin sesión abierta) no enseña «Añadir»
     pg.click('#pestanas [data-pestana="sesion"]'); pg.click('#ir-repositorio'); pg.wait_for_timeout(500)
     assert not pg.locator('.repo-anadir').first.is_visible()
+
+@prueba
+def pantallas_simples(pg):
+    abrir(pg)
+    # Plantilla: las papeleras solo al pedirlas
+    pg.click('#pestanas [data-pestana="plantilla"]'); pg.wait_for_selector('#tabla-estado tbody tr')
+    assert not pg.locator('#tabla-estado .col-acciones button').first.is_visible()
+    pg.click('#boton-quitar-jugadores'); assert pg.locator('#tabla-estado .col-acciones button').first.is_visible()
+    pg.click('#boton-quitar-jugadores'); assert not pg.locator('#tabla-estado .col-acciones button').first.is_visible()
+    # Test: dentro de un test, una sola cabecera; al volver, los resultados
+    pg.click('#pestanas [data-pestana="test"]'); pg.wait_for_selector('.planificador-fila')
+    assert pg.is_visible('#permiso-test-jugadores')
+    pg.click('#ir-resultados'); pg.evaluate("abrirPantallaTest('CMJ')"); pg.wait_for_timeout(300)
+    assert not pg.is_visible('#subpestanas-test')
+    pg.click('#test-contenido .cabecera-test .icono-redondo'); pg.wait_for_timeout(200)
+    assert pg.is_visible('#subpestanas-test')
+    # Una sesión con jugadores elegidos o test abre sola «Jugadores y test»
+    pg.evaluate("abrirEditor(fechaISO(new Date()), [], null)"); pg.wait_for_timeout(300)
+    assert 'toda la plantilla' in pg.inner_text('#resumen-mas-sesion')
 
 def main():
     preparar_pagina()

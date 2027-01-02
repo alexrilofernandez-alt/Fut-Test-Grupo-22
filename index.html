@@ -323,8 +323,10 @@
                 <span><i class="ti ti-sparkles" aria-hidden="true"></i> IA (Gemini) <span class="suave">· apagada, todo lo hace el motor. Enciéndela para ver «Mejorar con IA» (la versión gratis a veces está saturada)</span></span></label>
             </details>
           </div>
-          <h3 class="subtitulo-lista"><i class="ti ti-calendar-time" aria-hidden="true"></i> Próximas 3 semanas</h3>
-          <div id="programar-proximas" class="programar-proximas"></div>
+          <div id="bloque-proximas">
+            <h3 class="subtitulo-lista"><i class="ti ti-calendar-time" aria-hidden="true"></i> Próximas 3 semanas</h3>
+            <div id="programar-proximas" class="programar-proximas"></div>
+          </div>
         </div>
 
         <!-- REGISTRO: calendario del mes y el día elegido -->
@@ -353,13 +355,11 @@
         <!-- Cabecera: ‹ día › (al tocar la fecha se abre el calendario) -->
         <div class="titulo-seccion">
           <div class="navegar-dias">
-            <button type="button" class="icono-redondo" id="boton-dia-anterior" aria-label="Día anterior">‹</button>
             <label class="elegir-dia" title="Elegir otro día">
               <span class="antetitulo" id="dia-sesion-semana"></span>
               <span class="titulo-dia"><span id="dia-sesion-titulo"></span> <i class="ti ti-chevron-down" aria-hidden="true"></i></span>
               <input type="date" id="elegir-otro-dia" aria-label="Elegir otro día">
             </label>
-            <button type="button" class="icono-redondo" id="boton-dia-siguiente" aria-label="Día siguiente">›</button>
           </div>
         </div>
         <!-- La semana: 7 días con lo que hay y la carga (el botón «Hoy» se pinta aquí) -->
@@ -381,13 +381,12 @@
           </div>
         </div>
         <div id="propuesta-opciones" class="tarjeta propuesta-opciones">
-          <p class="suave propuesta-nota">Según los test, la carga, el wellness y el calendario.</p>
           <h3 class="subtitulo-editor">Objetivo <span class="suave">· puedes marcar varios</span></h3>
           <div class="propuesta-chips" id="propuesta-objetivos"></div>
           <h3 class="subtitulo-editor">Duración</h3>
           <div class="propuesta-chips" id="propuesta-duracion"></div>
           <details class="propuesta-ajustes" id="propuesta-ajustes">
-            <summary><i class="ti ti-adjustments" aria-hidden="true"></i> Ajustes <span class="suave">· otra duración, jugadores, estructura y descripción</span></summary>
+            <summary><i class="ti ti-adjustments" aria-hidden="true"></i> Ajustes</summary>
             <div class="propuesta-fila-datos">
               <label class="dato-corto"><span>Otra (min)</span><input type="number" id="propuesta-duracion-otra" min="30" max="150" inputmode="numeric" placeholder="–"></label>
               <label class="dato-corto"><span>Jugadores</span><input type="number" id="propuesta-jugadores" min="2" max="40" inputmode="numeric" placeholder="todos"></label>
@@ -475,23 +474,6 @@
               <label id="opcion-individual" hidden><input type="radio" name="tipo" value="individual"><span>Individual</span></label>
             </div>
 
-            <!-- ¿Para quién? Toda la plantilla o solo algunos jugadores (21/12/2026).
-                 Solo algunos = sesión «individual» con esos jugadores en realiza: solo la ven ellos -->
-            <div class="tarjeta para-quien" id="bloque-para-quien">
-              <h3 class="subtitulo-editor"><i class="ti ti-users" aria-hidden="true"></i> ¿Para quién? <span class="contador-suave" id="para-quien-cuantos"></span></h3>
-              <div class="segmentado" id="para-quien">
-                <label><input type="radio" name="para_quien" value="todos" checked><span><i class="ti ti-users-group" aria-hidden="true"></i> Toda la plantilla</span></label>
-                <label><input type="radio" name="para_quien" value="elegir"><span><i class="ti ti-user-check" aria-hidden="true"></i> Elegir jugadores</span></label>
-              </div>
-              <div id="lista-para-quien" class="lista-para-quien" hidden></div>
-            </div>
-
-            <!-- Test de esta sesión (incluye_test, migración 018) -->
-            <div class="tarjeta para-quien" id="bloque-tests-editor">
-              <h3 class="subtitulo-editor"><i class="ti ti-chart-bar" aria-hidden="true"></i> Test de esta sesión <span class="contador-suave" id="tests-editor-cuantos"></span></h3>
-              <div id="lista-tests-editor" class="chips-jugadores"></div>
-            </div>
-
             <div class="tarjeta datos-editor">
               <div class="rejilla-3">
                 <label id="campo-hora" hidden><span><i class="ti ti-clock-hour-4" aria-hidden="true"></i> Hora</span>
@@ -531,6 +513,29 @@
               <p class="pista-editor"><i class="ti ti-grip-vertical" aria-hidden="true"></i> Arrastra para cambiar el orden o la parte</p>
             </div>
 
+            <!-- Lo que no se cambia en cada sesión, plegado (02/01/2027) -->
+            <details class="mas-analisis" id="mas-sesion">
+              <summary><i class="ti ti-adjustments" aria-hidden="true"></i> <strong>Jugadores y test</strong> <span class="suave" id="resumen-mas-sesion"></span></summary>
+              <div class="mas-analisis-dentro tarjeta">
+            <!-- ¿Para quién? Toda la plantilla o solo algunos jugadores (21/12/2026).
+                 Solo algunos = sesión «individual» con esos jugadores en realiza: solo la ven ellos -->
+            <div class="para-quien" id="bloque-para-quien">
+              <h3 class="subtitulo-editor"><i class="ti ti-users" aria-hidden="true"></i> ¿Para quién? <span class="contador-suave" id="para-quien-cuantos"></span></h3>
+              <div class="segmentado" id="para-quien">
+                <label><input type="radio" name="para_quien" value="todos" checked><span><i class="ti ti-users-group" aria-hidden="true"></i> Toda la plantilla</span></label>
+                <label><input type="radio" name="para_quien" value="elegir"><span><i class="ti ti-user-check" aria-hidden="true"></i> Elegir jugadores</span></label>
+              </div>
+              <div id="lista-para-quien" class="lista-para-quien" hidden></div>
+            </div>
+
+            <!-- Test de esta sesión (incluye_test, migración 018) -->
+            <div class="para-quien" id="bloque-tests-editor">
+              <h3 class="subtitulo-editor"><i class="ti ti-chart-bar" aria-hidden="true"></i> Test de esta sesión <span class="contador-suave" id="tests-editor-cuantos"></span></h3>
+              <div id="lista-tests-editor" class="chips-jugadores"></div>
+            </div>
+              </div>
+            </details>
+
             <!-- Solo en partidos: minutos jugados de cada jugador (realiza.minutos) -->
             <div class="tarjeta" id="bloque-minutos" hidden>
               <h3 class="subtitulo-editor"><i class="ti ti-clock" aria-hidden="true"></i> Minutos jugados
@@ -565,20 +570,17 @@
             </button>
           </div>
           <div id="test-portada-plan" class="test-contenido"></div>
+          <label class="interruptor" id="permiso-test-jugadores" title="Los jugadores ven sus test en su app">
+              <input type="checkbox" id="jugadores-ven-test">
+              <span class="pista-interruptor"></span>
+              <i class="ti ti-eye" aria-hidden="true"></i> Los jugadores ven sus test
+            </label>
         </div>
         <div id="test-resultados" hidden>
         <div class="titulo-seccion">
           <div class="cabecera-test">
             <button type="button" class="icono-redondo" id="volver-test" aria-label="Volver a Test" title="Test"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
             <div class="cabecera-test-titulo"><h2>Resultados</h2></div>
-          </div>
-          <div class="acciones-seccion">
-            <label class="interruptor" id="permiso-test-jugadores" title="Los jugadores ven sus test en su app">
-              <input type="checkbox" id="jugadores-ven-test">
-              <span class="pista-interruptor"></span>
-              <i class="ti ti-eye" aria-hidden="true"></i> Los ven los jugadores
-            </label>
-            <button id="boton-apuntar" class="boton" type="button"><i class="ti ti-pencil-plus" aria-hidden="true"></i> Apuntar</button>
           </div>
         </div>
         <div class="segmentado subpestanas" id="subpestanas-test">
@@ -636,6 +638,7 @@
             <i class="ti ti-users" aria-hidden="true"></i> Aún no hay jugadores. Pulsa «Dar de alta» y pon su DNI, nombre y email:
             con ese email el jugador se crea su cuenta y rellena el resto de su ficha.
           </p>
+          <button type="button" class="enlace-texto" id="boton-quitar-jugadores" hidden>Quitar un jugador</button>
           <p class="mensaje" id="mensaje-plantilla"></p>
         </div>
       </section>

@@ -236,12 +236,13 @@ function pintarVistaTest() {
     return;
   }
   if (!estado.test.jugadores.length) {
+    $('test-resultados').classList.remove('dentro');
     caja.appendChild(vacioTest('Sin jugadores', 'Dalos de alta en Plantilla para empezar a apuntar test.'));
     return;
   }
   const vista = vistaTest();
-  // Dentro de un test ya hay su propio «Apuntar»: el de arriba de la pestaña se esconde
-  $('boton-apuntar').hidden = vista === 'test' && !!estado.test.abierto;
+  // Dentro de un test o del mapa ya hay su propia flecha y su título: los de «Resultados» se esconden
+  $('test-resultados').classList.toggle('dentro', (vista === 'test' && !!estado.test.abierto) || (vista === 'equipo' && !!estado.test.mapaAbierto));
   if (vista === 'test') {
     // Primero todos los test en tarjetas; al pulsar uno, su pantalla
     if (estado.test.abierto) pintarPorTest(caja);
@@ -267,7 +268,8 @@ function nombresDeTest() {
 }
 
 function pintarCatalogoTest(caja) {
-  const rejilla = crear('div', 'catalogo-test');
+  // A la vista, los que ya tienen resultados; los demás y «Nuevo test», plegados
+  const rejilla = crear('div', 'catalogo-test'), resto = crear('div', 'catalogo-test');
   for (const nombre of nombresDeTest()) {
     const def = definicionTest(nombre);
     const [tipo, ic] = tipoDeTest(def.categoria);
@@ -286,7 +288,7 @@ function pintarCatalogoTest(caja) {
     } else datos.textContent = 'Sin resultados';
     b.append(circulo, crear('strong', 'tarjeta-test-nombre', nombre), crear('span', 'tarjeta-test-tipo', tipo), datos);
     b.addEventListener('click', () => { estado.test.elegido = nombre; estado.test.abierto = nombre; pintarVistaTest(); window.scrollTo({ top: 0 }); });
-    rejilla.appendChild(b);
+    (jugadores ? rejilla : resto).appendChild(b);
   }
   // Último hueco: crear un test nuevo
   const nuevo = crear('button', 'tarjeta-test nuevo');
@@ -295,8 +297,11 @@ function pintarCatalogoTest(caja) {
   mas.appendChild(icono('ti-plus'));
   nuevo.append(mas, crear('strong', 'tarjeta-test-nombre', 'Nuevo test'), crear('span', 'tarjeta-test-tipo', 'Añadir al catálogo'));
   nuevo.addEventListener('click', abrirNuevoTest);
-  rejilla.appendChild(nuevo);
-  caja.appendChild(rejilla);
+  resto.appendChild(nuevo);
+  const otros = plegable('Otros test', 'ti-plus', resto);
+  otros.open = !rejilla.childElementCount;
+  if (rejilla.childElementCount) caja.appendChild(rejilla);
+  caja.appendChild(otros);
 }
 
 // Ventana «Nuevo test»: se guarda en el catálogo (tabla test) y se abre su pantalla
@@ -371,7 +376,6 @@ function tituloInfo(cont, titulo, texto, paraImprimir = false) {
 // ---------------------------------------------------------------------
 // 3. APUNTAR RESULTADOS
 // ---------------------------------------------------------------------
-$('boton-apuntar').addEventListener('click', () => abrirApuntar());
 $('ir-apuntar').addEventListener('click', () => abrirApuntar());
 $('ir-resultados').addEventListener('click', () => { estado.verResultados = true; pintarVistaTest(); window.scrollTo({ top: 0 }); });
 $('volver-test').addEventListener('click', () => { estado.verResultados = false; pintarVistaTest(); window.scrollTo({ top: 0 }); });
@@ -724,19 +728,13 @@ function pintarPorTest(caja) {
   }
   caja.appendChild(cab);
 
-  // Qué mide en una línea; cómo se hace y el material, detrás de ⓘ
-  const fichaCorta = crear('div', 'ficha-test-corta');
-  if (apartado) fichaCorta.hidden = true;
-  const linea = crear('p', 'ficha-objetivo');
-  linea.append(icono(def.mas_es_mejor ? 'ti-arrow-up' : 'ti-arrow-down'),
-    document.createTextNode(' ' + (def.objetivo ?? def.nombre) + (def.mas_es_mejor ? ' Más es mejor.' : ' Menos es mejor.')));
-  const detalle = [def.explicacion, def.material ? 'Material: ' + def.material + '.' : null].filter(Boolean).join(' ');
-  if (detalle) {
-    const [b, t] = info(detalle, 'Cómo se hace');
-    linea.appendChild(b);
-    fichaCorta.append(linea, t);
-  } else fichaCorta.appendChild(linea);
-  caja.appendChild(fichaCorta);
+  // Qué mide, cómo se hace y el material: en la ⓘ del título
+  if (!apartado) {
+    const [b, t] = info([(def.objetivo ?? def.nombre) + (def.mas_es_mejor ? ' Más es mejor.' : ' Menos es mejor.'),
+      def.explicacion, def.material ? 'Material: ' + def.material + '.' : null].filter(Boolean).join(' '), 'Qué mide y cómo se hace');
+    titulo.querySelector('h2').append(' ', b);
+    caja.appendChild(t);
+  }
 
   const porDni = tomasPorJugador(def.nombre);
   const raros = estado.test.tomas.filter((t) => t.test === def.nombre && t.sospechosa);
@@ -1482,7 +1480,9 @@ async function pintarPorJugador(caja) {
   paraJugador.title = 'Informe sencillo en PDF para dárselo al jugador';
   paraJugador.type = 'button';
   paraJugador.addEventListener('click', () => imprimirInformeJugador(j));
-  barra.append(sel, informe, paraJugador);
+  informe.lastChild.textContent = ' Para el cuerpo técnico';
+  paraJugador.lastChild.textContent = ' Para el jugador';
+  barra.append(sel, menuMas([icono('ti-file-download'), ' PDF'], 'Informes en PDF', informe, paraJugador));
   caja.appendChild(barra);
 
   const tests = nombresConDatos().filter((n) => ultimaToma(n, j.dni));
@@ -1541,8 +1541,10 @@ function contenidoFicha(j, paraImprimir) {
   if ([...fd.fuertes, ...fd.debiles].some((x) => x.contra === 'edad'))
     lista.appendChild(crear('p', 'suave nota-fiabilidad', `Donde el equipo tiene menos de ${MIN_EQUIPO} jugadores con el test, se compara con futbolistas de su edad (la media de pocos jugadores engaña).`));
 
-  const fila1 = crear('div', 'rejilla-graficas');
-  fila1.append(perfil, lista);
+  // En el PDF, uno al lado del otro; en pantalla, la lista con números plegada debajo del perfil
+  const fila1 = crear('div', paraImprimir ? 'rejilla-graficas' : 'perfil-ficha');
+  if (paraImprimir) fila1.append(perfil, lista);
+  else { lista.className = 'fuertes-debiles'; lista.querySelector('h3').remove(); fila1.append(perfil, plegable('Fuertes y débiles', 'ti-list-details', lista)); }
   const aviso = avisoFiabilidad(j);
   if (aviso) resumen.push(aviso);
   resumen.push(fila1);
@@ -1625,7 +1627,7 @@ function contenidoFicha(j, paraImprimir) {
       mas.open = !!estado.test.masFicha;
       mas.addEventListener('toggle', () => { estado.test.masFicha = mas.open; });
       const sum = crear('summary');
-      sum.append(icono('ti-chart-dots-3'), crear('strong', null, ' Más análisis'), crear('span', 'suave', ' · test cruzados y perfil fuerza-velocidad'));
+      sum.append(icono('ti-chart-dots-3'), crear('strong', null, ' Más análisis'));
       const dentro = crear('div', 'mas-analisis-dentro');
       dentro.append(...otros);
       mas.append(sum, dentro);

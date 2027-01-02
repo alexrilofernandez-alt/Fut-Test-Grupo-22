@@ -183,7 +183,7 @@ async function pintarVistaEquipo(caja) {
   mas.open = !!estado.test.masAnalisis;
   mas.addEventListener('toggle', () => { estado.test.masAnalisis = mas.open; });
   const sum = crear('summary');
-  sum.append(icono('ti-chart-dots-3'), crear('strong', null, ' Más análisis'), crear('span', 'suave', ' · mapa de test, por posición, pregunta a tus datos, informe del mes y fuentes'));
+  sum.append(icono('ti-chart-dots-3'), crear('strong', null, ' Más análisis'));
   mas.appendChild(sum);
   const dentro = crear('div', 'mas-analisis-dentro');
   const abrir = crear('button', 'tarjeta boton-abrir-mapa');
