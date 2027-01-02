@@ -451,6 +451,15 @@ jugador en cada sesión.
   - Borrado el código que no se usaba: pretemporada de serie (que además repetía el id `boton-crear-pretemporada`) y
     la ventana de wellness del equipo.
 
+- **Pantallas más simples (02/01/2027)** (manda sobre lo anterior; todas las funciones siguen, pero plegadas). Inicio y la app del jugador no se tocaron.
+  - Piezas comunes en app.js: `plegable(titulo, icono, ...contenido)` y `menuMas(contenido, etiqueta, ...botones)`. Regla: a la vista, lo de cada día; lo demás, ahí dentro.
+  - Plantilla: papeleras solo con «Quitar un jugador» (`verPapeleras()`); la leyenda de iconos va en la ⓘ; en móvil, el ✓ de disponible no sale.
+  - Editor: hora, duración, objetivo y ejercicios primero; «Jugadores y test» (`#mas-sesion`) plegado, con resumen, y se abre solo si hay jugadores elegidos o test.
+  - Programar: al elegir cómo, se esconden las próximas semanas. Registro: sin flechas de día (está el calendario); Duplicar e Imprimir en «⋯».
+  - Test: el interruptor «Los jugadores ven sus test» está en la portada; cada grupo de «Cuándo hacer los test» se pliega si está al día; «Por test» enseña solo
+    los que tienen resultados (los demás en «Otros test»); dentro de un test o del mapa hay una sola cabecera (`.dentro`); los PDF, en un solo botón;
+    «Fuertes y débiles» plegado bajo el perfil (en el PDF sale todo).
+
 - **Más fácil de manejar (30/12/2026)** (manda sobre lo que digan los apartados anteriores; no se ha quitado ninguna función):
   - Repositorio: cada tarjeta tiene su botón **«+ Añadir»** (pasa a «✓ Añadido»); ya no hay doble toque. Un toque en el dibujo =
     animación. En el catálogo (sin sesión abierta) el botón no sale.

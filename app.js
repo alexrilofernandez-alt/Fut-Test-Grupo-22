@@ -210,6 +210,31 @@ function info(texto, etiquetaAria = 'Más información') {
   });
   return [b, t];
 }
+// Lo que no se usa a diario, plegado: la pantalla enseña lo importante y el resto se abre al tocar
+function plegable(titulo, nombreIcono, ...contenido) {
+  const d = crear('details', 'mas-analisis');
+  const sum = crear('summary');
+  sum.append(icono(nombreIcono), crear('strong', null, ' ' + titulo));
+  const dentro = crear('div', 'mas-analisis-dentro');
+  dentro.append(...contenido);
+  d.append(sum, dentro);
+  return d;
+}
+// Botón que abre un menú pequeño con otras acciones (se cierra al elegir o al tocar fuera)
+function menuMas(contenidoBoton, etiquetaAria, ...botones) {
+  const d = crear('details', 'menu-mas');
+  const sum = crear('summary', 'boton fantasma');
+  sum.setAttribute('aria-label', etiquetaAria);
+  sum.append(...contenidoBoton);
+  const lista = crear('div', 'menu-desplegable');
+  for (const b of botones) { b.className = ''; lista.appendChild(b); }
+  lista.addEventListener('click', () => { d.open = false; });
+  d.append(sum, lista);
+  return d;
+}
+document.addEventListener('click', (e) => {
+  for (const d of document.querySelectorAll('.menu-mas[open]')) if (!d.contains(e.target)) d.open = false;
+});
 // Los botones ⓘ escritos en index.html dicen qué texto abren con data-info="id"
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-info]');
@@ -1514,6 +1539,7 @@ $('ir-programar').addEventListener('click', () => { estado.modoSesiones = 'progr
 function verComoProgramar(si) {
   $('crear-motor').hidden = !si;
   $('boton-programar').hidden = si;
+  $('bloque-proximas').hidden = si;   // mientras se elige cómo, solo eso
 }
 // Programar un día desde Inicio o el Registro: el mismo camino, con el día ya puesto.
 // Un día pasado solo se puede apuntar a mano: se abre el editor.
@@ -1832,7 +1858,7 @@ function pintarDia() {
     imprimir.type = 'button';
     imprimir.addEventListener('click', () => imprimirSesion(s));
     const botones = crear('div', 'botones-sesion');
-    botones.append(editar, duplicar, imprimir);
+    botones.append(editar, menuMas([icono('ti-dots')], 'Más: duplicar e imprimir', duplicar, imprimir));
     cabecera.append(titulos, botones);
     tarjeta.appendChild(cabecera);
     const bloqueTest = bloqueTestsSesion(s);
@@ -2226,8 +2252,6 @@ function pintarReadapDia(caja) {
 }
 
 // Día anterior / siguiente y volver a Inicio
-$('boton-dia-anterior').addEventListener('click', () => abrirSesionDia(fechaISO(sumarDias(aFecha(estado.diaSesion), -1))));
-$('boton-dia-siguiente').addEventListener('click', () => abrirSesionDia(fechaISO(sumarDias(aFecha(estado.diaSesion), 1))));
 $('boton-ir-hoy').addEventListener('click', () => abrirSesionDia(fechaISO(new Date())));
 $('elegir-otro-dia').addEventListener('change', (e) => { if (e.target.value) abrirSesionDia(e.target.value); });
 // Al tocar la fecha se abre el calendario del móvil o del navegador
@@ -2343,12 +2367,19 @@ function ajustarEditorAlTipo() {
   $('bloque-ejercicios').hidden = partido;
   $('datos-partido').hidden = !partido;
   $('bloque-minutos').hidden = !partido;
-  $('bloque-para-quien').hidden = partido;
-  $('bloque-tests-editor').hidden = partido;
+  $('mas-sesion').hidden = partido;
   if (partido) pintarMinutos();
   $('etiqueta-objetivo').textContent = partido ? 'Rival' : 'Objetivo';
   form.elements.objetivo.placeholder = partido ? 'Ej.: Celta B (fuera)' : 'Fuerza + juego reducido';
   if (partido && !form.elements.duracion_min.value) form.elements.duracion_min.placeholder = '90';
+}
+
+// Lo elegido en «Jugadores y test», en una línea aunque esté plegado
+function pintarResumenMasSesion() {
+  const ed = estado.editor;
+  const n = ed.tests?.length ?? 0;
+  $('resumen-mas-sesion').textContent = '· ' + (ed.paraQuien === 'elegir' ? `${ed.elegidos.size} ${ed.elegidos.size === 1 ? 'jugador' : 'jugadores'}` : 'toda la plantilla') +
+    (n ? ` · ${n} test` : '');
 }
 
 // ¿Para quién es la sesión? Toda la plantilla o los jugadores que se marquen
@@ -2356,6 +2387,7 @@ function pintarParaQuien() {
   const ed = estado.editor;
   const elegir = ed.paraQuien === 'elegir';
   const caja = $('lista-para-quien');
+  pintarResumenMasSesion();
   caja.hidden = !elegir;
   caja.innerHTML = '';
   const jugadores = estado.rpeDia?.jugadores ?? [];
@@ -2424,6 +2456,7 @@ function elegirSesion(sesion) {
   }
   ed.tests = [...(sesion ? estado.testsProgramados?.get(sesion.id_sesion) ?? [] : [])];
   pintarTestsEditor();
+  $('mas-sesion').open = ed.paraQuien === 'elegir' || ed.tests.length > 0;
   form.elements.objetivo.value = sesion?.objetivo ?? '';
   form.elements.duracion_min.value = sesion?.duracion_min ?? '';
   form.elements.visible_jugadores.checked = sesion?.visible_jugadores ?? false;
@@ -2918,6 +2951,7 @@ function pintarTestsEditor() {
   if (!caja || !ed) return;
   caja.innerHTML = '';
   ed.tests = ed.tests ?? [];
+  pintarResumenMasSesion();
   const nombres = (estado.catalogoTest ?? []).map((t) => t.nombre_test);
   for (const n of ed.tests) if (!nombres.includes(n)) nombres.push(n);
   $('tests-editor-cuantos').textContent = ed.tests.length ? String(ed.tests.length) : '';
@@ -3446,16 +3480,8 @@ function pintarPlantillaGeneral(p) {
   const textoRpe = p.sesionRpe ? 'RPE ' + aFecha(p.sesionRpe.fecha).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }) : 'RPE';
   const cab = (nombreIcono, texto) => { const s = crear('span', 'th-icono'); s.append(icono(nombreIcono), document.createTextNode(' ' + texto)); return s; };
   const etiquetas = prepararTabla([['#'], ['Jugador'], [cab('ti-activity', 'Estado')], [cab('ti-heart', 'Wellness')], [cab('ti-gauge', textoRpe)], ['', 'col-acciones']]);
-  // Leyenda siempre a la vista: qué es cada icono
-  const ley = $('leyenda-iconos');
-  ley.innerHTML = '';
-  for (const [ic, txt, cls] of [['ti-circle-check', 'Disponible', 'bien'], ['ti-first-aid-kit', 'Lesionado (días)', 'alto'],
-    ['ti-alert-circle', 'Sin rellenar', 'medio']]) {
-    const e = crear('span', 'leyenda-icono ' + cls);
-    e.append(icono(ic), document.createTextNode(' ' + txt));
-    ley.appendChild(e);
-  }
-  ley.hidden = false;
+  $('leyenda-iconos').hidden = true;   // qué es cada icono: en la ⓘ
+  $('boton-quitar-jugadores').hidden = !p.filas.length;
   const cuerpo = $('tabla-estado').querySelector('tbody');
   const hoyISO = fechaISO(new Date());
 
@@ -3478,7 +3504,7 @@ function pintarPlantillaGeneral(p) {
     } else if (f.acwr != null && f.acwr > UMBRALES.acwrAlto) {
       celda(chip('', 'alto', 'ti-trending-up', 'Carga muy alta'));
     } else {
-      celda(chip('', 'bien', 'ti-circle-check', 'Disponible'));
+      celda(chip('', 'bien', 'ti-circle-check', 'Disponible'), 'estado-ok');
     }
 
     // Wellness (también los lesionados): al pulsarlo se ve qué ha marcado en cada pregunta
@@ -3519,7 +3545,7 @@ function pintarPlantillaGeneral(p) {
     celda(borrar, 'col-acciones');
     cuerpo.appendChild(tr);
   }
-  $('leyenda-plantilla').textContent = 'Arriba, con el borde rojo, los jugadores con algo que mirar. ' +
+  $('leyenda-plantilla').textContent = 'Arriba, con el borde rojo, los jugadores con algo que mirar. Botiquín: lesionado y cuántos días lleva. «!»: hoy no lo ha rellenado. ' +
     'Wellness de hoy: bien, regular o mal (pulsa para ver cada pregunta). El RPE lo pone cada jugador en su app; el de cada sesión está en Sesiones.' +
     (p.sesionRpe ? ` RPE: de la sesión del ${aFecha(p.sesionRpe.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })}.` : ' Aún no hay sesiones pasadas para el RPE.');
 }
@@ -3527,6 +3553,7 @@ function pintarPlantillaGeneral(p) {
 // VISTA 3 · Cargas: semana, agudo:crónico y las 4 últimas semanas
 function pintarPlantillaCargas(p) {
   $('leyenda-iconos').hidden = true;
+  $('boton-quitar-jugadores').hidden = true;
   const etiquetas = prepararTabla([['#'], ['Jugador'], ['Carga 7 días', 'numero'], ['Esta semana'], ['Últimas 4 semanas']]);
   const cuerpo = $('tabla-estado').querySelector('tbody');
   const maximo = Math.max(1, ...p.filas.flatMap((f) => f.semanas));
@@ -3672,6 +3699,13 @@ $('form-jugador').addEventListener('submit', async (e) => {
   $('dialogo-jugador').close();
   await cargarPlantilla();
 });
+
+// Las papeleras solo salen al pulsar «Quitar un jugador»
+function verPapeleras(si) {
+  $('tabla-estado').classList.toggle('quitando', si);
+  $('boton-quitar-jugadores').textContent = si ? 'Listo' : 'Quitar un jugador';
+}
+$('boton-quitar-jugadores').addEventListener('click', () => verPapeleras(!$('tabla-estado').classList.contains('quitando')));
 
 async function borrarJugador(j) {
   if (!(await confirmar({ titulo: `¿Borrar a ${j.nombre_apellidos}?`, texto: 'Se borrarán también sus resultados y su RPE. No se puede deshacer.', boton: 'Borrar jugador', icono: 'ti-user-minus' }))) return;

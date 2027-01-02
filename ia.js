@@ -109,7 +109,7 @@ function tarjetaPlanificador() {
   const cab = crear('div', 'planificador-cabecera');
   const h = crear('h3'); h.append(icono('ti-calendar-stats'), document.createTextNode(' Cuándo hacer los test'));
   cab.appendChild(h);
-  const explicar = crear('button', 'enlace-texto', ' ¿Por qué esos días?');
+  const explicar = crear('button', 'enlace-texto', ' ¿Por qué?');
   explicar.type = 'button'; explicar.prepend(icono(iaActiva() ? 'ti-sparkles' : 'ti-info-circle'));
   cab.appendChild(explicar);
   t.appendChild(cab);
@@ -151,9 +151,11 @@ function tarjetaPlanificador() {
 }
 
 function filaPlan(p, repintar) {
-  const fila = crear('div', 'planificador-fila');
+  // Plegada si está al día o ya está programada: solo se abre lo que toca
+  const fila = crear('details', 'planificador-fila');
+  fila.open = p.estado !== 'al-dia' && !p.yaProgramado && !!p.recomendado;
   fila.dataset.grupo = p.grupo.clave;
-  const cab = crear('div', 'planificador-fila-cabecera');
+  const cab = crear('summary', 'planificador-fila-cabecera');
   const [txt, nivel] = ESTADO_GRUPO[p.estado];
   cab.append(icono(p.grupo.icono), crear('strong', null, p.grupo.nombre), crear('span', 'pastilla-estado ' + nivel, txt));
   fila.appendChild(cab);
@@ -190,7 +192,6 @@ function filaPlan(p, repintar) {
     pie.appendChild(acciones);
   }
   fila.appendChild(pie);
-  fila.appendChild(crear('p', 'suave planificador-orden', p.grupo.orden));
   return fila;
 }
 
